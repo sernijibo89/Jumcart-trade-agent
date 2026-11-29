@@ -1,0 +1,81 @@
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import { aiIsConfigured, runAiCheck } from "@/lib/ai-check";
+import { runDeterministicChecks, summarise, type ShipmentInput } from "@/lib/checks";
+import { getServiceClient, supabaseIsConfigured } from "@/lib/supabase";
+
+function asString(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+export async function POST(req: NextRequest) {
+  let body: Record<string, unknown>;
+  try {
+    body = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return NextResponse.json(
+      { error: "The request body was not valid JSON." },
+      { status: 400 },
+    );
+  }
+
+  const input: ShipmentInput = {
+    exporterName: asString(body.exporterName),
+    importerName: asString(body.importerName),
+    packingExporterName: asString(body.packingExporterName),
+    goodsDescription: asString(body.goodsDescription),
+    hsCode: asString(body.hsCode),
+    declaredValue: asString(body.declaredValue),
+    currency: asString(body.currency),
+    quantity: asString(body.quantity),
+    unit: asString(body.unit),
+    unitPrice: asString(body.unitPrice),
+    originCountry: asString(body.originCountry),
+    destinationCountry: asString(body.destinationCountry),
+    invoiceNumber: asString(body.invoiceNumber),
+    packingListRef: asString(body.packingListRef),
+  };
+
+  // 1. Deterministic rules first — these always run, with or without AI.
+  const findings = runDeterministicChecks(input);
+
+  // 2. AI check second — only when a Groq key is set. Never blocks the answer.
+  let aiUsed = false;
+  let aiNote =
+    "AI check did not run. Add a GROQ_API_KEY to turn it on. The rules check above still stands.";
+  if (aiIsConfigured()) {
+    const aiFindings = await runAiCheck(input);
+    if (aiFindings && aiFindings.length > 0) {
+      findings.push(...aiFindings);
+      aiUsed = true;
+      aiNote = "AI check ran on the same details you pasted.";
+    } else {
+      aiNote =
+        "AI check could not run this time (no answer from the AI service). The rules check above still stands.";
+    }
+  }
+
+  const summary = summarise(findings);
+
+  // 3. Best-effort log. A missing database never breaks the check.
+  if (supabaseIsConfigured()) {
+    try {
+      const client = getServiceClient();
+      await client?.from("checks").insert({
+        corridor: "ng-gh",
+        hs_code: input.hsCode || null,
+        result: { summary, findings },
+      });
+    } catch {
+      // Logging is not part of the answer. Ignore failures.
+    }
+  }
+
+  return NextResponse.json({
+    summary,
+    findings,
+    aiUsed,
+    aiNote,
+    corridor: "ng-gh",
+  });
+}
