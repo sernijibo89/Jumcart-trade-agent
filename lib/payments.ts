@@ -11,7 +11,6 @@ import {
   PACK_PRICE,
   SINGLE_CHECKS,
   SINGLE_PRICE,
-  formatNaira,
   type Plan,
 } from "@/lib/usage";
 
@@ -42,10 +41,23 @@ export function nombaConfigured(): boolean {
   return nombaCheckoutUrl().length > 0;
 }
 
+// Flutterwave payment link (USD). Same manual flow as Nomba: the buyer
+// pays on Flutterwave's page, then redeems the voucher code we send them.
+// Flutterwave is the USD route because Paystack here is Naira-only.
+export function flutterwaveCheckoutUrl(): string {
+  return process.env.NEXT_PUBLIC_FLUTTERWAVE_CHECKOUT_URL ?? "";
+}
+
+export function flutterwaveConfigured(): boolean {
+  return flutterwaveCheckoutUrl().length > 0;
+}
+
 /**
- * Amount in the smallest unit Paystack expects (kobo for Naira):
- * ₦15,000 → 1500000, ₦56,000 → 5600000, ₦70,000 → 7000000,
- * ₦286,000 → 28600000.
+ * Amount in the smallest unit Paystack expects (cents):
+ * $10 → 1000, $39 → 3900, $49 → 4900, $199 → 19900.
+ * NOTE: Paystack inline is USD here. This account is Naira-only, so the
+ * Paystack button must stay off until USD is enabled on the account —
+ * USD checkout runs through the Flutterwave (or Nomba) link instead.
  */
 export function planAmountCents(plan: Plan): number {
   if (plan === "single") return SINGLE_PRICE * 100;
@@ -56,10 +68,10 @@ export function planAmountCents(plan: Plan): number {
 }
 
 export function planPriceLabel(plan: Plan): string {
-  if (plan === "single") return `${formatNaira(SINGLE_PRICE)} for 1 check`;
-  if (plan === "pack") return `${formatNaira(PACK_PRICE)} for ${PACK_CHECKS} checks`;
-  if (plan === "broker") return `${formatNaira(BROKER_PRICE)} per cleared shipment`;
+  if (plan === "single") return `$${SINGLE_PRICE} for 1 check`;
+  if (plan === "pack") return `$${PACK_PRICE} for ${PACK_CHECKS} checks`;
+  if (plan === "broker") return `$${BROKER_PRICE} per cleared shipment`;
   if (plan === "broker-monthly")
-    return `${formatNaira(BROKER_MONTHLY_PRICE)} for ${BROKER_MONTHLY_DAYS} days`;
+    return `$${BROKER_MONTHLY_PRICE} for ${BROKER_MONTHLY_DAYS} days`;
   return "Free";
 }

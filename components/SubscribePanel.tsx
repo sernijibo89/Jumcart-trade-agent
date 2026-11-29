@@ -14,11 +14,12 @@ import {
   applyBrokerMonthlyCheckout,
   applyPackCheckout,
   applySingleCheckout,
-  formatNaira,
   savePendingPlan,
   type Plan,
 } from "@/lib/usage";
 import {
+  flutterwaveCheckoutUrl,
+  flutterwaveConfigured,
   nombaCheckoutUrl,
   nombaConfigured,
   paystackConfigured,
@@ -59,8 +60,8 @@ function loadPaystackScript(): Promise<boolean> {
   });
 }
 
-// The four paid plans, with real checkout: Paystack, Nomba, or a voucher
-// code. When no checkout method is configured yet, picking a plan saves it as
+// The four paid plans, with real checkout: Paystack, Flutterwave, Nomba,
+// or a voucher code. When no checkout method is configured yet, picking a plan saves it as
 // pending and the dashboard asks the user to complete payment.
 //
 // On the check page (out of checks) a paid plan takes the user to the
@@ -81,7 +82,8 @@ export default function SubscribePanel({
 
   const paystackOn = paystackConfigured();
   const nombaOn = nombaConfigured();
-  const anyPayment = paystackOn || nombaOn;
+  const flutterwaveOn = flutterwaveConfigured();
+  const anyPayment = paystackOn || nombaOn || flutterwaveOn;
 
   function finish(plan: Plan) {
     if (onSubscribed) {
@@ -114,6 +116,14 @@ export default function SubscribePanel({
     window.open(nombaCheckoutUrl(), "_blank", "noopener,noreferrer");
   }
 
+  function payWithFlutterwave(plan: Plan) {
+    // Same manual flow as Nomba: pay on Flutterwave's page (USD), then
+    // redeem the voucher code we send. This is the USD route — Paystack
+    // here is Naira-only.
+    savePendingPlan(plan);
+    window.open(flutterwaveCheckoutUrl(), "_blank", "noopener,noreferrer");
+  }
+
   async function payWithPaystack(plan: Plan) {
     const cleanEmail = email.trim();
     if (!/.+@.+\..+/.test(cleanEmail)) {
@@ -135,7 +145,7 @@ export default function SubscribePanel({
       key: paystackPublicKey(),
       email: cleanEmail,
       amount: planAmountCents(plan),
-      currency: "NGN",
+      currency: "USD",
       metadata: { plan },
       callback: () => {
         setBusy(false);
@@ -151,28 +161,28 @@ export default function SubscribePanel({
   }
 
   function planTitle(plan: Plan): string {
-    if (plan === "single") return `1 check — ${formatNaira(SINGLE_PRICE)}`;
-    if (plan === "pack") return `5 checks — ${formatNaira(PACK_PRICE)}`;
-    if (plan === "broker") return `Broker plan — ${formatNaira(BROKER_PRICE)}`;
-    return `Broker monthly — ${formatNaira(BROKER_MONTHLY_PRICE)}`;
+    if (plan === "single") return `1 check — $${SINGLE_PRICE}`;
+    if (plan === "pack") return `5 checks — $${PACK_PRICE}`;
+    if (plan === "broker") return `Broker plan — $${BROKER_PRICE}`;
+    return `Broker monthly — $${BROKER_MONTHLY_PRICE}`;
   }
 
   function planBlurb(plan: Plan): string {
     if (plan === "single")
-      return `For exporters with one file to check. ${formatNaira(SINGLE_PRICE)} for 1 check. Use it on any corridor, any time. Suggested price.`;
+      return `For exporters with one file to check. $${SINGLE_PRICE} for 1 check. Use it on any corridor, any time. Suggested price.`;
     if (plan === "pack")
-      return `For exporters. ${formatNaira(PACK_PRICE)} buys ${PACK_CHECKS} checks — ${formatNaira(PACK_PRICE / PACK_CHECKS)} a check. Use them on any corridor, any time. Suggested price.`;
+      return `For exporters. $${PACK_PRICE} buys ${PACK_CHECKS} checks — $${(PACK_PRICE / PACK_CHECKS).toFixed(2)} a check. Use them on any corridor, any time. Suggested price.`;
     if (plan === "broker")
-      return `For licensed brokers. ${formatNaira(BROKER_PRICE)} per cleared shipment, unlimited checks. You pay only when a shipment clears. Suggested price.`;
-    return `For busy brokers. ${formatNaira(BROKER_MONTHLY_PRICE)} for a ${BROKER_MONTHLY_DAYS}-day pass, unlimited checks. 30-day pass, renew anytime. Suggested price.`;
+      return `For licensed brokers. $${BROKER_PRICE} per cleared shipment, unlimited checks. You pay only when a shipment clears. Suggested price.`;
+    return `For busy brokers. $${BROKER_MONTHLY_PRICE} for a ${BROKER_MONTHLY_DAYS}-day pass, unlimited checks. 30-day pass, renew anytime. Suggested price.`;
   }
 
   function pendingLabel(plan: Plan): string {
-    if (plan === "single") return `Get 1 check — ${formatNaira(SINGLE_PRICE)}`;
-    if (plan === "pack") return `Get ${PACK_CHECKS} checks — ${formatNaira(PACK_PRICE)}`;
+    if (plan === "single") return `Get 1 check — $${SINGLE_PRICE}`;
+    if (plan === "pack") return `Get ${PACK_CHECKS} checks — $${PACK_PRICE}`;
     if (plan === "broker")
-      return `Broker plan — ${formatNaira(BROKER_PRICE)} per cleared shipment`;
-    return `Broker monthly — ${formatNaira(BROKER_MONTHLY_PRICE)} for ${BROKER_MONTHLY_DAYS} days`;
+      return `Broker plan — $${BROKER_PRICE} per cleared shipment`;
+    return `Broker monthly — $${BROKER_MONTHLY_PRICE} for ${BROKER_MONTHLY_DAYS} days`;
   }
 
   function planCard(plan: Plan, dark: boolean) {
@@ -282,6 +292,20 @@ export default function SubscribePanel({
             </button>
           )}
 
+          {flutterwaveOn && (
+            <button
+              type="button"
+              onClick={() => payWithFlutterwave(plan)}
+              className={`w-full rounded-full px-6 py-3 font-semibold transition ${
+                dark
+                  ? "border border-white/40 text-white hover:bg-white/10"
+                  : "border border-slate-300 text-navy-900 hover:border-gold-500"
+              }`}
+            >
+              Pay with Flutterwave — {price}
+            </button>
+          )}
+
           {!anyPayment && (
             <button
               type="button"
@@ -305,8 +329,8 @@ export default function SubscribePanel({
       )}
       <p className="mt-3 leading-relaxed text-slate-700">
         Pick a plan to keep checking. The first 5 demo checks were free — after
-        that, you pay only for what you use. Secure checkout: Paystack or
-        Nomba.
+        that, you pay only for what you use. Secure checkout: Paystack,
+        Flutterwave or Nomba.
       </p>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -316,9 +340,9 @@ export default function SubscribePanel({
         {planCard("broker-monthly", true)}
       </div>
 
-      {nombaOn && (
+      {(nombaOn || flutterwaveOn) && (
         <div className="mt-6 rounded-xl bg-white px-4 py-3 text-sm text-slate-600 shadow-card">
-          <p>Paid with Nomba? Enter the code we sent you below.</p>
+          <p>Paid with a payment link? Enter the code we sent you below.</p>
           <VoucherRedeem onRedeemed={finish} />
         </div>
       )}

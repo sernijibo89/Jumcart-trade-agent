@@ -61,7 +61,7 @@ const FAQS = [
   },
   {
     q: "How many free checks do I get?",
-    a: "5 free checks, no signup. After that, ₦15,000 buys 1 check, ₦56,000 buys 5 checks, or brokers pay ₦70,000 per cleared shipment. Pick a plan on the check page and you land on your dashboard, ready to check again.",
+    a: "5 free checks, no signup. After that, $10 buys 1 check, $39 buys 5 checks, or brokers pay $49 per cleared shipment. Pick a plan on the check page and you land on your dashboard, ready to check again.",
   },
   {
     q: "Who pays for this?",
@@ -378,7 +378,7 @@ export default function Home() {
                 Broker monthly
               </p>
               <p className="mt-3 leading-relaxed text-slate-300">
-                For busy brokers, ₦286,000 buys a 30-day pass with unlimited
+                For busy brokers, $199 buys a 30-day pass with unlimited
                 checks. It never renews itself — buy it again when you want
                 another 30 days.
               </p>
@@ -395,8 +395,8 @@ export default function Home() {
             </div>
           </div>
           <p className="mt-8 text-sm text-slate-400">
-            Your first 5 demo checks on this site are free. After that, ₦15,000
-            buys 1 check, ₦56,000 buys 5 — or brokers pay ₦70,000 per cleared
+            Your first 5 demo checks on this site are free. After that, $10
+            buys 1 check, $39 buys 5 — or brokers pay $49 per cleared
             shipment.
           </p>
           <Link

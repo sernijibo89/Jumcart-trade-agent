@@ -23,12 +23,12 @@ farm goods first.
 
 ## Who pays
 
-- **Licensed customs brokers and freight forwarders** — ₦70,000 per cleared
-  shipment, or ₦286,000 for a 30-day pass with unlimited checks.
-- **Exporters** — ₦15,000 for 1 check, or ₦56,000 for 5 checks.
+- **Licensed customs brokers and freight forwarders** — $49 per cleared
+  shipment, or $199 for a 30-day pass with unlimited checks.
+- **Exporters** — $10 for 1 check, or $39 for 5 checks.
 
-A shipment stuck 3 days at Apapa burns about ₦538,000 in demurrage. One check
-is ₦15,000. A lost buyer costs the whole shipment.
+A shipment stuck 3 days at Apapa burns about $375 in demurrage. One check
+is $10. A lost buyer costs the whole shipment.
 
 ## What is in this repo (v0.3)
 
@@ -97,8 +97,9 @@ without any of them: the rules check always runs.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server only) |
 | `GROQ_API_KEY` | Groq AI check (llama-3.3-70b-versatile). Without it, only the rules check runs. |
-| `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` | Paystack inline checkout public key. The subscribe panel shows the Paystack button only when this is set. |
+| `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` | Paystack inline checkout public key. The subscribe panel shows the Paystack button only when this is set. NOTE: this account is Naira-only — do not set it unless USD is enabled, or buyers will hit a currency error. |
 | `NEXT_PUBLIC_NOMBA_CHECKOUT_URL` | Your full Nomba checkout link. The subscribe panel shows the Nomba button only when this is set. |
+| `NEXT_PUBLIC_FLUTTERWAVE_CHECKOUT_URL` | Your full Flutterwave USD payment link. The subscribe panel shows the Flutterwave button only when this is set. This is the USD route. |
 | `VOUCHER_SECRET` | Server-only secret for voucher codes (pick a long random string). Without it, `/api/voucher` returns 503. |
 
 ## Database
@@ -189,10 +190,12 @@ curl -X POST http://localhost:3000/api/check \
   7 checks on every file. The /corridors page says "Five corridors. All
   live now."
 - Real checkout on the subscribe panel (components/SubscribePanel.tsx):
-  Paystack inline (NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY, NGN, ₦15,000 → 1500000
-  kobo, ₦286,000 → 28600000 kobo) and Nomba (NEXT_PUBLIC_NOMBA_CHECKOUT_URL, opens in a
-  new tab). Each payment button shows only when its key is set. A voucher
-  code input sits under the Nomba button and on the dashboard.
+  Paystack inline (NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY, USD, $10 → 1000 cents,
+  $199 → 19900 cents), Nomba (NEXT_PUBLIC_NOMBA_CHECKOUT_URL, opens in a
+  new tab) and Flutterwave (NEXT_PUBLIC_FLUTTERWAVE_CHECKOUT_URL, USD payment
+  link, opens in a new tab). Each payment button shows only when its key is
+  set. A voucher code input sits under the payment-link buttons and on the
+  dashboard.
 - Voucher codes (lib/voucher.ts, server only): "JT-" + first 6 uppercase hex
   chars of SHA-256(VOUCHER_SECRET + ":" + plan). POST /api/voucher makes a
   code (503 without the secret); POST /api/voucher/redeem checks a code and
@@ -323,6 +326,11 @@ curl -X POST http://localhost:3000/api/check \
   the "All farm-goods codes we know" section and the checker all read
   the same lists, so they show the new codes with no other change.
   Nothing else changed.
+
+## v0.8.13 — USD pricing returns, Flutterwave USD payment link slot
+
+- Prices are back in US dollars ($10 / $39 / $49 / $199, anchor $375 demurrage) — the customers are across Africa and USD is the common currency. The Naira prices (₦15,000 / ₦56,000 / ₦70,000 / ₦286,000) lasted one version (v0.8.10–v0.8.12) and are gone.
+- New Flutterwave checkout slot: `NEXT_PUBLIC_FLUTTERWAVE_CHECKOUT_URL` in lib/payments.ts + a "Pay with Flutterwave" button in SubscribePanel, same manual flow as Nomba (pay on Flutterwave's page in USD, then redeem the voucher code). Flutterwave is Nigerian-founded, works in 34+ African countries, and its payment links accept USD cards — the USD route, because this Paystack account is Naira-only. The Paystack inline button stays USD in code but must stay OFF (key unset) until USD is enabled on the account. Button only appears once the link is set in Vercel.
 
 ## v0.8.12 — Waitlist removed completely
 

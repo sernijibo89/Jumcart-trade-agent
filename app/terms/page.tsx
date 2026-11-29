@@ -25,7 +25,7 @@ const SECTIONS = [
   },
   {
     title: "5. Paying",
-    body: "Your first 5 demo checks are free. After that, ₦15,000 buys 1 check, ₦56,000 buys 5 checks, and brokers pay ₦70,000 per cleared shipment or ₦286,000 for a 30-day pass with unlimited checks (suggested prices). There is no setup fee. Per-shipment pricing has no monthly charge. The monthly pass is a 30-day pass you buy again to renew — it never renews itself. Our promise to brokers: if a pack we pass gets rejected for a paperwork error, your next shipment is free. You pay through secure checkout (Paystack or Nomba). Prices are agreed in plain words, before you pay anything.",
+    body: "Your first 5 demo checks are free. After that, $10 buys 1 check, $39 buys 5 checks, and brokers pay $49 per cleared shipment or $199 for a 30-day pass with unlimited checks (suggested prices). There is no setup fee. Per-shipment pricing has no monthly charge. The monthly pass is a 30-day pass you buy again to renew — it never renews itself. Our promise to brokers: if a pack we pass gets rejected for a paperwork error, your next shipment is free. You pay through secure checkout (Paystack, Flutterwave or Nomba). Prices are agreed in plain words, before you pay anything.",
   },
   {
     title: "6. Use the service fairly",
