@@ -25,6 +25,25 @@ import {
   type Announcement,
 } from "@/lib/announcement";
 import { shareCheckUrl } from "@/lib/share";
+import {
+  PLAN_PRICES,
+  deleteTransaction,
+  loadTransactions,
+  planName,
+  recordTransaction,
+  totalsByPlan,
+  totalMoney,
+  type PaidPlan,
+  type Transaction,
+  type TransactionMethod,
+} from "@/lib/transactions";
+import { buildStatementPdf, statementPdfFilename } from "@/lib/statement-pdf";
+import {
+  flutterwaveConfigured,
+  nombaConfigured,
+  paystackConfigured,
+} from "@/lib/payments";
+import { loadBrokerProfile, type BrokerProfile } from "@/lib/broker-profile";
 import { ADMIN_IMAGES } from "@/lib/admin-images";
 import {
   CorridorBars,
@@ -83,10 +102,13 @@ function formatDay(date: Date): string {
 
 const NAV = [
   { id: "overview", label: "Overview" },
+  { id: "money", label: "Money" },
   { id: "users", label: "What users see" },
   { id: "checks", label: "Recent checks" },
   { id: "attention", label: "Needs attention" },
   { id: "corridors", label: "Corridors" },
+  { id: "brokers", label: "Top brokers" },
+  { id: "proof", label: "Proof wall" },
   { id: "vouchers", label: "Vouchers" },
   { id: "messages", label: "Messages" },
 ];
@@ -108,6 +130,29 @@ export default function AdminPage() {
   const [voucherCopied, setVoucherCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
 
+  // Money
+  const [transactions, setTransactions] = useState<Transaction[] | null>(null);
+  const [brokerProfile, setBrokerProfile] = useState<BrokerProfile | null>(
+    null,
+  );
+  const [payDate, setPayDate] = useState("");
+  const [payPlan, setPayPlan] = useState<PaidPlan>("single");
+  const [payAmount, setPayAmount] = useState(String(PLAN_PRICES.single));
+  const [payMethod, setPayMethod] =
+    useState<TransactionMethod>("bank transfer");
+  const [payNote, setPayNote] = useState("");
+  const [paySaved, setPaySaved] = useState(false);
+  const [stmtFrom, setStmtFrom] = useState("");
+  const [stmtTo, setStmtTo] = useState("");
+  const [stmtBusy, setStmtBusy] = useState(false);
+  const [copiedFollowUp, setCopiedFollowUp] = useState("");
+  const [proofCopied, setProofCopied] = useState(false);
+  const [reminderCopied, setReminderCopied] = useState(false);
+
+  function refreshTransactions() {
+    setTransactions(loadTransactions());
+  }
+
   function refreshAnnouncements() {
     setAnnouncement(loadAnnouncement());
     setHistory(loadAnnouncements());
@@ -118,6 +163,8 @@ export default function AdminPage() {
     setUsage(loadUsage());
     setAnnouncement(loadAnnouncement());
     setHistory(loadAnnouncements());
+    setTransactions(loadTransactions());
+    setBrokerProfile(loadBrokerProfile());
   }, []);
 
   const list = checks ?? [];
@@ -182,6 +229,57 @@ export default function AdminPage() {
 
   const latest = list[0] ?? null;
 
+  // Money — real payments only, from the transactions list.
+  const txList = transactions ?? [];
+  const moneyTotal = totalMoney(txList);
+  const moneyByPlan = totalsByPlan(txList);
+  const flutterwaveOn = flutterwaveConfigured();
+  const nombaOn = nombaConfigured();
+  const paystackOn = paystackConfigured();
+
+  // Today, for the morning digest card.
+  const todayStr = new Date().toDateString();
+  const checksToday = list.filter(
+    (c) => new Date(c.date).toDateString() === todayStr,
+  );
+  const passedToday = checksToday.filter((c) => c.fixCount === 0).length;
+  const moneyToday = txList
+    .filter((t) => new Date(t.date).toDateString() === todayStr)
+    .reduce((n, t) => n + t.amount, 0);
+
+  // Top exporters, by checks run on this device.
+  const exporterCounts = new Map<string, number>();
+  list.forEach((c) => {
+    if (c.exporterName) {
+      exporterCounts.set(
+        c.exporterName,
+        (exporterCounts.get(c.exporterName) ?? 0) + 1,
+      );
+    }
+  });
+  const topExporters = Array.from(exporterCounts.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+
+  // Proof wall — real counts only.
+  const packsPassed = list.filter((c) => c.fixCount === 0).length;
+  const corridorsServed = new Set(list.map((c) => c.corridor)).size;
+
+  // A plan picked but never paid for. Only one can exist at a time,
+  // and the date it was picked was never saved.
+  const pendingPlan =
+    usage?.pendingPlan && usage.pendingPlan !== "free"
+      ? (usage.pendingPlan as PaidPlan)
+      : null;
+  const pendingNote = pendingPlan
+    ? `Someone picked the ${planName(pendingPlan)} ($${PLAN_PRICES[pendingPlan]}) but did not pay yet. ${
+        flutterwaveOn
+          ? "The payment link is set — the next buyer can pay."
+          : "The payment link is not set yet — add the Flutterwave link in Vercel so the next buyer can pay."
+      }`
+    : "";
+
   const kpis = [
     {
       label: "Checks run",
@@ -212,6 +310,15 @@ export default function AdminPage() {
           ? "Unlimited checks"
           : `${checksLeft(usage)} checks left`
         : "—",
+      alert: false,
+    },
+    {
+      label: "Money made",
+      value: `$${moneyTotal.toLocaleString("en-US")}`,
+      sub:
+        txList.length === 0
+          ? "No payments yet"
+          : `${txList.length} payment${txList.length === 1 ? "" : "s"} · this device`,
       alert: false,
     },
   ];
@@ -246,6 +353,62 @@ export default function AdminPage() {
     refreshAnnouncements();
     setAnnouncementSent(false);
     setConfirmClearAll(false);
+  }
+
+  function recordPayment(e: React.FormEvent) {
+    e.preventDefault();
+    const amount = Math.floor(Number(payAmount));
+    if (!Number.isFinite(amount) || amount < 0) return;
+    const iso = payDate
+      ? new Date(`${payDate}T12:00:00`).toISOString()
+      : new Date().toISOString();
+    if (Number.isNaN(new Date(iso).getTime())) return;
+    const saved = recordTransaction({
+      plan: payPlan,
+      amount,
+      method: payMethod,
+      note: payNote,
+      date: iso,
+    });
+    if (!saved) return;
+    refreshTransactions();
+    setPayNote("");
+    setPaySaved(true);
+    window.setTimeout(() => setPaySaved(false), 3000);
+  }
+
+  function removeTransaction(id: string) {
+    deleteTransaction(id);
+    refreshTransactions();
+  }
+
+  function downloadStatement() {
+    setStmtBusy(true);
+    try {
+      const doc = buildStatementPdf(txList, stmtFrom || null, stmtTo || null);
+      doc.save(statementPdfFilename(stmtTo || null));
+    } catch {
+      // A failed download must never break the page.
+    } finally {
+      setStmtBusy(false);
+    }
+  }
+
+  // Plain-words follow-up for a pack that needs a fix. No contact is
+  // ever invented — the checks do not store phone numbers.
+  function followUpText(check: SavedCheck): string {
+    const firstFix = (check.findings ?? []).find(
+      (f) => f.result === "fix",
+    );
+    const base = `Hello — this is Jumcart Trade. Your pack for ${check.goods || "your shipment"} on ${check.corridor} needs a fix before your broker can file it.`;
+    const fix = firstFix
+      ? ` ${firstFix.check}: ${firstFix.explanation}`
+      : ` Open the report to see what to fix: ${shareCheckUrl(check)}`;
+    return `${base}${fix} Fix it and run the check again — it takes two minutes: ${SITE_URL}/check`;
+  }
+
+  function whatsappUrl(check: SavedCheck): string {
+    return `https://wa.me/?text=${encodeURIComponent(followUpText(check))}`;
   }
 
   async function generateVoucher() {
@@ -407,10 +570,57 @@ export default function AdminPage() {
             className="mt-6 h-44 w-full rounded-2xl object-cover shadow-card sm:h-56"
           />
 
+          {/* Today — the morning digest card */}
+          <section className="mt-6 rounded-2xl bg-navy-900 p-7 text-white shadow-card sm:p-8">
+            <h2 className="font-display text-2xl font-bold">
+              Today — {formatDay(new Date())}
+            </h2>
+            <p className="mt-2 max-w-2xl leading-relaxed text-slate-300">
+              Your morning picture, on this device. A daily message cannot
+              be sent by itself yet — the numbers live in this browser, and
+              no job on the server can read them. When Supabase is
+              connected, the morning digest can come to you each day.
+            </p>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-xl bg-navy-800 p-5">
+                <p className="font-display text-3xl font-bold text-gold-400">
+                  {checksToday.length}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-slate-300">
+                  Checks today
+                </p>
+              </div>
+              <div className="rounded-xl bg-navy-800 p-5">
+                <p className="font-display text-3xl font-bold text-gold-400">
+                  {passedToday}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-slate-300">
+                  Packs passed today
+                </p>
+              </div>
+              <div className="rounded-xl bg-navy-800 p-5">
+                <p className="font-display text-3xl font-bold text-gold-400">
+                  ${moneyToday.toLocaleString("en-US")}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-slate-300">
+                  Money recorded today
+                </p>
+              </div>
+              <div className="rounded-xl bg-navy-800 p-5">
+                <p className="font-display text-3xl font-bold text-gold-400">
+                  {history.length}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-slate-300">
+                  Messages sent
+                </p>
+              </div>
+            </div>
+          </section>
+
           {/* KPI cards */}
           <section
             id="overview"
-            className="mt-8 grid scroll-mt-24 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+            className="mt-8 grid scroll-mt-24 gap-4 sm:grid-cols-2 xl:grid-cols-5"
           >
             {kpis.map((kpi) => (
               <div
@@ -482,6 +692,387 @@ export default function AdminPage() {
                   />
                 )}
               </div>
+            </div>
+          </section>
+
+          {/* Money */}
+          <section id="money" className="mt-10 scroll-mt-24">
+            <h2 className="font-display text-3xl font-bold text-navy-900">
+              Money
+            </h2>
+            <p className="mt-2 text-slate-600">
+              Real money in only. Every payment here was recorded by hand,
+              or came from a voucher or a Paystack checkout on this device.
+              Nothing is guessed.
+            </p>
+
+            {/* Payment setup status */}
+            <div
+              className={`mt-6 rounded-xl border px-5 py-4 ${
+                flutterwaveOn
+                  ? "border-emerald-200 bg-emerald-50"
+                  : "border-gold-300 bg-gold-100/60"
+              }`}
+            >
+              <p className="text-sm font-bold text-navy-900">
+                {flutterwaveOn
+                  ? "Payments are set up — the Flutterwave link is in place."
+                  : "Payments are not set up yet."}
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-slate-700">
+                {flutterwaveOn
+                  ? "Buyers can pay in USD on Flutterwave. After each payment, send them a voucher code — when they use it, the money shows up here."
+                  : "Add the Flutterwave link in Vercel (NEXT_PUBLIC_FLUTTERWAVE_CHECKOUT_URL) and redeploy. Until then, no one can pay on the site — record bank transfers by hand below."}
+              </p>
+              {(nombaOn || paystackOn) && (
+                <p className="mt-1 text-sm text-slate-700">
+                  {nombaOn ? "Nomba link is set. " : ""}
+                  {paystackOn ? "Paystack is set. " : ""}
+                </p>
+              )}
+            </div>
+
+            {/* Totals */}
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+              <div className="rounded-2xl bg-navy-900 p-6 text-white shadow-card">
+                <p className="font-display text-4xl font-bold text-gold-400">
+                  ${moneyTotal.toLocaleString("en-US")}
+                </p>
+                <p className="mt-1 text-sm font-semibold text-slate-300">
+                  Total money in
+                </p>
+                <p className="mt-1 text-sm text-slate-400">
+                  {txList.length === 0
+                    ? "No payments yet"
+                    : `${txList.length} payment${txList.length === 1 ? "" : "s"} · this device`}
+                </p>
+              </div>
+              {(["single", "pack", "broker", "broker-monthly"] as PaidPlan[]).map(
+                (p) => (
+                  <div
+                    key={p}
+                    className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card"
+                  >
+                    <p className="font-display text-3xl font-bold text-navy-900">
+                      ${moneyByPlan[p].total.toLocaleString("en-US")}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold text-slate-500">
+                      {planName(p)} — ${PLAN_PRICES[p]}
+                    </p>
+                    <p className="mt-1 text-sm text-slate-500">
+                      {moneyByPlan[p].count} payment
+                      {moneyByPlan[p].count === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                ),
+              )}
+            </div>
+
+            {txList.length === 0 && (
+              <p className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 text-slate-600 shadow-card">
+                <span className="font-bold text-navy-900">
+                  $0 so far — no payments recorded yet.{" "}
+                </span>
+                {flutterwaveOn
+                  ? "No one has paid yet. When a buyer pays and uses their voucher code, the payment shows up here."
+                  : "Payments are not set up yet: add the Flutterwave link in Vercel, then send a voucher code after each payment. Every payment you record here, and every voucher redeemed on this device, shows up in the list below."}
+              </p>
+            )}
+
+            {/* Record a payment */}
+            <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
+              <h3 className="font-display text-xl font-bold text-navy-900">
+                Record a payment
+              </h3>
+              <p className="mt-1 text-sm text-slate-500">
+                For bank transfers and payments you confirm by hand.
+              </p>
+              <form
+                onSubmit={recordPayment}
+                className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+              >
+                <div>
+                  <label
+                    htmlFor="pay-date"
+                    className="block text-sm font-semibold text-navy-900"
+                  >
+                    Date
+                  </label>
+                  <input
+                    id="pay-date"
+                    type="date"
+                    value={payDate}
+                    onChange={(e) => setPayDate(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
+                  />
+                  <p className="mt-1 text-xs text-slate-500">
+                    Leave empty for today.
+                  </p>
+                </div>
+                <div>
+                  <label
+                    htmlFor="pay-plan"
+                    className="block text-sm font-semibold text-navy-900"
+                  >
+                    Plan
+                  </label>
+                  <select
+                    id="pay-plan"
+                    value={payPlan}
+                    onChange={(e) => {
+                      const next = e.target.value as PaidPlan;
+                      setPayPlan(next);
+                      setPayAmount(String(PLAN_PRICES[next]));
+                    }}
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
+                  >
+                    <option value="single">Single check — $10</option>
+                    <option value="pack">5-check pack — $39</option>
+                    <option value="broker">Broker plan — $49</option>
+                    <option value="broker-monthly">
+                      Broker monthly — $199
+                    </option>
+                  </select>
+                </div>
+                <div>
+                  <label
+                    htmlFor="pay-amount"
+                    className="block text-sm font-semibold text-navy-900"
+                  >
+                    Amount (USD)
+                  </label>
+                  <input
+                    id="pay-amount"
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={payAmount}
+                    onChange={(e) => setPayAmount(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="pay-method"
+                    className="block text-sm font-semibold text-navy-900"
+                  >
+                    How they paid
+                  </label>
+                  <select
+                    id="pay-method"
+                    value={payMethod}
+                    onChange={(e) =>
+                      setPayMethod(e.target.value as TransactionMethod)
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
+                  >
+                    <option value="bank transfer">Bank transfer</option>
+                    <option value="flutterwave">Flutterwave</option>
+                    <option value="nomba">Nomba</option>
+                    <option value="paystack">Paystack</option>
+                    <option value="manual">Cash / other</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-2 lg:col-span-4">
+                  <label
+                    htmlFor="pay-note"
+                    className="block text-sm font-semibold text-navy-900"
+                  >
+                    Note
+                  </label>
+                  <input
+                    id="pay-note"
+                    value={payNote}
+                    onChange={(e) => setPayNote(e.target.value)}
+                    placeholder="e.g. Broker Amina, GTBank transfer"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
+                  />
+                </div>
+                <div className="sm:col-span-2 lg:col-span-4">
+                  <button
+                    type="submit"
+                    className="rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+                  >
+                    Save payment
+                  </button>
+                  {paySaved && (
+                    <p
+                      role="status"
+                      className="mt-3 text-sm font-medium text-emerald-700"
+                    >
+                      Saved — it is in the list below and in the total
+                      above.
+                    </p>
+                  )}
+                </div>
+              </form>
+            </div>
+
+            {/* Transaction history */}
+            <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
+              <h3 className="font-display text-xl font-bold text-navy-900">
+                Payments
+              </h3>
+              {txList.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-600">
+                  No payments yet. The list fills itself as you record
+                  payments, or when a voucher is redeemed on this device.
+                </p>
+              ) : (
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full min-w-[720px] text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
+                        <th className="px-4 py-3 font-semibold">Date</th>
+                        <th className="px-4 py-3 font-semibold">Plan</th>
+                        <th className="px-4 py-3 font-semibold">
+                          How they paid
+                        </th>
+                        <th className="px-4 py-3 font-semibold">Note</th>
+                        <th className="px-4 py-3 text-right font-semibold">
+                          Amount
+                        </th>
+                        <th className="px-4 py-3 font-semibold">
+                          <span className="sr-only">Delete</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {txList.map((t) => (
+                        <tr
+                          key={t.id}
+                          className="border-b border-slate-100 last:border-0"
+                        >
+                          <td className="px-4 py-3 text-slate-600">
+                            {formatDate(t.date)}
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-navy-900">
+                            {planName(t.plan)}
+                          </td>
+                          <td className="px-4 py-3 text-slate-700">
+                            {t.method}
+                          </td>
+                          <td className="px-4 py-3 text-slate-700">
+                            {t.note || "—"}
+                          </td>
+                          <td className="px-4 py-3 text-right font-bold text-navy-900">
+                            ${t.amount.toLocaleString("en-US")}
+                          </td>
+                          <td className="px-4 py-3">
+                            <button
+                              type="button"
+                              onClick={() => removeTransaction(t.id)}
+                              className="text-sm font-semibold text-red-700 underline"
+                            >
+                              Delete
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <p className="mt-3 text-sm text-slate-500">
+                Saved on this device only. When Supabase is connected, this
+                list will show every payment from every user.
+              </p>
+            </div>
+
+            {/* Export statement */}
+            <div className="mt-6 rounded-2xl border border-gold-200 bg-gold-100/50 p-7 shadow-card">
+              <h3 className="font-display text-xl font-bold text-navy-900">
+                Export the statement
+              </h3>
+              <p className="mt-2 leading-relaxed text-slate-700">
+                One tap downloads the whole statement as a PDF — company
+                details, every payment in the dates you pick, totals by plan
+                and overall.
+              </p>
+              <div className="mt-5 flex flex-wrap items-end gap-3">
+                <div>
+                  <label
+                    htmlFor="stmt-from"
+                    className="block text-sm font-semibold text-navy-900"
+                  >
+                    From
+                  </label>
+                  <input
+                    id="stmt-from"
+                    type="date"
+                    value={stmtFrom}
+                    onChange={(e) => setStmtFrom(e.target.value)}
+                    className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="stmt-to"
+                    className="block text-sm font-semibold text-navy-900"
+                  >
+                    To
+                  </label>
+                  <input
+                    id="stmt-to"
+                    type="date"
+                    value={stmtTo}
+                    onChange={(e) => setStmtTo(e.target.value)}
+                    className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={downloadStatement}
+                  disabled={stmtBusy}
+                  className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800 disabled:opacity-60"
+                >
+                  {stmtBusy ? "Making…" : "Download statement (PDF)"}
+                </button>
+              </div>
+              <p className="mt-3 text-sm text-slate-600">
+                Leave the dates empty for all time. The file is named
+                jumcart-trade-statement-YYYY-MM-DD.pdf.
+              </p>
+            </div>
+
+            {/* Picked a plan, did not pay */}
+            <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
+              <h3 className="font-display text-xl font-bold text-navy-900">
+                Picked a plan, did not pay
+              </h3>
+              {pendingPlan ? (
+                <div className="mt-4 rounded-xl border border-gold-300 bg-gold-100/60 px-5 py-4">
+                  <p className="font-bold text-navy-900">
+                    {planName(pendingPlan)} — $
+                    {PLAN_PRICES[pendingPlan].toLocaleString("en-US")}
+                  </p>
+                  <p className="mt-1 text-sm text-slate-700">
+                    Picked but not paid for yet. The date was not recorded.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyText(pendingNote, () => setReminderCopied(true))
+                    }
+                    className="mt-3 rounded-full bg-navy-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-800"
+                  >
+                    {reminderCopied
+                      ? "Note copied ✓"
+                      : "Copy a reminder note"}
+                  </button>
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-slate-600">
+                  Nobody has picked a plan and left without paying — right
+                  now.
+                </p>
+              )}
+              <p className="mt-3 text-sm text-slate-500">
+                We do not have their name or contact — checkout never asked
+                for it. This list can only count them, not reach them.
+                Finish the payment setup and the next buyer can pay straight
+                away.
+              </p>
             </div>
           </section>
 
@@ -735,6 +1326,33 @@ export default function AdminPage() {
                           View full report →
                         </a>
                       </p>
+                      <div className="mt-4 flex flex-wrap gap-3">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyText(followUpText(check), () =>
+                              setCopiedFollowUp(check.id),
+                            )
+                          }
+                          className="rounded-full bg-navy-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-800"
+                        >
+                          {copiedFollowUp === check.id
+                            ? "Message copied ✓"
+                            : "Copy follow-up message"}
+                        </button>
+                        <a
+                          href={whatsappUrl(check)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-navy-900 transition hover:border-gold-500"
+                        >
+                          Share on WhatsApp →
+                        </a>
+                      </div>
+                      <p className="mt-2 text-sm text-slate-500">
+                        We do not have this exporter&apos;s number saved —
+                        pick them in WhatsApp after it opens.
+                      </p>
                     </div>
                   );
                 })}
@@ -751,6 +1369,64 @@ export default function AdminPage() {
               All five live routes, how busy each one is, and how many papers
               it needs.
             </p>
+
+            {/* Corridor demand — most checked first */}
+            <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
+              <h3 className="font-display text-xl font-bold text-navy-900">
+                Corridor demand
+              </h3>
+              <p className="mt-1 text-sm text-slate-500">
+                Most checked first — this is where the love is.
+              </p>
+              {list.length === 0 ? (
+                <p className="mt-4 text-sm text-slate-600">
+                  No checks yet — the demand list builds itself as checks
+                  come in.
+                </p>
+              ) : (
+                <ul className="mt-5 space-y-4">
+                  {corridorBars.map((row) => {
+                    const max = Math.max(
+                      1,
+                      ...corridorBars.map((r) => r.count),
+                    );
+                    return (
+                      <li key={row.label}>
+                        <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                          <span className="font-bold text-navy-900">
+                            {row.label}
+                          </span>
+                          <span className="text-slate-600">
+                            {row.count} check{row.count === 1 ? "" : "s"}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                          <div
+                            className="h-full rounded-full bg-gold-500"
+                            style={{
+                              width: `${Math.max(
+                                row.count > 0 ? 4 : 0,
+                                (row.count / max) * 100,
+                              )}%`,
+                            }}
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <p className="mt-4 text-sm text-slate-600">
+                Want a route that is not here?{" "}
+                <Link
+                  href="/request-corridor"
+                  className="font-semibold text-gold-700 underline"
+                >
+                  See corridor asks →
+                </Link>
+              </p>
+            </div>
+
             <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {corridorCards.map((c) => (
                 <div
@@ -809,6 +1485,138 @@ export default function AdminPage() {
                 </p>
               </div>
             </div>
+          </section>
+
+          {/* Top brokers */}
+          <section id="brokers" className="mt-10 scroll-mt-24">
+            <h2 className="font-display text-3xl font-bold text-navy-900">
+              Top brokers
+            </h2>
+            <p className="mt-2 text-slate-600">
+              Who is doing the most work on this device. Real counts only —
+              no names are ever made up.
+            </p>
+            <div className="mt-6 grid gap-4 lg:grid-cols-2">
+              <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
+                <h3 className="font-display text-xl font-bold text-navy-900">
+                  Your broker on this device
+                </h3>
+                {brokerProfile &&
+                (brokerProfile.name || brokerProfile.company) ? (
+                  <>
+                    <p className="mt-3 text-lg font-bold text-navy-900">
+                      {brokerProfile.name || brokerProfile.company}
+                    </p>
+                    {brokerProfile.company && brokerProfile.name && (
+                      <p className="text-sm text-slate-600">
+                        {brokerProfile.company}
+                      </p>
+                    )}
+                    <p className="mt-2 text-sm text-slate-600">
+                      {list.length} check{list.length === 1 ? "" : "s"} run
+                      on this device
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                    No broker profile saved yet. The broker saves one on
+                    their dashboard — name, company and phone — and it shows
+                    up here.
+                  </p>
+                )}
+              </div>
+              <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
+                <h3 className="font-display text-xl font-bold text-navy-900">
+                  Top exporters
+                </h3>
+                {topExporters.length === 0 ? (
+                  <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                    No exporters yet. When a check names an exporter, the
+                    busiest ones show up here, most checks first.
+                  </p>
+                ) : (
+                  <ol className="mt-4 space-y-3">
+                    {topExporters.map((e, i) => (
+                      <li
+                        key={e.name}
+                        className="flex items-baseline justify-between gap-3 text-sm"
+                      >
+                        <span className="font-semibold text-navy-900">
+                          <span className="mr-2 font-display font-bold text-gold-700">
+                            {i + 1}.
+                          </span>
+                          {e.name}
+                        </span>
+                        <span className="shrink-0 text-slate-600">
+                          {e.count} check{e.count === 1 ? "" : "s"}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            </div>
+            <p className="mt-4 text-sm text-slate-500">
+              Money per broker is not shown — payments do not carry a broker
+              name yet. That comes with accounts.
+            </p>
+          </section>
+
+          {/* Proof wall */}
+          <section
+            id="proof"
+            className="mt-10 scroll-mt-24 rounded-2xl bg-navy-900 p-7 text-white shadow-card sm:p-8"
+          >
+            <h2 className="font-display text-2xl font-bold">Proof wall</h2>
+            <p className="mt-2 max-w-2xl leading-relaxed text-slate-300">
+              Real numbers from real checks on this device — the proof you
+              can show any broker.
+            </p>
+            {list.length === 0 ? (
+              <p className="mt-6 rounded-xl bg-navy-800 px-5 py-4 text-slate-300">
+                No packs have passed yet — run the first check and the proof
+                builds itself.
+              </p>
+            ) : (
+              <div className="mt-6 grid gap-4 sm:grid-cols-3">
+                <div className="rounded-xl bg-navy-800 p-5">
+                  <p className="font-display text-4xl font-bold text-gold-400">
+                    {packsPassed}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-slate-300">
+                    Packs with nothing to fix
+                  </p>
+                </div>
+                <div className="rounded-xl bg-navy-800 p-5">
+                  <p className="font-display text-4xl font-bold text-gold-400">
+                    {corridorsServed}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-slate-300">
+                    Corridors served
+                  </p>
+                </div>
+                <div className="rounded-xl bg-navy-800 p-5">
+                  <p className="font-display text-4xl font-bold text-gold-400">
+                    {list.length}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-slate-300">
+                    Checks run
+                  </p>
+                </div>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                copyText(`${SITE_URL}/proof`, () => setProofCopied(true))
+              }
+              className="mt-6 rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+            >
+              {proofCopied ? "Proof link copied ✓" : "Copy proof link"}
+            </button>
+            <p className="mt-3 text-sm text-slate-400">
+              Counts come from the checks on this device only.
+            </p>
           </section>
 
           {/* Voucher codes */}

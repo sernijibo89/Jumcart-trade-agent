@@ -8,6 +8,11 @@ import {
   applySingleCheckout,
   type Plan,
 } from "@/lib/usage";
+import {
+  PLAN_PRICES,
+  recordTransaction,
+  type PaidPlan,
+} from "@/lib/transactions";
 
 // "Have a code?" — redeem a voucher code (given after a Nomba payment,
 // or by the site owner). A good code credits the checks straight away.
@@ -43,6 +48,16 @@ export default function VoucherRedeem({
         else if (data.plan === "pack") applyPackCheckout();
         else if (data.plan === "broker") applyBrokerCheckout();
         else applyBrokerMonthlyCheckout();
+        // A voucher that worked is real money in: record it once.
+        // The voucher code is the key — redeeming the same code again
+        // on this device is never counted twice.
+        recordTransaction({
+          plan: data.plan as PaidPlan,
+          amount: PLAN_PRICES[data.plan as PaidPlan],
+          method: "voucher",
+          note: `Voucher ${clean}`,
+          sourceKey: `voucher:${clean}`,
+        });
         setDone(true);
         setMessage("Your checks are ready.");
         onRedeemed?.(data.plan);

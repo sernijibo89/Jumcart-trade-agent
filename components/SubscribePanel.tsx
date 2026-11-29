@@ -28,6 +28,11 @@ import {
   planPriceLabel,
 } from "@/lib/payments";
 import VoucherRedeem from "@/components/VoucherRedeem";
+import {
+  PLAN_PRICES,
+  recordTransaction,
+  type PaidPlan,
+} from "@/lib/transactions";
 
 // Paystack's inline popup, loaded from their script. Typed here because
 // the script adds it to the window at run time.
@@ -98,6 +103,17 @@ export default function SubscribePanel({
     else if (plan === "pack") applyPackCheckout();
     else if (plan === "broker") applyBrokerCheckout();
     else if (plan === "broker-monthly") applyBrokerMonthlyCheckout();
+    // Paystack said the payment went through — that is real money in.
+    // The time is the key, so one payment is never counted twice.
+    if (plan !== "free") {
+      recordTransaction({
+        plan: plan as PaidPlan,
+        amount: PLAN_PRICES[plan as PaidPlan],
+        method: "paystack",
+        note: "Paystack checkout",
+        sourceKey: `checkout:${plan}:${Date.now()}`,
+      });
+    }
     finish(plan);
   }
 
