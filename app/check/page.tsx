@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import type { CheckSummary, Finding } from "@/lib/checks";
 
@@ -99,7 +99,7 @@ function Field({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
       />
     </div>
   );
@@ -112,6 +112,8 @@ export default function CheckPage() {
   const [summary, setSummary] = useState<CheckSummary | null>(null);
   const [findings, setFindings] = useState<Finding[]>([]);
   const [aiNote, setAiNote] = useState("");
+  const resultsRef = useRef<HTMLElement | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
 
   function set(key: keyof FormState, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -137,78 +139,90 @@ export default function CheckPage() {
         error?: string;
       };
       if (!res.ok) {
-        setError(data.error ?? "The check failed. Please try again.");
+        setError(
+          data.error ??
+            "The check did not work. Please check your connection and try again.",
+        );
         return;
       }
       setSummary(data.summary ?? null);
       setFindings(data.findings ?? []);
       setAiNote(data.aiNote ?? "");
+      // The results sit below the form — on a phone they are off screen,
+      // so move the page to them once they are ready.
+      requestAnimationFrame(() => {
+        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
     } catch {
-      setError("Could not reach the server. Please try again.");
+      setError(
+        "Could not reach the server. Please check your connection and try again.",
+      );
     } finally {
       setLoading(false);
     }
   }
 
+  function checkAnother() {
+    setSummary(null);
+    setFindings([]);
+    setAiNote("");
+    setError("");
+    setForm(EMPTY_FORM);
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
   return (
     <div className="min-h-screen bg-white">
-      <header className="border-b border-slate-200">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-navy-900 text-lg font-bold text-white">
-              J
-            </span>
-            <span className="text-lg font-bold text-navy-900">Jumcart Trade</span>
-          </Link>
-          <Link href="/" className="text-sm font-medium text-slate-600 hover:text-navy-900">
-            ← Back home
-          </Link>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl px-4 py-10">
-        <h1 className="text-3xl font-bold text-navy-900">
+      <main className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
+        <div className="gold-rule" />
+        <h1 className="mt-4 font-display text-4xl font-bold leading-tight text-navy-900 sm:text-5xl">
           Check your export paperwork
         </h1>
-        <p className="mt-2 max-w-2xl text-slate-600">
+        <p className="mt-4 max-w-2xl text-lg text-slate-600">
           Paste the key lines from your invoice and packing list. We check the
           HS code, the AfCFTA origin rule, and whether the two documents agree.
           Demo only — nothing here is filed with customs.
         </p>
 
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-8 flex flex-wrap gap-3">
           <button
             type="button"
             onClick={() => setForm(CLEAN_EXAMPLE)}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-slate-50"
+            className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-navy-900 transition hover:border-gold-500 hover:bg-gold-100/50"
           >
             Fill a clean example
           </button>
           <button
             type="button"
             onClick={() => setForm(BROKEN_EXAMPLE)}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-navy-900 hover:bg-slate-50"
+            className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-navy-900 transition hover:border-gold-500 hover:bg-gold-100/50"
           >
             Fill a broken example
           </button>
           <button
             type="button"
             onClick={() => setForm(EMPTY_FORM)}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+            className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
           >
             Clear the form
           </button>
         </div>
 
-        <form onSubmit={submit} className="mt-8 grid gap-6 lg:grid-cols-2">
-          <div className="space-y-4 rounded-xl border border-slate-200 p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-navy-900">Invoice</h2>
+        <form
+          ref={formRef}
+          onSubmit={submit}
+          className="mt-10 grid scroll-mt-24 gap-6 lg:grid-cols-2"
+        >
+          <div className="space-y-4 rounded-2xl border border-slate-200 p-6 shadow-card sm:p-7">
+            <h2 className="font-display text-2xl font-bold text-navy-900">Invoice</h2>
             <Field label="Exporter name (invoice)" value={form.exporterName} onChange={(v) => set("exporterName", v)} placeholder="e.g. Green Harvest Agro Ltd" />
             <Field label="Importer name" value={form.importerName} onChange={(v) => set("importerName", v)} placeholder="e.g. Accra Foods Ltd" />
             <Field label="Invoice number" value={form.invoiceNumber} onChange={(v) => set("invoiceNumber", v)} placeholder="e.g. INV-2026-014" />
             <Field label="Goods description" value={form.goodsDescription} onChange={(v) => set("goodsDescription", v)} placeholder="e.g. Dried groundnuts, 50kg bags" />
             <div className="grid grid-cols-2 gap-4">
-              <Field label="HS code" value={form.hsCode} onChange={(v) => set("hsCode", v)} placeholder="e.g. 1202" />
+              <Field label="HS code (6 digits)" value={form.hsCode} onChange={(v) => set("hsCode", v)} placeholder="e.g. 120242" />
               <Field label="Currency" value={form.currency} onChange={(v) => set("currency", v)} placeholder="NGN, GHS, USD" />
             </div>
             <div className="grid grid-cols-3 gap-4">
@@ -219,8 +233,10 @@ export default function CheckPage() {
             <Field label="Declared value" value={form.declaredValue} onChange={(v) => set("declaredValue", v)} placeholder="e.g. 12500" />
           </div>
 
-          <div className="space-y-4 rounded-xl border border-slate-200 p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-navy-900">Packing list + route</h2>
+          <div className="space-y-4 rounded-2xl border border-slate-200 p-6 shadow-card sm:p-7">
+            <h2 className="font-display text-2xl font-bold text-navy-900">
+              Packing list + route
+            </h2>
             <Field label="Exporter name (packing list)" value={form.packingExporterName} onChange={(v) => set("packingExporterName", v)} placeholder="Must match the invoice name" />
             <Field label="Packing list ref" value={form.packingListRef} onChange={(v) => set("packingListRef", v)} placeholder="e.g. PL-2026-014" />
             <Field label="Country of origin" value={form.originCountry} onChange={(v) => set("originCountry", v)} placeholder="Nigeria" />
@@ -228,27 +244,47 @@ export default function CheckPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-accent-500 px-6 py-3 font-semibold text-white hover:bg-accent-600 disabled:opacity-60"
+              className="w-full rounded-full bg-gold-500 px-6 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400 disabled:opacity-60"
             >
-              {loading ? "Checking..." : "Check my paperwork"}
+              {loading ? "Checking your paperwork…" : "Check my paperwork"}
             </button>
+            {loading && (
+              <p className="text-center text-sm font-medium text-gold-700">
+                Checking your paperwork… this takes a few seconds.
+              </p>
+            )}
             {error && (
-              <p className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-800">
+              <p
+                role="alert"
+                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+              >
                 {error}
               </p>
             )}
-            <p className="text-xs text-slate-500">
+            <p className="text-xs leading-relaxed text-slate-500">
               Demo only. No documents are filed. Your broker makes the final
-              call on every pack.
+              call on every pack. Questions? Write to{" "}
+              <a
+                href="mailto:enquiry@jumcart.com"
+                className="font-semibold text-gold-700 underline"
+              >
+                enquiry@jumcart.com
+              </a>
+              .
             </p>
           </div>
         </form>
 
         {summary && (
-          <section className="mt-10">
-            <div className="rounded-xl bg-navy-900 px-6 py-5 text-white">
-              <h2 className="text-xl font-bold">{summary.verdict}</h2>
-              <p className="mt-1 text-slate-300">
+          <section ref={resultsRef} className="mt-12 scroll-mt-24">
+            <p className="text-sm font-bold uppercase tracking-[0.2em] text-gold-600">
+              Your results are ready
+            </p>
+            <div className="mt-3 rounded-2xl bg-navy-950 px-6 py-6 text-white shadow-lift sm:px-8">
+              <h2 className="font-display text-2xl font-bold sm:text-3xl">
+                {summary.verdict}
+              </h2>
+              <p className="mt-2 text-slate-300">
                 {summary.passCount} pass · {summary.flagCount} need a look ·{" "}
                 {summary.fixCount} need a fix
               </p>
@@ -258,7 +294,7 @@ export default function CheckPage() {
               {findings.map((f, i) => (
                 <div
                   key={`${f.check}-${i}`}
-                  className="rounded-xl border border-slate-200 p-5 shadow-sm"
+                  className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card"
                 >
                   <div className="flex flex-wrap items-center gap-3">
                     <span
@@ -272,9 +308,24 @@ export default function CheckPage() {
                       {f.confidence}
                     </span>
                   </div>
-                  <p className="mt-2 text-slate-600">{f.explanation}</p>
+                  <p className="mt-2 leading-relaxed text-slate-600">{f.explanation}</p>
                 </div>
               ))}
+            </div>
+            <div className="mt-8 flex flex-wrap gap-4">
+              <button
+                type="button"
+                onClick={checkAnother}
+                className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
+              >
+                Check another file
+              </button>
+              <Link
+                href="/#contact"
+                className="rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
+              >
+                Talk to us about this file
+              </Link>
             </div>
           </section>
         )}

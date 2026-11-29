@@ -1,6 +1,40 @@
 import Link from "next/link";
 import WaitlistForm from "@/components/WaitlistForm";
-import { NIGERIA_GHANA } from "@/lib/corridors";
+import { NIGERIA_GHANA, AGRO_HS_CODES } from "@/lib/corridors";
+
+const PAINS = [
+  {
+    title: "Goods stuck at the port",
+    text: "One wrong code or one name that does not match, and your goods sit at the port while the days pass.",
+  },
+  {
+    title: "Days lost, money lost",
+    text: "Every extra day at the port can mean storage fees and demurrage — money you did not plan to spend.",
+  },
+  {
+    title: "Buyers walk away",
+    text: "A buyer who waits too long finds another seller. A late shipment can cost you the customer, not just the week.",
+  },
+  {
+    title: "Small exporters give up",
+    text: "Big firms have staff who know the paperwork. A small exporter often has no one to ask — so the trade never happens.",
+  },
+];
+
+const NUMBERS = [
+  {
+    big: "70%+",
+    text: "of African exporters say incorrect or incomplete documents are a main reason their shipments are delayed (ITC report, 2022).",
+  },
+  {
+    big: "1.4bn",
+    text: "people live in the AfCFTA market — one trade area across Africa, with paperwork as the wall in front of it.",
+  },
+  {
+    big: "$3tn+",
+    text: "combined GDP of the AfCFTA market. The buyers are there. The paperwork is what stops small exporters reaching them.",
+  },
+];
 
 const STEPS = [
   {
@@ -22,16 +56,20 @@ const STEPS = [
 
 const FAQS = [
   {
-    q: "Do you file the papers for me?",
+    q: "Do you file my goods for me?",
     a: "No. Jumcart Trade only checks the paperwork. Your licensed broker always files the pack. That keeps you safe and keeps the broker in charge.",
+  },
+  {
+    q: "What if the check says fix?",
+    a: "Fix it before you file. The report tells you exactly what is wrong in plain words — for example, the names on the two documents do not match. Fix it, run the check again, and take the clean report to your broker.",
+  },
+  {
+    q: "Which countries first?",
+    a: "Nigeria to Ghana, for food and farm goods first. More routes open as brokers join the waitlist and ask for them.",
   },
   {
     q: "Who pays for this?",
     a: "Licensed customs brokers and freight forwarders pay per cleared shipment. Exporters pay per shipment after that. There is no charge to try the demo check.",
-  },
-  {
-    q: "Which routes work today?",
-    a: "Nigeria to Ghana, for food and farm goods first. More routes open as brokers join the waitlist and ask for them.",
   },
   {
     q: "What if the check finds a problem?",
@@ -39,118 +77,155 @@ const FAQS = [
   },
   {
     q: "Do you store my shipment details?",
-    a: "The demo check is used only to produce your report. We do not sell your details to anyone.",
+    a: "The demo check is used only to produce your report. We do not sell your details to anyone. Read the Privacy page for the full note.",
   },
 ];
 
 export default function Home() {
   return (
     <div className="min-h-screen bg-white">
-      {/* Header */}
-      <header className="border-b border-slate-200">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-navy-900 text-lg font-bold text-white">
-              J
-            </span>
-            <span className="text-lg font-bold text-navy-900">Jumcart Trade</span>
-          </Link>
-          <nav className="flex items-center gap-4 text-sm font-medium">
-            <Link href="#how" className="hidden text-slate-600 hover:text-navy-900 sm:block">
-              How it works
-            </Link>
-            <Link href="#corridor" className="hidden text-slate-600 hover:text-navy-900 sm:block">
-              Corridor
-            </Link>
-            <Link href="#faq" className="hidden text-slate-600 hover:text-navy-900 sm:block">
-              Questions
-            </Link>
-            <Link
-              href="/check"
-              className="rounded-lg bg-navy-900 px-4 py-2 text-white hover:bg-navy-800"
-            >
-              Try the demo check
-            </Link>
-          </nav>
-        </div>
-      </header>
-
       {/* Hero */}
-      <section className="bg-navy-900 text-white">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:py-20">
-          <p className="text-sm font-semibold uppercase tracking-wide text-orange-400">
+      <section className="relative overflow-hidden bg-navy-950 text-white">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-gold-500/15 blur-3xl"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-navy-600/40 blur-3xl"
+        />
+        <div className="relative mx-auto max-w-6xl px-4 py-20 sm:py-28">
+          <p className="text-sm font-bold uppercase tracking-[0.2em] text-gold-400">
             Nigeria → Ghana · Food and farm goods first
           </p>
-          <h1 className="mt-4 max-w-2xl text-4xl font-extrabold leading-tight sm:text-5xl">
-            Good goods. Stuck at the border? We fix the paperwork.
+          <h1 className="mt-5 max-w-3xl font-display text-5xl font-bold leading-[1.08] sm:text-6xl">
+            Good goods. Stuck at the border?{" "}
+            <span className="text-gold-400">We fix the paperwork.</span>
           </h1>
-          <p className="mt-5 max-w-2xl text-lg text-slate-300">
+          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-slate-300">
             Jumcart Trade reads your invoice and packing list, checks the codes
             and the trade rules, and tells you in plain words what is right and
             what to fix — before your goods reach the port.
           </p>
-          <div className="mt-8 flex flex-wrap gap-4">
+          <div className="mt-10 flex flex-wrap gap-4">
             <Link
               href="/check"
-              className="rounded-lg bg-accent-500 px-6 py-3 font-semibold text-white hover:bg-accent-600"
+              className="rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-lift transition hover:bg-gold-400"
             >
               Check my paperwork — free demo
             </Link>
             <Link
               href="#waitlist"
-              className="rounded-lg border border-white/40 px-6 py-3 font-semibold text-white hover:bg-white/10"
+              className="rounded-full border border-white/40 px-7 py-3.5 font-semibold text-white transition hover:bg-white/10"
             >
               Join the broker waitlist
             </Link>
           </div>
-          <p className="mt-6 text-sm text-slate-400">
+          <p className="mt-8 text-sm text-slate-400">
             More than 70% of African exporters say bad paperwork is a main
-            reason their goods are delayed (ITC, 2022). AfCFTA covers 1.4
-            billion people.
+            reason their goods are delayed (ITC, 2022).
           </p>
         </div>
       </section>
 
-      {/* How it works */}
-      <section id="how" className="mx-auto max-w-6xl px-4 py-16">
-        <h2 className="text-3xl font-bold text-navy-900">How it works</h2>
-        <p className="mt-2 max-w-2xl text-slate-600">
-          Three steps. No new software to learn. No jargon.
+      {/* The pain */}
+      <section className="mx-auto max-w-6xl px-4 py-20">
+        <div className="gold-rule" />
+        <p className="mt-4 text-sm font-bold uppercase tracking-[0.2em] text-gold-600">
+          The pain
         </p>
-        <div className="mt-8 grid gap-6 md:grid-cols-3">
-          {STEPS.map((step) => (
+        <h2 className="mt-3 max-w-2xl font-display text-4xl font-bold leading-tight text-navy-900 sm:text-5xl">
+          The goods are ready. The paperwork is not.
+        </h2>
+        <p className="mt-4 max-w-2xl text-lg text-slate-600">
+          Every week, good African goods lose days — and buyers — to paperwork
+          mistakes that a two-minute check would have caught.
+        </p>
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {PAINS.map((pain) => (
             <div
-              key={step.n}
-              className="rounded-xl border border-slate-200 p-6 shadow-sm"
+              key={pain.title}
+              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card transition hover:shadow-lift"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-500 text-lg font-bold text-white">
-                {step.n}
-              </span>
-              <h3 className="mt-4 text-lg font-bold text-navy-900">{step.title}</h3>
-              <p className="mt-2 text-slate-600">{step.text}</p>
+              <h3 className="text-lg font-bold text-navy-900">{pain.title}</h3>
+              <p className="mt-2 leading-relaxed text-slate-600">{pain.text}</p>
             </div>
           ))}
         </div>
       </section>
 
+      {/* Numbers band */}
+      <section className="bg-navy-900 text-white">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-3">
+          {NUMBERS.map((item) => (
+            <div key={item.big}>
+              <p className="font-display text-5xl font-bold text-gold-400">
+                {item.big}
+              </p>
+              <p className="mt-3 leading-relaxed text-slate-300">{item.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-20">
+        <div className="gold-rule" />
+        <p className="mt-4 text-sm font-bold uppercase tracking-[0.2em] text-gold-600">
+          The solution
+        </p>
+        <h2 className="mt-3 font-display text-4xl font-bold leading-tight text-navy-900 sm:text-5xl">
+          Three steps. No jargon.
+        </h2>
+        <p className="mt-4 max-w-2xl text-lg text-slate-600">
+          No new software to learn. No long forms. A plain-word answer before
+          your goods move.
+        </p>
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
+          {STEPS.map((step) => (
+            <div
+              key={step.n}
+              className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card transition hover:shadow-lift"
+            >
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gold-500 font-display text-xl font-bold text-navy-950">
+                {step.n}
+              </span>
+              <h3 className="mt-5 text-xl font-bold text-navy-900">{step.title}</h3>
+              <p className="mt-2 leading-relaxed text-slate-600">{step.text}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-10">
+          <Link
+            href="/check"
+            className="inline-block rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
+          >
+            Try the free demo check →
+          </Link>
+        </div>
+      </section>
+
       {/* Who pays */}
       <section className="bg-slate-50">
-        <div className="mx-auto max-w-6xl px-4 py-16">
-          <h2 className="text-3xl font-bold text-navy-900">Who pays</h2>
-          <div className="mt-8 grid gap-6 md:grid-cols-2">
-            <div className="rounded-xl bg-white border border-slate-200 p-6 shadow-sm">
-              <h3 className="text-lg font-bold text-navy-900">
+        <div className="mx-auto max-w-6xl px-4 py-20">
+          <div className="gold-rule" />
+          <h2 className="mt-4 font-display text-4xl font-bold text-navy-900">
+            Who pays
+          </h2>
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
+            <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
+              <h3 className="text-xl font-bold text-navy-900">
                 Brokers and freight forwarders
               </h3>
-              <p className="mt-2 text-slate-600">
+              <p className="mt-3 leading-relaxed text-slate-600">
                 You pay per cleared shipment. Fewer rejected files means faster
                 clearance, happier clients, and more shipments through your
                 hands.
               </p>
             </div>
-            <div className="rounded-xl bg-white border border-slate-200 p-6 shadow-sm">
-              <h3 className="text-lg font-bold text-navy-900">Exporters</h3>
-              <p className="mt-2 text-slate-600">
+            <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
+              <h3 className="text-xl font-bold text-navy-900">Exporters</h3>
+              <p className="mt-3 leading-relaxed text-slate-600">
                 You pay per shipment after that. One clean check before the
                 goods move can save you days at the port — and a rejected
                 shipment costs far more than a check.
@@ -160,102 +235,207 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Corridor */}
-      <section id="corridor" className="mx-auto max-w-6xl px-4 py-16">
-        <h2 className="text-3xl font-bold text-navy-900">First corridor: Nigeria → Ghana</h2>
-        <p className="mt-2 max-w-2xl text-slate-600">
-          We start where we can do the best job: one route, one kind of goods.
-          {NIGERIA_GHANA.goodsFocus}.
+      {/* Corridors */}
+      <section id="corridors" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-20">
+        <div className="gold-rule" />
+        <p className="mt-4 text-sm font-bold uppercase tracking-[0.2em] text-gold-600">
+          Corridors
         </p>
-        <div className="mt-8 rounded-xl border border-slate-200 p-6 shadow-sm">
-          <h3 className="text-lg font-bold text-navy-900">
+        <h2 className="mt-3 font-display text-4xl font-bold leading-tight text-navy-900 sm:text-5xl">
+          First corridor: Nigeria → Ghana
+        </h2>
+        <p className="mt-4 max-w-2xl text-lg text-slate-600">
+          We start where we can do the best job: one route, one kind of goods.
+          {` ${NIGERIA_GHANA.goodsFocus}.`}
+        </p>
+
+        <div className="mt-10 rounded-2xl border border-slate-200 p-7 shadow-card">
+          <h3 className="text-xl font-bold text-navy-900">
             Documents you need on this route
           </h3>
-          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2">
             {NIGERIA_GHANA.requiredDocuments.map((doc) => (
-              <li key={doc} className="flex items-start gap-2 text-slate-700">
-                <span className="mt-0.5 text-accent-500">✓</span>
+              <li key={doc} className="flex items-start gap-2.5 text-slate-700">
+                <span className="mt-0.5 font-bold text-gold-600">✓</span>
                 {doc}
               </li>
             ))}
           </ul>
-          <p className="mt-6 rounded-lg bg-slate-50 border border-slate-200 px-4 py-3 text-sm text-slate-600">
+          <p className="mt-7 rounded-xl border border-gold-200 bg-gold-100/60 px-5 py-4 text-slate-700">
             {NIGERIA_GHANA.originRulePlain}
+          </p>
+        </div>
+
+        <div className="mt-10 rounded-2xl border border-slate-200 p-7 shadow-card">
+          <h3 className="text-xl font-bold text-navy-900">
+            Common farm-goods codes on this route
+          </h3>
+          <p className="mt-2 text-slate-600">
+            The check knows these codes. Use the full 6-digit code from your
+            invoice — for example, groundnuts are 120242.
+          </p>
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {AGRO_HS_CODES.map((entry) => (
+              <li
+                key={entry.code}
+                className="flex items-baseline gap-3 rounded-lg bg-slate-50 px-4 py-3"
+              >
+                <span className="font-mono text-sm font-bold text-navy-900">
+                  {entry.code}
+                </span>
+                <span className="text-sm text-slate-600">{entry.description}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 text-sm text-slate-500">
+            More corridors open as brokers join the waitlist and ask for them.
+          </p>
+        </div>
+      </section>
+
+      {/* Pricing */}
+      <section id="pricing" className="bg-navy-950 text-white">
+        <div className="mx-auto max-w-6xl scroll-mt-24 px-4 py-20">
+          <div className="gold-rule" />
+          <p className="mt-4 text-sm font-bold uppercase tracking-[0.2em] text-gold-400">
+            Pricing
+          </p>
+          <h2 className="mt-3 max-w-2xl font-display text-4xl font-bold leading-tight sm:text-5xl">
+            Pay only when a shipment clears.
+          </h2>
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
+            <div className="rounded-2xl border border-white/15 bg-white/5 p-7">
+              <p className="font-display text-3xl font-bold text-gold-400">
+                Per shipment
+              </p>
+              <p className="mt-3 leading-relaxed text-slate-300">
+                Brokers pay per cleared shipment. Exporters pay per shipment
+                after that. If nothing clears, you pay nothing.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-white/15 bg-white/5 p-7">
+              <p className="font-display text-3xl font-bold text-gold-400">
+                No monthly fee
+              </p>
+              <p className="mt-3 leading-relaxed text-slate-300">
+                There is no monthly charge and no charge to try the demo check.
+                You only pay for shipments that move.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-white/15 bg-white/5 p-7">
+              <p className="font-display text-3xl font-bold text-gold-400">
+                No setup fee
+              </p>
+              <p className="mt-3 leading-relaxed text-slate-300">
+                The price per shipment is agreed with your broker. Write to us
+                and we will agree it with you in plain words, before you pay
+                anything.
+              </p>
+            </div>
+          </div>
+          <p className="mt-8 text-sm text-slate-400">
+            The demo check on this site is free. It checks your paperwork and
+            gives you a report — it files nothing.
           </p>
         </div>
       </section>
 
       {/* Trust */}
-      <section className="bg-navy-900 text-white">
-        <div className="mx-auto max-w-6xl px-4 py-16">
-          <h2 className="text-3xl font-bold">Built to be safe</h2>
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
-            <div>
-              <h3 className="font-bold text-orange-400">We never file for you</h3>
-              <p className="mt-2 text-slate-300">
-                Jumcart Trade never submits anything to customs. Your licensed
-                broker files every pack.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-bold text-orange-400">A human checks every file</h3>
-              <p className="mt-2 text-slate-300">
-                The check flags what needs a human look. Your broker makes the
-                final call — not the software.
-              </p>
-            </div>
-            <div>
-              <h3 className="font-bold text-orange-400">Plain words, no guessing</h3>
-              <p className="mt-2 text-slate-300">
-                The check only reads what you paste. It never invents a value,
-                a code, or a name. If something is missing, it says so.
-              </p>
-            </div>
+      <section className="mx-auto max-w-6xl px-4 py-20">
+        <div className="gold-rule" />
+        <h2 className="mt-4 font-display text-4xl font-bold text-navy-900">
+          Built to be safe
+        </h2>
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
+          <div className="rounded-2xl border border-slate-200 p-7 shadow-card">
+            <h3 className="text-xl font-bold text-navy-900">We never file for you</h3>
+            <p className="mt-3 leading-relaxed text-slate-600">
+              Jumcart Trade never submits anything to customs. Your licensed
+              broker files every pack.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 p-7 shadow-card">
+            <h3 className="text-xl font-bold text-navy-900">
+              A human checks every file
+            </h3>
+            <p className="mt-3 leading-relaxed text-slate-600">
+              The check flags what needs a human look. Your broker makes the
+              final call — not the software.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 p-7 shadow-card">
+            <h3 className="text-xl font-bold text-navy-900">
+              Plain words, no guessing
+            </h3>
+            <p className="mt-3 leading-relaxed text-slate-600">
+              The check only reads what you paste. It never invents a value, a
+              code, or a name. If something is missing, it says so.
+            </p>
           </div>
         </div>
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="mx-auto max-w-6xl px-4 py-16">
-        <h2 className="text-3xl font-bold text-navy-900">Common questions</h2>
-        <div className="mt-8 space-y-4">
-          {FAQS.map((faq) => (
-            <details
-              key={faq.q}
-              className="rounded-xl border border-slate-200 p-5 shadow-sm"
-            >
-              <summary className="cursor-pointer font-bold text-navy-900">
-                {faq.q}
-              </summary>
-              <p className="mt-3 text-slate-600">{faq.a}</p>
-            </details>
-          ))}
+      <section id="faq" className="bg-slate-50">
+        <div className="mx-auto max-w-6xl px-4 py-20">
+          <div className="gold-rule" />
+          <h2 className="mt-4 font-display text-4xl font-bold text-navy-900">
+            Common questions
+          </h2>
+          <div className="mt-10 space-y-4">
+            {FAQS.map((faq) => (
+              <details
+                key={faq.q}
+                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card"
+              >
+                <summary className="cursor-pointer text-lg font-bold text-navy-900">
+                  {faq.q}
+                </summary>
+                <p className="mt-3 leading-relaxed text-slate-600">{faq.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Contact */}
+      <section id="contact" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-20">
+        <div className="mx-auto max-w-2xl text-center">
+          <div className="gold-rule mx-auto" />
+          <h2 className="mt-4 font-display text-4xl font-bold text-navy-900">
+            Talk to us
+          </h2>
+          <p className="mt-4 text-lg text-slate-600">
+            Questions about a check, a corridor, or the waitlist? Write to us —
+            a person reads every email.
+          </p>
+          <a
+            href="mailto:enquiry@jumcart.com"
+            className="mt-8 inline-block rounded-full bg-gold-500 px-8 py-4 text-lg font-semibold text-navy-950 shadow-lift transition hover:bg-gold-400"
+          >
+            enquiry@jumcart.com
+          </a>
+          <p className="mt-6 text-sm text-slate-500">
+            Jumcart is part of P. Gonze Consultancy.
+          </p>
         </div>
       </section>
 
       {/* Waitlist */}
       <section id="waitlist" className="bg-slate-50">
-        <div className="mx-auto max-w-2xl px-4 py-16">
-          <h2 className="text-3xl font-bold text-navy-900">
+        <div className="mx-auto max-w-2xl px-4 py-20">
+          <h2 className="text-center font-display text-4xl font-bold text-navy-900">
             Join the broker waitlist
           </h2>
-          <p className="mt-2 text-slate-600">
+          <p className="mt-3 text-center text-lg text-slate-600">
             We open new corridors as brokers ask for them. Leave your details
             and we will write to you when your corridor opens.
           </p>
-          <div className="mt-8 rounded-xl bg-white border border-slate-200 p-6 shadow-sm">
+          <div className="mt-10 rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
             <WaitlistForm />
           </div>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="border-t border-slate-200">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>Jumcart Trade — paperwork checks for African exporters.</p>
-          <p>First corridor: Nigeria → Ghana. More routes coming.</p>
-        </div>
-      </footer>
     </div>
   );
 }

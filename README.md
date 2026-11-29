@@ -24,19 +24,36 @@ First corridor: **Nigeria → Ghana**, food and farm goods first.
 - **Licensed customs brokers and freight forwarders** — per cleared shipment.
 - **Exporters** — per shipment after that.
 
-## What is in this repo
+## What is in this repo (v0.2)
 
 | Path | What it does |
 | --- | --- |
-| `app/page.tsx` | Landing page: hero, 3 steps, who pays, corridor, trust, FAQ, waitlist form |
-| `app/check/page.tsx` | Demo check form (invoice + packing list), with clean and broken examples |
+| `app/page.tsx` | Landing page: hero, the pain, numbers, 3 steps, who pays, corridors, pricing, trust, FAQ, contact, waitlist |
+| `app/check/page.tsx` | Demo check form (invoice + packing list), with clean and broken examples; results scroll into view |
+| `app/terms/page.tsx` | Terms of Service in plain English |
+| `app/privacy/page.tsx` | Privacy note in plain English |
+| `components/SiteHeader.tsx` | Header menu on every page (mobile-friendly) |
+| `components/SiteFooter.tsx` | Footer: menu, legal links, "Jumcart is part of P. Gonze Consultancy", enquiry@jumcart.com |
 | `app/api/check/route.ts` | Runs the checks and returns the report |
-| `app/api/waitlist/route.ts` | Broker waitlist signup |
+| `app/api/waitlist/route.ts` | Broker waitlist signup — emails every signup to enquiry@jumcart.com via FormSubmit, and saves to Supabase when keys are set |
 | `lib/checks.ts` | Deterministic rules: HS code, origin rule, name match, value maths |
 | `lib/ai-check.ts` | Groq AI check (strict JSON, temperature 0, 4-second timeout) |
 | `lib/corridors.ts` | Seeded Nigeria → Ghana rules pack: documents, agro HS codes, AfCFTA list |
 | `lib/supabase.ts` | Supabase clients (service role) |
 | `supabase/schema.sql` | `waitlist` and `checks` tables |
+
+## Waitlist notifications — read this first
+
+Every waitlist signup is emailed to **enquiry@jumcart.com** via FormSubmit
+(`https://formsubmit.co/ajax/enquiry@jumcart.com`) — no key needed, and it
+works even when Supabase is not connected. Signups are also saved to Supabase
+when the keys are set. If both fail, the form says so honestly and tells the
+person to write directly to enquiry@jumcart.com.
+
+**One-time activation:** FormSubmit sends a confirmation email to
+enquiry@jumcart.com on the first submission. Somebody must open that email and
+click the confirmation link before notifications flow. Until then, signups are
+not emailed. Check the enquiry@jumcart.com inbox after the first test signup.
 
 ## Run locally
 
@@ -50,8 +67,8 @@ Open http://localhost:3000 — try the demo at `/check`.
 ## Environment variables
 
 Copy `.env.example` to `.env.local` and fill in what you have. The app works
-without any of them: the rules check always runs, and the waitlist form says
-plainly that it is not connected yet.
+without any of them: the rules check always runs, and the waitlist form emails
+every signup to enquiry@jumcart.com via FormSubmit even with no database keys.
 
 | Variable | Used for |
 | --- | --- |
@@ -85,7 +102,8 @@ curl -X POST http://localhost:3000/api/check \
   -d '{"exporterName":"Green Harvest Agro Ltd","importerName":"Accra Foods Ltd","packingExporterName":"Green Harvest Trading Co","goodsDescription":"Dried groundnuts, 50kg bags","hsCode":"999999","declaredValue":"12500","currency":"USD","quantity":"25000","unit":"kg","unitPrice":"0.80","originCountry":"Nigeria","destinationCountry":"Ghana","invoiceNumber":"INV-2026-014","packingListRef":"PL-2026-014"}'
 ```
 
-Waitlist (needs Supabase keys, otherwise returns a clear 503):
+Waitlist (emails enquiry@jumcart.com via FormSubmit even with no Supabase keys;
+also saves to Supabase when keys are set):
 
 ```bash
 curl -X POST http://localhost:3000/api/waitlist \

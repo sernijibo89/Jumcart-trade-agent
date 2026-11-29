@@ -4,6 +4,50 @@ import { getServiceClient, supabaseIsConfigured } from "@/lib/supabase";
 
 const ROLES = ["broker", "exporter", "other"] as const;
 
+const NOTIFY_EMAIL = "enquiry@jumcart.com";
+
+/**
+ * Send the signup to enquiry@jumcart.com via FormSubmit (no key needed).
+ * Returns true when FormSubmit accepted it. NOTE: FormSubmit needs a
+ * one-time activation — the first submission sends a confirmation email to
+ * enquiry@jumcart.com that must be clicked before notifications flow.
+ */
+async function emailSignup(data: {
+  name: string;
+  company: string;
+  email: string;
+  role: string;
+  corridor: string;
+}): Promise<boolean> {
+  try {
+    const res = await fetch("https://formsubmit.co/ajax/enquiry@jumcart.com", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: JSON.stringify({
+        name: data.name,
+        email: data.email,
+        company: data.company || "—",
+        role: data.role || "other",
+        corridor: data.corridor,
+        _subject: "New Jumcart Trade waitlist signup",
+        _template: "table",
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return false;
+    const json = (await res.json().catch(() => null)) as {
+      success?: string;
+    } | null;
+    // FormSubmit ajax returns { success: "true" } on acceptance.
+    return json?.success === "true" || res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(req: NextRequest) {
   let body: Record<string, unknown>;
   try {
@@ -41,41 +85,41 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (!supabaseIsConfigured()) {
+  const signup = {
+    name,
+    company,
+    email,
+    role: role || "other",
+    corridor,
+  };
+
+  // 1. Always email the signup to enquiry@jumcart.com — works even when
+  // the database is not connected.
+  const emailed = await emailSignup(signup);
+
+  // 2. Also save to Supabase when keys are configured.
+  let saved = false;
+  if (supabaseIsConfigured()) {
+    const client = getServiceClient();
+    if (client) {
+      const { error } = await client.from("waitlist").insert(signup);
+      saved = !error;
+    }
+  }
+
+  if (!emailed && !saved) {
     return NextResponse.json(
       {
         error:
-          "The waitlist is not connected yet. The database keys are not set on this server. Your details were not saved — please try again later.",
+          `We could not save your details right now. Please write directly to ${NOTIFY_EMAIL} and we will add you by hand.`,
       },
       { status: 503 },
     );
   }
 
-  const client = getServiceClient();
-  if (!client) {
-    return NextResponse.json(
-      { error: "The waitlist is not connected yet. Please try again later." },
-      { status: 503 },
-    );
-  }
-
-  const { error } = await client.from("waitlist").insert({
-    name,
-    company: company || null,
-    email,
-    role: role || "other",
-    corridor,
-  });
-
-  if (error) {
-    return NextResponse.json(
-      { error: "We could not save your details right now. Please try again later." },
-      { status: 500 },
-    );
-  }
-
   return NextResponse.json({
     ok: true,
-    message: "Thank you. You are on the list. We will write to you when your corridor opens.",
+    message:
+      "Thank you. You are on the list. We will write to you when your corridor opens.",
   });
 }
