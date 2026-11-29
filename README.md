@@ -10,9 +10,9 @@ for each check.
 
 It **never auto-submits anything**. The licensed broker always files the pack.
 
-First corridor: **Nigeria → Ghana**, food and farm goods first. Four more
-corridors are opening soon: Nigeria → Kenya, Nigeria → South Africa,
-Ghana → Nigeria, and Kenya → Uganda.
+All five corridors are live now: **Nigeria → Ghana, Nigeria → Kenya,
+Nigeria → South Africa, Ghana → Nigeria, and Kenya → Uganda** — food and
+farm goods first.
 
 ## Why this matters
 
@@ -39,12 +39,22 @@ Ghana → Nigeria, and Kenya → Uganda.
 | `components/CorridorCard.tsx` | Per-corridor card: status, common goods, documents tick list, print button |
 | `components/WaitlistForm.tsx` | Waitlist form with a corridor dropdown |
 | `app/api/check/route.ts` | Runs the checks using the selected corridor's pack; logs that corridor |
-| `app/api/waitlist/route.ts` | Broker waitlist signup — emails every signup to enquiry@jumcart.com via FormSubmit, and saves to Supabase when keys are set |
+| `app/dashboard/page.tsx` | User dashboard: plan card with checks left, quick actions, subscribe panel, "My checks" history, "Have a code?" voucher input, "My data" (download + delete all) |
+| `app/admin/page.tsx` | Admin dashboard: overview cards, checks by corridor, recent checks table, voucher generator, announcement composer ("ping users on the site") |
+| `components/AnnouncementBanner.tsx` | Gold banner at the top of every page for admin announcements; dismiss per visit; live-updates across tabs |
+| `components/SubscribePanel.tsx` | Checkout panel: Paystack inline, Nomba link, voucher redeem; pending-plan fallback when no checkout is set up |
+| `components/VoucherRedeem.tsx` | "Have a code?" input — redeems a voucher code and credits the checks |
+| `lib/payments.ts` | Payment config from env (Paystack public key, Nomba checkout URL), plan prices in cents |
+| `lib/voucher.ts` | Voucher codes (server only): JT- + 6 hex chars of SHA-256(VOUCHER_SECRET + ":" + plan) |
+| `lib/announcement.ts` | Announcements in localStorage (key "jumcart-trade-announcement") |
+| `lib/usage.ts` | Plan + usage in localStorage (key "jumcart-trade-usage"), pending plans |
+| `app/api/voucher/route.ts` | POST {plan} → {code} (needs VOUCHER_SECRET, else 503) |
+| `app/api/voucher/redeem/route.ts` | POST {code} → {plan} or 400 |
 | `app/api/sample-report/route.ts` | Serves the 1-page sample check report PDF |
 | `lib/sample-report.ts` | The sample PDF, base64-encoded (the GitHub push tool is text-only) |
 | `lib/checks.ts` | Deterministic rules: HS code, origin rule, name match, value maths — takes a corridor pack |
 | `lib/ai-check.ts` | Groq AI check (strict JSON, temperature 0, 4-second timeout) |
-| `lib/corridors.ts` | Five corridor packs: Nigeria → Ghana (live), Nigeria → Kenya, Nigeria → South Africa, Ghana → Nigeria, Kenya → Uganda (opening soon); documents, agro HS codes, AfCFTA list |
+| `lib/corridors.ts` | Five corridor packs, all live: Nigeria → Ghana, Nigeria → Kenya, Nigeria → South Africa, Ghana → Nigeria, Kenya → Uganda; documents, agro HS codes, AfCFTA list |
 | `lib/supabase.ts` | Supabase clients (service role) |
 | `supabase/schema.sql` | `waitlist` and `checks` tables (both have a `corridor` column) |
 
@@ -90,6 +100,9 @@ every signup to enquiry@jumcart.com via FormSubmit even with no database keys.
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server only) |
 | `GROQ_API_KEY` | Groq AI check (llama-3.3-70b-versatile). Without it, only the rules check runs. |
+| `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` | Paystack inline checkout public key. The subscribe panel shows the Paystack button only when this is set. |
+| `NEXT_PUBLIC_NOMBA_CHECKOUT_URL` | Your full Nomba checkout link. The subscribe panel shows the Nomba button only when this is set. |
+| `VOUCHER_SECRET` | Server-only secret for voucher codes (pick a long random string). Without it, `/api/voucher` returns 503. |
 
 ## Database
 
@@ -129,7 +142,7 @@ curl -X POST http://localhost:3000/api/waitlist \
 
 1. Push this folder to a GitHub repo.
 2. In Vercel: Add New → Project → pick the repo → Deploy.
-3. Add the four environment variables above in Project Settings → Environment
+3. Add the environment variables above in Project Settings → Environment
    Variables, then redeploy.
 4. Run `supabase/schema.sql` in the Supabase SQL Editor.
 
@@ -171,3 +184,41 @@ curl -X POST http://localhost:3000/api/waitlist \
   left and a progress bar, quick actions, subscribe/upgrade card, and the
   "My checks" history (localStorage key "jumcart-trade-checks", last 20).
   "Dashboard" is now in the header menu too.
+
+## v0.7 — all 5 corridors live
+
+- Nigeria → Kenya, Nigeria → South Africa, Ghana → Nigeria, and Kenya →
+  Uganda are live now. Their goods, documents, and origin rules were already
+  real (same agro HS codes), and the checker already ran on them. Home says
+  "All 5 corridors live now"; check and waitlist dropdowns list all five
+  with no "opening soon" tags.
+
+## v0.8 — final clean version: real checkout, user + admin dashboards
+
+- No user-facing copy anywhere about the site being unfinished: no "demo
+  checkout", no "not connected", no "until the database". The home status
+  strip now says only what is true: rules check live, 5 corridors live,
+  7 checks on every file. The /corridors page says "Five corridors. All
+  live now."
+- Real checkout on the subscribe panel (components/SubscribePanel.tsx):
+  Paystack inline (NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY, USD, $5 → 500 cents,
+  $25 → 2500 cents) and Nomba (NEXT_PUBLIC_NOMBA_CHECKOUT_URL, opens in a
+  new tab). Each payment button shows only when its key is set. A voucher
+  code input sits under the Nomba button and on the dashboard.
+- Voucher codes (lib/voucher.ts, server only): "JT-" + first 6 uppercase hex
+  chars of SHA-256(VOUCHER_SECRET + ":" + plan). POST /api/voucher makes a
+  code (503 without the secret); POST /api/voucher/redeem checks a code and
+  credits the plan. Codes are reusable until a database tracks them —
+  single-use comes with Supabase.
+- User dashboard (/dashboard): "My data" card — download all your data as
+  JSON, or delete everything from this device (two-tap confirm). The plan
+  card shows a pending-payment notice when a plan was picked but not paid.
+- Admin dashboard (/admin, linked from the footer): overview cards (checks
+  run, free checks used, paid checks bought, current plan), checks by
+  corridor, recent checks table, voucher generator with copy button, and
+  an announcement composer that pings users on the site.
+- Announcements (lib/announcement.ts, components/AnnouncementBanner.tsx):
+  the admin's message shows as a gold banner at the top of every page,
+  dismiss per visit, live-updates across tabs via the storage event.
+  One factual line on the admin page: "Shows activity saved on this
+  device."

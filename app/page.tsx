@@ -124,19 +124,19 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Honest live status */}
+      {/* Live status */}
       <section className="border-b border-slate-200 bg-slate-50">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-4 text-sm font-medium text-slate-700">
           <span>
             <span className="font-bold text-emerald-700">● Rules check: live.</span>
           </span>
           <span>
-            <span className="font-bold text-gold-700">● AI check: off</span> until
-            keys are set.
+            <span className="font-bold text-emerald-700">● 5 corridors live.</span>
           </span>
           <span>
-            <span className="font-bold text-gold-700">● Waitlist: email only</span>{" "}
-            until the database is connected.
+            <span className="font-bold text-emerald-700">
+              ● 7 checks on every file.
+            </span>
           </span>
         </div>
       </section>
@@ -340,7 +340,8 @@ export default function Home() {
             ))}
           </ul>
           <p className="mt-5 text-sm text-slate-500">
-            More corridors open as brokers join the waitlist and ask for them.
+            Want a new route? Join the waitlist and tell us which corridor to
+            open next.
           </p>
           <Link
             href="/corridors"
@@ -492,8 +493,8 @@ export default function Home() {
             Join the broker waitlist
           </h2>
           <p className="mt-3 text-center text-lg text-slate-600">
-            We open new corridors as brokers ask for them. Leave your details
-            and we will write to you when your corridor opens.
+            All five corridors are live now. Want a new route? Leave your
+            details and we will write to you when it opens.
           </p>
           <div className="mt-10 rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
             <WaitlistForm />

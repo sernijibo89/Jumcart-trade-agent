@@ -7,7 +7,8 @@ const MENU_LINKS = [
   { href: "/corridors", label: "Corridors" },
   { href: "/pricing", label: "Pricing" },
   { href: "/contact", label: "Contact" },
-  { href: "/dashboard", label: "My checks" },
+  { href: "/dashboard", label: "My dashboard" },
+  { href: "/admin", label: "Admin" },
 ];
 
 const LEGAL_LINKS = [
@@ -80,7 +81,7 @@ export default function SiteFooter() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} Jumcart Trade, part of P. Gonze Consultancy.</p>
-          <p>First corridor: Nigeria → Ghana. More routes coming.</p>
+          <p>All 5 corridors live now.</p>
         </div>
       </div>
     </footer>

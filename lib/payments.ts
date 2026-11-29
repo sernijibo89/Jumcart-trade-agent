@@ -1,0 +1,41 @@
+// Payment config, read from the site's environment variables.
+// The user sets these in Vercel — Project Settings → Environment Variables.
+// Nothing here is shown to users; the checkout panel only shows the
+// payment buttons for the methods that are set up.
+
+import {
+  BROKER_PRICE,
+  PACK_CHECKS,
+  PACK_PRICE,
+  type Plan,
+} from "@/lib/usage";
+
+export { BROKER_PRICE, PACK_CHECKS, PACK_PRICE };
+export type { Plan };
+
+export function paystackPublicKey(): string {
+  return process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY ?? "";
+}
+
+export function paystackConfigured(): boolean {
+  return paystackPublicKey().length > 0;
+}
+
+export function nombaCheckoutUrl(): string {
+  return process.env.NEXT_PUBLIC_NOMBA_CHECKOUT_URL ?? "";
+}
+
+export function nombaConfigured(): boolean {
+  return nombaCheckoutUrl().length > 0;
+}
+
+/** Amount in the smallest unit Paystack expects (cents): $5 → 500. */
+export function planAmountCents(plan: Plan): number {
+  return plan === "broker" ? BROKER_PRICE * 100 : PACK_PRICE * 100;
+}
+
+export function planPriceLabel(plan: Plan): string {
+  return plan === "broker"
+    ? `$${BROKER_PRICE} per cleared shipment`
+    : `$${PACK_PRICE} for ${PACK_CHECKS} checks`;
+}

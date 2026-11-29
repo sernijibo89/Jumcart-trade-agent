@@ -1,8 +1,8 @@
 // Plan and check usage, saved in this browser only.
-// No account, no database, no real payment yet. When accounts and real
-// payments arrive, this moves to the server.
+// When accounts arrive, this moves to the server.
 // The free demo gives 5 checks. $5 buys a pack of 5 more checks.
 // The broker plan has unlimited checks.
+// A plan picked before payment is saved as pending until it is paid for.
 
 export type Plan = "free" | "pack" | "broker";
 
@@ -11,6 +11,8 @@ export interface Usage {
   paidChecks: number; // checks left from $5 packs
   paidBought: number; // checks bought in $5 packs, all time
   plan: Plan;
+  // A plan picked before payment. Checks are NOT credited until it is paid.
+  pendingPlan: Plan | null;
   // Set when the user just picked a plan, so the dashboard can say so once.
   // The dashboard clears it after showing it.
   justSubscribed: Plan | null;
@@ -28,6 +30,7 @@ const DEFAULT_USAGE: Usage = {
   paidChecks: 0,
   paidBought: 0,
   plan: "free",
+  pendingPlan: null,
   justSubscribed: null,
 };
 
@@ -39,6 +42,11 @@ function isUsage(value: unknown): value is Usage {
     typeof v.paidChecks === "number" &&
     typeof v.paidBought === "number" &&
     (v.plan === "free" || v.plan === "pack" || v.plan === "broker") &&
+    (v.pendingPlan === null ||
+      v.pendingPlan === undefined ||
+      v.pendingPlan === "free" ||
+      v.pendingPlan === "pack" ||
+      v.pendingPlan === "broker") &&
     (v.justSubscribed === null ||
       v.justSubscribed === "free" ||
       v.justSubscribed === "pack" ||
@@ -57,6 +65,10 @@ function clean(raw: Usage): Usage {
     paidChecks: clamp(raw.paidChecks),
     paidBought: clamp(raw.paidBought),
     plan: raw.plan,
+    pendingPlan:
+      raw.pendingPlan === "pack" || raw.pendingPlan === "broker"
+        ? raw.pendingPlan
+        : null,
     justSubscribed: raw.justSubscribed,
   };
 }
@@ -121,22 +133,44 @@ export function useOneCheck(): Usage {
   return usage;
 }
 
-/** Demo checkout: $5 for 5 more checks. No real payment is taken yet. */
+/** Checkout: $5 for 5 more checks. Called after payment succeeds. */
 export function subscribePack(): Usage {
   const usage = loadUsage();
   usage.plan = "pack";
   usage.paidChecks += PACK_CHECKS;
   usage.paidBought += PACK_CHECKS;
+  usage.pendingPlan = null;
   usage.justSubscribed = "pack";
   storeUsage(usage);
   return usage;
 }
 
-/** Demo checkout: broker plan, unlimited checks. No real payment yet. */
+/** Checkout: broker plan, unlimited checks. Called after payment succeeds. */
 export function subscribeBroker(): Usage {
   const usage = loadUsage();
   usage.plan = "broker";
+  usage.pendingPlan = null;
   usage.justSubscribed = "broker";
+  storeUsage(usage);
+  return usage;
+}
+
+/**
+ * Save a plan picked before payment. No checks are credited — the plan
+ * only becomes active when payment succeeds (or a voucher is redeemed).
+ */
+export function savePendingPlan(plan: Plan): Usage {
+  const usage = loadUsage();
+  usage.pendingPlan = plan;
+  usage.justSubscribed = plan;
+  storeUsage(usage);
+  return usage;
+}
+
+/** Clear a pending plan (for example, after the user cancels payment). */
+export function clearPendingPlan(): Usage {
+  const usage = loadUsage();
+  usage.pendingPlan = null;
   storeUsage(usage);
   return usage;
 }

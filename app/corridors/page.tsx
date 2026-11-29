@@ -11,10 +11,10 @@ export default function CorridorsPage() {
           Corridors
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-slate-600">
-          Five corridors. One live today. We start where we can do the best
-          job, and we open the next route when brokers ask for it. Every card
-          shows the documents you need — print the list and tick each one off
-          with your broker.
+          Five corridors. All live now. All five routes are open at once, so
+          we can see where traders and brokers use it most. Every card shows
+          the documents you need — print the list and tick each one off with
+          your broker.
         </p>
 
         <div className="mt-10 grid gap-6">
@@ -45,7 +45,8 @@ export default function CorridorsPage() {
             ))}
           </ul>
           <p className="mt-5 text-sm text-slate-500">
-            More corridors open as brokers join the waitlist and ask for them.
+            Want a new route? Join the waitlist and tell us which corridor to
+            open next.
           </p>
         </div>
 

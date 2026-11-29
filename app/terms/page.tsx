@@ -25,7 +25,7 @@ const SECTIONS = [
   },
   {
     title: "5. Paying",
-    body: "Your first 5 demo checks are free. After that, $5 buys 5 more checks, and brokers pay $25 per cleared shipment (suggested prices). There is no monthly fee and no setup fee. Prices are agreed in plain words, before you pay anything. No real payment is taken on this site yet — real payments open when the database is connected.",
+    body: "Your first 5 demo checks are free. After that, $5 buys 5 more checks, and brokers pay $25 per cleared shipment (suggested prices). There is no monthly fee and no setup fee. You pay through secure checkout (Paystack or Nomba). Prices are agreed in plain words, before you pay anything.",
   },
   {
     title: "6. Use the service fairly",

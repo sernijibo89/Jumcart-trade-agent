@@ -43,10 +43,10 @@ export async function POST(req: NextRequest) {
   const corridor = findCorridor(asString(body.corridor));
   const findings = runDeterministicChecks(input, corridor);
 
-  // 2. AI check second — only when a Groq key is set. Never blocks the answer.
+  // 2. AI check second — only when the AI service is set up. Never blocks the answer.
   let aiUsed = false;
   let aiNote =
-    "AI check did not run. Add a GROQ_API_KEY to turn it on. The rules check above still stands.";
+    "The AI double-check did not run this time. The rules check above still stands.";
   if (aiIsConfigured()) {
     const aiFindings = await runAiCheck(input);
     if (aiFindings && aiFindings.length > 0) {
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
       aiNote = "AI check ran on the same details you pasted.";
     } else {
       aiNote =
-        "AI check could not run this time (no answer from the AI service). The rules check above still stands.";
+        "The AI double-check could not run this time. The rules check above still stands.";
     }
   }
 

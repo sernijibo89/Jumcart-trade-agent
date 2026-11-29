@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   clearSavedChecks,
   loadSavedChecks,
+  SAVED_CHECKS_KEY,
   type SavedCheck,
 } from "@/lib/saved-checks";
 import {
@@ -18,13 +19,13 @@ import {
   freeLeft,
   loadUsage,
   planLabel,
-  subscribeBroker,
-  subscribePack,
   takeJustSubscribed,
+  USAGE_KEY,
   type Plan,
   type Usage,
 } from "@/lib/usage";
 import SubscribePanel from "@/components/SubscribePanel";
+import VoucherRedeem from "@/components/VoucherRedeem";
 
 function formatDate(iso: string): string {
   try {
@@ -45,6 +46,8 @@ export default function DashboardPage() {
   const [usage, setUsage] = useState<Usage | null>(null);
   const [justSubscribed, setJustSubscribed] = useState<Plan | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
+  const [dataDeleted, setDataDeleted] = useState(false);
 
   useEffect(() => {
     setChecks(loadSavedChecks());
@@ -61,6 +64,45 @@ export default function DashboardPage() {
     clearSavedChecks();
     setChecks([]);
     setConfirmClear(false);
+  }
+
+  function handleDownload() {
+    const data = {
+      product: "Jumcart Trade",
+      exportedAt: new Date().toISOString(),
+      plan: usage ? planLabel(usage.plan) : null,
+      usage,
+      checks: checks ?? [],
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "jumcart-trade-my-data.json";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  function handleDeleteAll() {
+    if (!confirmDeleteAll) {
+      setConfirmDeleteAll(true);
+      return;
+    }
+    try {
+      window.localStorage.removeItem(USAGE_KEY);
+      window.localStorage.removeItem(SAVED_CHECKS_KEY);
+    } catch {
+      // Clearing local data must never break the page.
+    }
+    setChecks([]);
+    setUsage(loadUsage());
+    setJustSubscribed(null);
+    setConfirmDeleteAll(false);
+    setDataDeleted(true);
   }
 
   function handleSubscribed(_plan: Plan) {
@@ -103,16 +145,40 @@ export default function DashboardPage() {
             role="status"
             className="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 shadow-card"
           >
-            <p className="text-lg font-bold text-emerald-900">
-              You are on the{" "}
-              {justSubscribed === "broker"
-                ? `Broker plan — unlimited checks, $${BROKER_PRICE} per cleared shipment.`
-                : `5-check pack — ${PACK_CHECKS} checks for $${PACK_PRICE}.`}
-            </p>
-            <p className="mt-2 leading-relaxed text-emerald-800">
-              Demo checkout — no payment was taken yet. Real payments open
-              when the database is connected. Your checks are ready to use.
-            </p>
+            {usage?.pendingPlan === justSubscribed ? (
+              <>
+                <p className="text-lg font-bold text-emerald-900">
+                  Your{" "}
+                  {justSubscribed === "broker"
+                    ? `Broker plan — $${BROKER_PRICE} per cleared shipment`
+                    : `5-check pack — ${PACK_CHECKS} checks for $${PACK_PRICE}`}{" "}
+                  is saved.
+                </p>
+                <p className="mt-2 leading-relaxed text-emerald-800">
+                  Complete payment to activate your checks. If you already
+                  paid,{" "}
+                  <Link
+                    href="/contact"
+                    className="font-semibold text-gold-700 underline"
+                  >
+                    contact us
+                  </Link>{" "}
+                  and we will switch it on for you.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-lg font-bold text-emerald-900">
+                  You are on the{" "}
+                  {justSubscribed === "broker"
+                    ? `Broker plan — unlimited checks, $${BROKER_PRICE} per cleared shipment.`
+                    : `5-check pack — ${PACK_CHECKS} checks for $${PACK_PRICE}.`}
+                </p>
+                <p className="mt-2 leading-relaxed text-emerald-800">
+                  Your checks are ready to use.
+                </p>
+              </>
+            )}
           </div>
         )}
 
@@ -121,6 +187,27 @@ export default function DashboardPage() {
           <p className="mt-10 text-slate-500">Loading your plan…</p>
         ) : (
           <section className="mt-10 rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-8">
+            {usage.pendingPlan && (
+              <div className="mb-6 rounded-xl border border-gold-300 bg-gold-100/60 px-5 py-4">
+                <p className="font-bold text-navy-900">
+                  Payment pending —{" "}
+                  {usage.pendingPlan === "broker"
+                    ? `Broker plan — $${BROKER_PRICE} per cleared shipment`
+                    : `5-check pack — $${PACK_PRICE}`}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-slate-700">
+                  Complete payment to activate your checks. If you already
+                  paid,{" "}
+                  <Link
+                    href="/contact"
+                    className="font-semibold text-gold-700 underline"
+                  >
+                    contact us
+                  </Link>{" "}
+                  and we will switch it on for you.
+                </p>
+              </div>
+            )}
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <h2 className="font-display text-2xl font-bold text-navy-900">
                 {planLabel(usage.plan)}
@@ -180,28 +267,20 @@ export default function DashboardPage() {
                 </Link>
               )}
               {usage.plan === "free" && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    subscribePack();
-                    handleSubscribed("pack");
-                  }}
+                <a
+                  href="#subscribe"
                   className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
                 >
                   Get 5 more checks — ${PACK_PRICE}
-                </button>
+                </a>
               )}
               {usage.plan !== "broker" && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    subscribeBroker();
-                    handleSubscribed("broker");
-                  }}
+                <a
+                  href="#subscribe"
                   className="rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
                 >
                   Broker plan — ${BROKER_PRICE} per cleared shipment
-                </button>
+                </a>
               )}
             </div>
           </section>
@@ -226,14 +305,16 @@ export default function DashboardPage() {
           ))}
         </section>
 
-        {/* Subscribe / upgrade card — free plan, or checks running low */}
-        {usage !== null && (usage.plan === "free" || lowChecks) && (
-          <section className="mt-10">
+        {/* Subscribe / upgrade card */}
+        {usage !== null && (
+          <section id="subscribe" className="mt-10 scroll-mt-24">
             <SubscribePanel
               heading={
                 lowChecks && usage.plan !== "free"
                   ? "Running low on checks?"
-                  : "Want more checks?"
+                  : usage.plan === "free"
+                    ? "Want more checks?"
+                    : "Top up or change your plan"
               }
               onSubscribed={handleSubscribed}
             />
@@ -322,11 +403,64 @@ export default function DashboardPage() {
           )}
         </section>
 
+        {/* Have a code? */}
+        <section className="mt-12 rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-8">
+          <h2 className="font-display text-2xl font-bold text-navy-900">
+            Have a code?
+          </h2>
+          <p className="mt-2 text-slate-600">
+            Paid with Nomba, or got a code from us? Enter it here and your
+            checks are ready.
+          </p>
+          <div className="mt-4 max-w-md">
+            <VoucherRedeem
+              onRedeemed={() => {
+                setUsage(loadUsage());
+                setJustSubscribed(takeJustSubscribed());
+              }}
+            />
+          </div>
+        </section>
+
+        {/* My data */}
+        <section className="mt-12 rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-8">
+          <h2 className="font-display text-2xl font-bold text-navy-900">
+            My data
+          </h2>
+          <p className="mt-2 leading-relaxed text-slate-600">
+            Your plan, your checks, and your history belong to you. Download a
+            copy any time, or delete everything from this device.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-4">
+            <button
+              type="button"
+              onClick={handleDownload}
+              className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
+            >
+              Download my data ↓
+            </button>
+            <button
+              type="button"
+              onClick={handleDeleteAll}
+              className="rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-red-400 hover:text-red-700"
+            >
+              {confirmDeleteAll
+                ? "Tap again to delete all my data"
+                : "Delete all my data"}
+            </button>
+          </div>
+          {dataDeleted && (
+            <p
+              role="status"
+              className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800"
+            >
+              Your data is deleted from this device.
+            </p>
+          )}
+        </section>
+
         <p className="mt-10 text-sm text-slate-500">
-          Saved on this device only, until accounts arrive. Your checks live
-          in this browser only — if you change phone or clear your browser
-          data, this list is gone. Accounts are coming, then your checks will
-          follow you.
+          Your checks are saved in your dashboard.
         </p>
       </main>
     </div>

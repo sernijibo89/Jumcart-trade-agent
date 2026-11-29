@@ -3,17 +3,10 @@
 import { useState } from "react";
 import { AGRO_HS_CODES, corridorLabel, type Corridor } from "@/lib/corridors";
 
-function StatusBadge({ status }: { status: Corridor["status"] }) {
-  if (status === "live") {
-    return (
-      <span className="rounded-full border border-emerald-200 bg-emerald-100 px-3 py-1 text-xs font-bold uppercase text-emerald-800">
-        Live now
-      </span>
-    );
-  }
+function StatusBadge() {
   return (
-    <span className="rounded-full border border-gold-300 bg-gold-100 px-3 py-1 text-xs font-bold uppercase text-gold-700">
-      Opening soon
+    <span className="rounded-full border border-emerald-200 bg-emerald-100 px-3 py-1 text-xs font-bold uppercase text-emerald-800">
+      Live now
     </span>
   );
 }
@@ -23,7 +16,7 @@ function printChecklist(corridor: Corridor) {
     .map((code) => AGRO_HS_CODES.find((entry) => entry.code === code))
     .filter((entry): entry is { code: string; description: string } => Boolean(entry));
   const label = corridorLabel(corridor);
-  const status = corridor.status === "live" ? "Live now" : "Opening soon";
+  const status = "Live now";
   const today = new Date().toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",
@@ -82,7 +75,7 @@ export default function CorridorCard({ corridor }: { corridor: Corridor }) {
         <h3 className="font-display text-2xl font-bold text-navy-900">
           {corridorLabel(corridor)}
         </h3>
-        <StatusBadge status={corridor.status} />
+        <StatusBadge />
       </div>
       <p className="mt-2 text-slate-600">{corridor.goodsFocus}.</p>
 

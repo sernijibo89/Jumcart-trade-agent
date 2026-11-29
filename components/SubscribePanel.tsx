@@ -1,24 +1,63 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   BROKER_PRICE,
   PACK_CHECKS,
   PACK_PRICE,
+  savePendingPlan,
   subscribeBroker,
   subscribePack,
   type Plan,
 } from "@/lib/usage";
+import {
+  nombaCheckoutUrl,
+  nombaConfigured,
+  paystackConfigured,
+  paystackPublicKey,
+  planAmountCents,
+} from "@/lib/payments";
+import VoucherRedeem from "@/components/VoucherRedeem";
 
-/**
- * The two paid plans, with demo-checkout buttons.
- * No real payment exists yet — tapping a button saves the plan on this
- * device only, and the dashboard says so in plain words.
- *
- * On the check page (out of checks) the buttons take the user to the
- * dashboard. On the dashboard itself, pass onSubscribed to refresh in place.
- */
+// Paystack's inline popup, loaded from their script. Typed here because
+// the script adds it to the window at run time.
+declare global {
+  interface Window {
+    PaystackPop?: {
+      setup: (options: {
+        key: string;
+        email: string;
+        amount: number;
+        currency: string;
+        metadata?: Record<string, string>;
+        callback: (response: { reference: string }) => void;
+        onClose: () => void;
+      }) => { openIframe: () => void };
+    };
+  }
+}
+
+function loadPaystackScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.PaystackPop) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = "https://js.paystack.co/v1/inline.js";
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.PaystackPop));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
+// The two paid plans, with real checkout: Paystack, Nomba, or a voucher
+// code. When no checkout method is configured yet, picking a plan saves it as
+// pending and the dashboard asks the user to complete payment.
+//
+// On the check page (out of checks) a paid plan takes the user to the
+// dashboard. On the dashboard itself, pass onSubscribed to refresh in place.
 export default function SubscribePanel({
   heading,
   onSubscribed,
@@ -27,15 +66,209 @@ export default function SubscribePanel({
   onSubscribed?: (plan: Plan) => void;
 }) {
   const router = useRouter();
+  const [payingPlan, setPayingPlan] = useState<Plan | null>(null);
+  const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-  function pick(plan: Plan) {
-    if (plan === "pack") subscribePack();
-    else subscribeBroker();
+  const paystackOn = paystackConfigured();
+  const nombaOn = nombaConfigured();
+  const anyPayment = paystackOn || nombaOn;
+
+  function finish(plan: Plan) {
     if (onSubscribed) {
       onSubscribed(plan);
     } else {
       router.push("/dashboard");
     }
+  }
+
+  function credit(plan: Plan) {
+    if (plan === "pack") subscribePack();
+    else subscribeBroker();
+    finish(plan);
+  }
+
+  // No checkout method configured: save the plan as pending and go to the
+  // dashboard, where the user is told how to complete payment.
+  function pickPending(plan: Plan) {
+    savePendingPlan(plan);
+    finish(plan);
+  }
+
+  function payWithNomba(plan: Plan) {
+    // Remember which plan the user picked, so the voucher code they enter
+    // next is expected — the code itself carries the plan, so this is only
+    // for the dashboard banner if they leave and come back.
+    savePendingPlan(plan);
+    window.open(nombaCheckoutUrl(), "_blank", "noopener,noreferrer");
+  }
+
+  async function payWithPaystack(plan: Plan) {
+    const cleanEmail = email.trim();
+    if (!/.+@.+\..+/.test(cleanEmail)) {
+      setEmailError("Enter your email — Paystack sends your receipt there.");
+      return;
+    }
+    setEmailError("");
+    setError("");
+    setBusy(true);
+    const loaded = await loadPaystackScript();
+    if (!loaded || !window.PaystackPop) {
+      setBusy(false);
+      setError(
+        "Paystack did not load. Check your connection and try again.",
+      );
+      return;
+    }
+    const handler = window.PaystackPop.setup({
+      key: paystackPublicKey(),
+      email: cleanEmail,
+      amount: planAmountCents(plan),
+      currency: "USD",
+      metadata: { plan },
+      callback: () => {
+        setBusy(false);
+        setPayingPlan(null);
+        credit(plan);
+      },
+      onClose: () => {
+        setBusy(false);
+        setPayingPlan(null);
+      },
+    });
+    handler.openIframe();
+  }
+
+  function planCard(plan: Plan, dark: boolean) {
+    const isPack = plan === "pack";
+    const price = isPack
+      ? `$${PACK_PRICE} for ${PACK_CHECKS} checks`
+      : `$${BROKER_PRICE} per cleared shipment`;
+    return (
+      <div
+        className={`rounded-2xl border p-6 ${
+          dark ? "border-navy-900 bg-navy-950 text-white" : "border-slate-200 bg-white"
+        }`}
+      >
+        <h3 className="text-lg font-bold">
+          {isPack ? `5 checks — $${PACK_PRICE}` : `Broker plan — $${BROKER_PRICE}`}
+        </h3>
+        <p
+          className={`mt-2 text-sm leading-relaxed ${
+            dark ? "text-slate-300" : "text-slate-600"
+          }`}
+        >
+          {isPack
+            ? `For exporters. $${PACK_PRICE} buys ${PACK_CHECKS} checks. Use them on any corridor, any time. Suggested price.`
+            : `For licensed brokers. $${BROKER_PRICE} per cleared shipment, unlimited checks. You pay only when a shipment clears. Suggested price.`}
+        </p>
+
+        <div className="mt-5 space-y-3">
+          {paystackOn && (
+            <>
+              {payingPlan === plan ? (
+                <div>
+                  <label
+                    htmlFor={`paystack-email-${plan}`}
+                    className={`block text-sm font-semibold ${
+                      dark ? "text-white" : "text-navy-900"
+                    }`}
+                  >
+                    Your email — for your receipt
+                  </label>
+                  <input
+                    id={`paystack-email-${plan}`}
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@company.com"
+                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-navy-900 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
+                  />
+                  {emailError && (
+                    <p className="mt-1 text-sm font-medium text-red-400">
+                      {emailError}
+                    </p>
+                  )}
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => payWithPaystack(plan)}
+                      className="flex-1 rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400 disabled:opacity-60"
+                    >
+                      {busy ? "Opening Paystack…" : `Pay ${price}`}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setPayingPlan(null)}
+                      className={`rounded-full border px-4 py-3 text-sm font-semibold ${
+                        dark
+                          ? "border-white/30 text-white"
+                          : "border-slate-300 text-navy-900"
+                      }`}
+                    >
+                      Back
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError("");
+                    setEmailError("");
+                    setPayingPlan(plan);
+                  }}
+                  className="w-full rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+                >
+                  Pay with Paystack — {price}
+                </button>
+              )}
+            </>
+          )}
+
+          {nombaOn && (
+            <button
+              type="button"
+              onClick={() => payWithNomba(plan)}
+              className={`w-full rounded-full px-6 py-3 font-semibold transition ${
+                dark
+                  ? "border border-white/40 text-white hover:bg-white/10"
+                  : "border border-slate-300 text-navy-900 hover:border-gold-500"
+              }`}
+            >
+              Pay with Nomba — {price}
+            </button>
+          )}
+
+          {!anyPayment && (
+            <button
+              type="button"
+              onClick={() => pickPending(plan)}
+              className="w-full rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+            >
+              {isPack
+                ? `Get ${PACK_CHECKS} checks — $${PACK_PRICE}`
+                : `Broker plan — $${BROKER_PRICE} per cleared shipment`}
+            </button>
+          )}
+        </div>
+
+        {nombaOn && (
+          <div
+            className={`mt-4 rounded-xl px-4 py-3 text-sm ${
+              dark ? "bg-white/5 text-slate-300" : "bg-slate-50 text-slate-600"
+            }`}
+          >
+            <p>Paid with Nomba? Enter the code we sent you below.</p>
+            <VoucherRedeem onRedeemed={finish} />
+          </div>
+        )}
+      </div>
+    );
   }
 
   return (
@@ -47,49 +280,25 @@ export default function SubscribePanel({
       )}
       <p className="mt-3 leading-relaxed text-slate-700">
         Pick a plan to keep checking. The first 5 demo checks were free — after
-        that, you pay only for what you use.
+        that, you pay only for what you use. Secure checkout: Paystack or
+        Nomba.
       </p>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6">
-          <h3 className="text-lg font-bold text-navy-900">5 checks — ${PACK_PRICE}</h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            For exporters. ${PACK_PRICE} buys {PACK_CHECKS} checks. Use them on
-            any corridor, any time. Suggested price.
-          </p>
-          <button
-            type="button"
-            onClick={() => pick("pack")}
-            className="mt-5 w-full rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
-          >
-            Get {PACK_CHECKS} checks — ${PACK_PRICE}
-          </button>
-        </div>
-
-        <div className="rounded-2xl border border-navy-900 bg-navy-950 p-6 text-white">
-          <h3 className="text-lg font-bold">Broker plan — ${BROKER_PRICE}</h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-300">
-            For licensed brokers. ${BROKER_PRICE} per cleared shipment,
-            unlimited checks. You pay only when a shipment clears. Suggested
-            price.
-          </p>
-          <button
-            type="button"
-            onClick={() => pick("broker")}
-            className="mt-5 w-full rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
-          >
-            Broker plan — ${BROKER_PRICE} per cleared shipment
-          </button>
-        </div>
+        {planCard("pack", false)}
+        {planCard("broker", true)}
       </div>
 
-      <p className="mt-5 text-xs leading-relaxed text-slate-500">
-        Demo checkout — no payment is taken yet. Real payments open when the
-        database is connected. No card details are asked for anywhere on this
-        site.
-      </p>
+      {error && (
+        <p
+          role="alert"
+          className="mt-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+        >
+          {error}
+        </p>
+      )}
 
-      <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold">
+      <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold">
         <Link href="/dashboard" className="text-gold-700 underline">
           Back to my dashboard →
         </Link>

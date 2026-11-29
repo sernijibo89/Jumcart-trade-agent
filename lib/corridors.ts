@@ -1,4 +1,4 @@
-// Seeded rules pack for the first corridor: Nigeria -> Ghana.
+// Seeded rules pack for food and farm goods, across all five corridors.
 // Plain words only. These are the common documents and codes for food
 // and farm goods. A licensed broker always makes the final call.
 
@@ -93,7 +93,7 @@ export interface Corridor {
   id: string;
   origin: string;
   destination: string;
-  /** "live" = you can check it today. "soon" = opening soon, same rules. */
+  /** "live" = you can check it today. "soon" = not open yet. */
   status: "live" | "soon";
   goodsFocus: string;
   /** 4-digit HS codes from AGRO_HS_CODES that are common on this corridor. */

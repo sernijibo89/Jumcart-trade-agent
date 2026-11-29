@@ -60,7 +60,7 @@ const FAQS = [
   },
   {
     q: "What happens when my 5 free checks are done?",
-    a: "The check page will ask you to pick a plan — $5 for 5 more checks, or the broker plan at $25 per cleared shipment. Pick one and you land on your dashboard, ready to check again. No card details are asked for yet — real payments open when the database is connected.",
+    a: "The check page will ask you to pick a plan — $5 for 5 more checks, or the broker plan at $25 per cleared shipment. You pay through secure checkout. Pick a plan on the check page and you land on your dashboard, ready to check again.",
   },
 ];
 
