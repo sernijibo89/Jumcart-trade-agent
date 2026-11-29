@@ -52,7 +52,7 @@ function isOptionalString(value: Record<string, unknown>, key: string): boolean 
   return value[key] === undefined || typeof value[key] === "string";
 }
 
-function isSavedCheck(value: unknown): value is SavedCheck {
+export function isSavedCheck(value: unknown): value is SavedCheck {
   if (!value || typeof value !== "object") return false;
   const v = value as Record<string, unknown>;
   return (

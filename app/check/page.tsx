@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import type { CheckSummary, Finding } from "@/lib/checks";
+import type { CheckSuggestion, CheckSummary, Finding } from "@/lib/checks";
 import { CORRIDORS, corridorLabel, findCorridor, isKnownCorridor } from "@/lib/corridors";
 import { buildCheckReportPdf, checkReportPdfFilename } from "@/lib/check-report-pdf";
 import { findProduct, productsForCorridor } from "@/lib/products";
 import { saveCheck, type SavedCheck } from "@/lib/saved-checks";
-import { whatsappReportUrl } from "@/lib/share";
+import { shareCheckUrl, whatsappReportUrl } from "@/lib/share";
 import {
   FREE_CHECKS,
   canCheck,
@@ -175,6 +175,7 @@ export default function CheckPage() {
   const [findings, setFindings] = useState<Finding[]>([]);
   const [aiNote, setAiNote] = useState("");
   const [copied, setCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [usage, setUsage] = useState<Usage | null>(null);
   const resultsRef = useRef<HTMLElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
@@ -303,6 +304,10 @@ export default function CheckPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    await runCheck(form);
+  }
+
+  async function runCheck(values: FormState) {
     if (usage && !canCheck(usage)) {
       setError(
         "Your free checks are done — pick a plan below to keep checking.",
@@ -318,7 +323,7 @@ export default function CheckPage() {
       const res = await fetch("/api/check", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify(values),
       });
       const data = (await res.json()) as {
         summary?: CheckSummary;
@@ -342,7 +347,7 @@ export default function CheckPage() {
       // Findings ride along, so a saved check can be viewed and sent to
       // a broker as a full report later.
       if (data.summary) {
-        saveCheck(currentCheck(data.summary));
+        saveCheck(currentCheck(data.summary, values));
       }
       // The results sit below the form — on a phone they are off screen,
       // so move the page to them once they are ready.
@@ -364,6 +369,7 @@ export default function CheckPage() {
     setAiNote("");
     setError("");
     setCopied(false);
+    setLinkCopied(false);
     setForm(EMPTY_FORM);
     setGoodsPick("");
     requestAnimationFrame(() => {
@@ -376,11 +382,12 @@ export default function CheckPage() {
   // the result on WhatsApp straight from the results.
   function currentCheck(
     s: CheckSummary,
+    f: FormState = form,
   ): Omit<SavedCheck, "id" | "date"> {
     return {
-      corridor: corridorLabel(findCorridor(form.corridor)),
-      goods: form.goodsDescription,
-      hsCode: form.hsCode,
+      corridor: corridorLabel(findCorridor(f.corridor)),
+      goods: f.goodsDescription,
+      hsCode: f.hsCode,
       verdict: s.verdict,
       passCount: s.passCount,
       flagCount: s.flagCount,
@@ -390,16 +397,16 @@ export default function CheckPage() {
         result: f.result,
         explanation: f.explanation,
       })),
-      exporterName: form.exporterName,
-      importerName: form.importerName,
-      quantity: form.quantity,
-      unit: form.unit,
-      declaredValue: form.declaredValue,
-      currency: form.currency,
-      invoiceNumber: form.invoiceNumber,
-      packingListRef: form.packingListRef,
-      originCountry: form.originCountry,
-      destinationCountry: form.destinationCountry,
+      exporterName: f.exporterName,
+      importerName: f.importerName,
+      quantity: f.quantity,
+      unit: f.unit,
+      declaredValue: f.declaredValue,
+      currency: f.currency,
+      invoiceNumber: f.invoiceNumber,
+      packingListRef: f.packingListRef,
+      originCountry: f.originCountry,
+      destinationCountry: f.destinationCountry,
     };
   }
 
@@ -461,6 +468,39 @@ export default function CheckPage() {
     copyTimer.current = setTimeout(() => setCopied(false), 2500);
   }
 
+  // One-tap fix: fill the corrected value the checker suggested and
+  // run the check again with it.
+  async function applySuggestion(s: CheckSuggestion) {
+    const next: FormState = { ...form, [s.field]: s.value };
+    setForm(next);
+    setGoodsPick(goodsPickFor(next));
+    await runCheck(next);
+  }
+
+  // A link to this exact report — the broker opens it, no PDF needed.
+  async function copyShareLink() {
+    if (!summary) return;
+    const url = shareCheckUrl({
+      ...currentCheck(summary),
+      id: "current",
+      date: new Date().toISOString(),
+    });
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      // Older browsers: fall back to a temporary text box.
+      const box = document.createElement("textarea");
+      box.value = url;
+      document.body.appendChild(box);
+      box.select();
+      document.execCommand("copy");
+      document.body.removeChild(box);
+    }
+    setLinkCopied(true);
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setLinkCopied(false), 2500);
+  }
+
   return (
     <div className="min-h-screen bg-white">
       <main className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
@@ -472,6 +512,11 @@ export default function CheckPage() {
           Paste the key lines from your invoice and packing list. We check the
           HS code, the AfCFTA origin rule, and whether the two documents agree.
           Demo only — nothing here is filed with customs.
+        </p>
+        <p className="mt-3 text-lg">
+          <Link href="/bulk" className="font-semibold text-gold-700 underline">
+            Checking more than one pack? Run a bulk check for brokers →
+          </Link>
         </p>
 
         {usage && (
@@ -671,6 +716,15 @@ export default function CheckPage() {
                     </span>
                   </div>
                   <p className="mt-2 leading-relaxed text-slate-600">{f.explanation}</p>
+                  {f.suggestion && (
+                    <button
+                      type="button"
+                      onClick={() => applySuggestion(f.suggestion!)}
+                      className="mt-3 rounded-full bg-gold-500 px-5 py-2 text-sm font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+                    >
+                      Use {f.suggestion.label} →
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
@@ -701,6 +755,35 @@ export default function CheckPage() {
               >
                 Download PDF report ↓
               </button>
+              <button
+                type="button"
+                onClick={copyShareLink}
+                className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
+              >
+                {linkCopied ? "Link copied ✓" : "Copy share link"}
+              </button>
+              <a
+                href={`mailto:enquiry@jumcart.com?subject=${encodeURIComponent(
+                  `Broker help — ${corridorLabel(findCorridor(form.corridor))}`,
+                )}&body=${encodeURIComponent(
+                  [
+                    "Hello Jumcart,",
+                    "",
+                    "Please connect me with a broker on this route.",
+                    "",
+                    `Corridor: ${corridorLabel(findCorridor(form.corridor))}`,
+                    `Goods: ${form.goodsDescription || "—"}`,
+                    `HS code: ${form.hsCode || "—"}`,
+                    `Result: ${summary?.verdict ?? ""}`,
+                    `${summary?.passCount ?? 0} pass · ${summary?.flagCount ?? 0} need a look · ${summary?.fixCount ?? 0} need a fix`,
+                    "",
+                    "Thank you.",
+                  ].join("\n"),
+                )}`}
+                className="rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
+              >
+                Ask a broker on this corridor →
+              </a>
               <Link
                 href="/dashboard"
                 className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"

@@ -12,12 +12,28 @@ import {
 export type CheckResult = "pass" | "flag" | "fix";
 export type Confidence = "high" | "medium" | "low";
 
+// A one-tap fix for a finding: the corrected value, taken from the
+// exporter's own numbers — never invented. The results page shows it
+// as a "Use ..." button that fills the field and runs the check again.
+export interface CheckSuggestion {
+  field:
+    | "hsCode"
+    | "goodsDescription"
+    | "packingExporterName"
+    | "declaredValue"
+    | "unitPrice"
+    | "quantity";
+  value: string;
+  label: string;
+}
+
 export interface Finding {
   check: string;
   result: CheckResult;
   explanation: string;
   confidence: Confidence;
   source: "rules" | "ai";
+  suggestion?: CheckSuggestion;
 }
 
 export interface ShipmentInput {
@@ -208,6 +224,12 @@ export function runDeterministicChecks(
         explanation: `The invoice says "${invoiceName}" but the packing list says "${packingName}". The names must match exactly, or customs will hold the goods. Fix one of the documents.`,
         confidence: "high",
         source: "rules",
+        // One tap fixes it: use the invoice name on the packing list.
+        suggestion: {
+          field: "packingExporterName",
+          value: invoiceName,
+          label: `"${invoiceName}" as the packing-list name`,
+        },
       });
     }
   } else if (invoiceName && !packingName) {
@@ -250,6 +272,12 @@ export function runDeterministicChecks(
         explanation: `Unit price times quantity is ${expected.toLocaleString()}, but the declared value is ${value.toLocaleString()}. One of the three numbers is wrong. Check them with your broker.`,
         confidence: "high",
         source: "rules",
+        // One tap fixes it: use quantity times unit price as the value.
+        suggestion: {
+          field: "declaredValue",
+          value: String(expected),
+          label: `${expected.toLocaleString()} as the declared value`,
+        },
       });
     }
   } else if (value !== null && quantity !== null) {

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import {
   clearSavedChecks,
+  isSavedCheck,
   loadSavedChecks,
   SAVED_CHECKS_KEY,
   type SavedCheck,
@@ -78,6 +79,13 @@ export default function DashboardPage() {
   const [dataDeleted, setDataDeleted] = useState(false);
   // Which saved check is open, showing its full findings. One at a time.
   const [openCheckId, setOpenCheckId] = useState<string | null>(null);
+  // "Take my checks with me" — export/import.
+  const [copiedChecks, setCopiedChecks] = useState(false);
+  const [pasteText, setPasteText] = useState("");
+  const [importNote, setImportNote] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
 
   useEffect(() => {
     setChecks(loadSavedChecks());
@@ -129,6 +137,138 @@ export default function DashboardPage() {
   function handleSubscribed(_plan: Plan) {
     setUsage(loadUsage());
     setJustSubscribed(takeJustSubscribed());
+  }
+
+  // "Take my checks with me" — all in the browser, no server.
+  // The checks file is plain JSON: an array of saved checks.
+  function checksJson(): string {
+    return JSON.stringify(checks ?? [], null, 2);
+  }
+
+  function handleExportDownload() {
+    if (!checks || checks.length === 0) return;
+    try {
+      const blob = new Blob([checksJson()], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "jumcart-trade-my-checks.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      // A download that fails must never break the dashboard.
+    }
+  }
+
+  async function handleExportCopy() {
+    if (!checks || checks.length === 0) return;
+    const text = checksJson();
+    let ok = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      } catch {
+        ok = false;
+      }
+    }
+    if (ok) {
+      setCopiedChecks(true);
+      window.setTimeout(() => setCopiedChecks(false), 2000);
+    } else {
+      setImportNote({
+        kind: "error",
+        text: "Copy did not work in this browser — use Download my checks instead.",
+      });
+    }
+  }
+
+  // Merge valid checks into this device's list. Returns how many were
+  // added, or -1 when the browser would not save them.
+  function mergeChecks(incoming: SavedCheck[]): number {
+    const existing = checks ?? loadSavedChecks();
+    const existingIds = new Set(existing.map((c) => c.id));
+    const fresh = incoming.filter((c) => !existingIds.has(c.id));
+    if (fresh.length === 0) return 0;
+    const merged = [...fresh, ...existing]
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+      .slice(0, 20);
+    try {
+      window.localStorage.setItem(SAVED_CHECKS_KEY, JSON.stringify(merged));
+    } catch {
+      return -1;
+    }
+    setChecks(merged);
+    return fresh.length;
+  }
+
+  function handleImportText(text: string) {
+    const notChecks =
+      "That file does not look like Jumcart checks — nothing was added.";
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      setImportNote({ kind: "error", text: notChecks });
+      return;
+    }
+    if (!Array.isArray(parsed)) {
+      setImportNote({ kind: "error", text: notChecks });
+      return;
+    }
+    const valid = parsed.filter(isSavedCheck);
+    if (valid.length === 0) {
+      setImportNote({ kind: "error", text: notChecks });
+      return;
+    }
+    const added = mergeChecks(valid);
+    if (added < 0) {
+      setImportNote({
+        kind: "error",
+        text: "Could not save — your browser storage is full or blocked.",
+      });
+    } else if (added === 0) {
+      setImportNote({
+        kind: "ok",
+        text: "Nothing new to add — those checks are already on this device.",
+      });
+    } else {
+      setImportNote({
+        kind: "ok",
+        text: `Added ${added} check${added === 1 ? "" : "s"}.`,
+      });
+    }
+    setPasteText("");
+  }
+
+  async function handleFilePick(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    // Let the user pick the same file again after an import.
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      handleImportText(text);
+    } catch {
+      setImportNote({
+        kind: "error",
+        text: "That file does not look like Jumcart checks — nothing was added.",
+      });
+    }
   }
 
   const left = usage ? checksLeft(usage) : null;
@@ -588,6 +728,105 @@ export default function DashboardPage() {
               className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800"
             >
               Your data is deleted from this device.
+            </p>
+          )}
+        </section>
+
+        {/* Take my checks with me */}
+        <section className="mt-12 rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-8">
+          <h2 className="font-display text-2xl font-bold text-navy-900">
+            Take my checks with me
+          </h2>
+          <p className="mt-2 leading-relaxed text-slate-600">
+            Your checks live on this device only. Download a copy to keep
+            them, or bring checks from another phone or computer onto this
+            one.
+          </p>
+
+          <h3 className="mt-6 font-bold text-navy-900">
+            Download or copy my checks
+          </h3>
+          {checks !== null && checks.length === 0 && (
+            <p className="mt-2 text-sm text-slate-600">
+              You have no saved checks yet — run a check first, then you can
+              take it with you.
+            </p>
+          )}
+          <div className="mt-4 flex flex-wrap gap-4">
+            <button
+              type="button"
+              onClick={handleExportDownload}
+              disabled={!checks || checks.length === 0}
+              className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Download my checks ↓
+            </button>
+            <button
+              type="button"
+              onClick={handleExportCopy}
+              disabled={!checks || checks.length === 0}
+              className="rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {copiedChecks ? "Copied ✓" : "Copy my checks"}
+            </button>
+          </div>
+
+          <h3 className="mt-8 font-bold text-navy-900">
+            Bring checks onto this device
+          </h3>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            Pick a jumcart-trade-my-checks.json file, or paste the checks
+            below. Checks already on this device are skipped.
+          </p>
+          <div className="mt-4">
+            <label
+              htmlFor="import-file"
+              className="text-sm font-semibold text-navy-900"
+            >
+              Choose a checks file
+            </label>
+            <input
+              id="import-file"
+              type="file"
+              accept=".json,application/json"
+              onChange={handleFilePick}
+              className="mt-2 block w-full text-sm text-slate-600 file:mr-3 file:rounded-full file:border-0 file:bg-navy-900 file:px-5 file:py-2.5 file:text-sm file:font-semibold file:text-white hover:file:bg-navy-800"
+            />
+          </div>
+          <div className="mt-4">
+            <label
+              htmlFor="import-paste"
+              className="text-sm font-semibold text-navy-900"
+            >
+              Or paste your checks here
+            </label>
+            <textarea
+              id="import-paste"
+              value={pasteText}
+              onChange={(e) => setPasteText(e.target.value)}
+              rows={4}
+              placeholder="Paste the checks JSON here…"
+              className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 font-mono text-sm text-navy-900 outline-none focus:border-gold-500"
+            />
+            <button
+              type="button"
+              onClick={() => handleImportText(pasteText)}
+              disabled={pasteText.trim() === ""}
+              className="mt-3 rounded-full bg-navy-900 px-7 py-3 text-sm font-semibold text-white shadow-card transition hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Import checks
+            </button>
+          </div>
+          {importNote && (
+            <p
+              role="status"
+              className={`mt-4 rounded-lg border px-4 py-3 text-sm font-semibold ${
+                importNote.kind === "ok"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                  : "border-red-200 bg-red-50 text-red-800"
+              }`}
+            >
+              {importNote.text}
             </p>
           )}
         </section>

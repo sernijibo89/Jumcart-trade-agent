@@ -2,7 +2,7 @@ import Link from "next/link";
 import CorridorCard from "@/components/CorridorCard";
 import HowItWorksDiagram from "@/components/HowItWorksDiagram";
 import LovedSection from "@/components/LovedSection";
-import { CORRIDORS, AGRO_HS_CODES } from "@/lib/corridors";
+import { CORRIDORS } from "@/lib/corridors";
 
 const PAINS = [
   {
@@ -163,7 +163,7 @@ export default function Home() {
 
       {/* Numbers band */}
       <section className="bg-navy-900 text-white">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-3">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 lg:grid-cols-3">
           {NUMBERS.map((item) => (
             <div key={item.big}>
               <p className="font-display text-5xl font-bold text-gold-400">
@@ -287,38 +287,19 @@ export default function Home() {
           ))}
         </div>
 
-        <div className="mt-10 rounded-2xl border border-slate-200 p-7 shadow-card">
-          <h3 className="text-xl font-bold text-navy-900">
-            All farm-goods codes we know
-          </h3>
-          <p className="mt-2 text-slate-600">
-            The check knows these codes. Use the full 6-digit code from your
-            invoice — for example, groundnuts are 120242.
-          </p>
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {AGRO_HS_CODES.map((entry) => (
-              <li
-                key={entry.code}
-                className="flex items-baseline gap-3 rounded-lg bg-slate-50 px-4 py-3"
-              >
-                <span className="font-mono text-sm font-bold text-navy-900">
-                  {entry.code}
-                </span>
-                <span className="text-sm text-slate-600">{entry.description}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-5 text-sm text-slate-500">
-            Want a new route? Write to us and tell us which corridor to open
-            next.
-          </p>
-          <Link
-            href="/corridors"
-            className="mt-6 inline-block rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
-          >
+        <p className="mt-10 text-lg">
+          <Link href="/hs-lookup" className="font-semibold text-gold-700 underline">
+            See all farm-goods codes →
+          </Link>
+          {" · "}
+          <Link href="/corridors" className="font-semibold text-gold-700 underline">
             See all corridors →
           </Link>
-        </div>
+        </p>
+        <p className="mt-3 text-slate-600">
+          Want a new route? Write to us and tell us which corridor to open
+          next.
+        </p>
       </section>
 
       {/* Where it's loved */}

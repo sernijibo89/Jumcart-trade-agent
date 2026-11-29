@@ -450,7 +450,7 @@ export default function HowItWorksDiagram() {
             opacity: 0;
           }
         }
-        @media (min-width: 768px) {
+        @media (min-width: 1024px) {
           .steps {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
