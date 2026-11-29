@@ -27,6 +27,31 @@ import {
 import SubscribePanel from "@/components/SubscribePanel";
 import VoucherRedeem from "@/components/VoucherRedeem";
 import { buildMyDataPdf, myDataPdfFilename } from "@/lib/my-data-pdf";
+import {
+  buildCheckReportPdf,
+  checkReportPdfFilename,
+} from "@/lib/check-report-pdf";
+
+function resultBadge(result: "pass" | "flag" | "fix"): {
+  label: string;
+  className: string;
+} {
+  if (result === "pass")
+    return {
+      label: "Pass",
+      className:
+        "border border-emerald-200 bg-emerald-100 text-emerald-800",
+    };
+  if (result === "flag")
+    return {
+      label: "Needs a look",
+      className: "border border-gold-300 bg-gold-100 text-gold-700",
+    };
+  return {
+    label: "Needs a fix",
+    className: "border border-red-200 bg-red-100 text-red-800",
+  };
+}
 
 function formatDate(iso: string): string {
   try {
@@ -49,6 +74,8 @@ export default function DashboardPage() {
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
   const [dataDeleted, setDataDeleted] = useState(false);
+  // Which saved check is open, showing its full findings. One at a time.
+  const [openCheckId, setOpenCheckId] = useState<string | null>(null);
 
   useEffect(() => {
     setChecks(loadSavedChecks());
@@ -64,12 +91,18 @@ export default function DashboardPage() {
     }
     clearSavedChecks();
     setChecks([]);
+    setOpenCheckId(null);
     setConfirmClear(false);
   }
 
   function handleDownload() {
     const doc = buildMyDataPdf({ usage, checks: checks ?? [] });
     doc.save(myDataPdfFilename());
+  }
+
+  function handleDownloadReport(check: SavedCheck) {
+    const doc = buildCheckReportPdf(check);
+    doc.save(checkReportPdfFilename(check));
   }
 
   function handleDeleteAll() {
@@ -86,6 +119,7 @@ export default function DashboardPage() {
     setChecks([]);
     setUsage(loadUsage());
     setJustSubscribed(null);
+    setOpenCheckId(null);
     setConfirmDeleteAll(false);
     setDataDeleted(true);
   }
@@ -356,7 +390,20 @@ export default function DashboardPage() {
                       {check.passCount} pass · {check.flagCount} need a look ·{" "}
                       {check.fixCount} need a fix
                     </p>
-                    <p className="mt-3">
+                    <p className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenCheckId(
+                            openCheckId === check.id ? null : check.id,
+                          )
+                        }
+                        className="text-sm font-semibold text-gold-700 underline"
+                      >
+                        {openCheckId === check.id
+                          ? "Hide report ↑"
+                          : "View report →"}
+                      </button>
                       <Link
                         href="/check"
                         className="text-sm font-semibold text-gold-700 underline"
@@ -364,6 +411,49 @@ export default function DashboardPage() {
                         Check again →
                       </Link>
                     </p>
+                    {openCheckId === check.id && (
+                      <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-5">
+                        <h4 className="font-bold text-navy-900">
+                          What the check found
+                        </h4>
+                        {check.findings && check.findings.length > 0 ? (
+                          <ul className="mt-4 space-y-4">
+                            {check.findings.map((finding, i) => {
+                              const badge = resultBadge(finding.result);
+                              return (
+                                <li key={i}>
+                                  <span
+                                    className={`inline-block rounded-full px-3 py-1 text-xs font-bold uppercase ${badge.className}`}
+                                  >
+                                    {badge.label}
+                                  </span>
+                                  <p className="mt-2 font-semibold text-navy-900">
+                                    {finding.check}
+                                  </p>
+                                  <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                                    {finding.explanation}
+                                  </p>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        ) : (
+                          <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                            {check.passCount} pass · {check.flagCount} need a
+                            look · {check.fixCount} need a fix. Full findings
+                            were not saved for this check — run it again to get
+                            the complete report.
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadReport(check)}
+                          className="mt-5 rounded-full bg-navy-900 px-6 py-3 text-sm font-semibold text-white shadow-card transition hover:bg-navy-800"
+                        >
+                          Download this report (PDF) ↓
+                        </button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

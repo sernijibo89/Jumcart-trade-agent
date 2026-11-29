@@ -204,6 +204,8 @@ export default function CheckPage() {
       // A successful check uses one check: free checks first, then paid.
       setUsage(useOneCheck());
       // Save this check on the device, for the "My checks" dashboard.
+      // Findings ride along, so a saved check can be viewed and sent to
+      // a broker as a full report later.
       if (data.summary) {
         saveCheck({
           corridor: corridorLabel(findCorridor(form.corridor)),
@@ -213,6 +215,11 @@ export default function CheckPage() {
           passCount: data.summary.passCount,
           flagCount: data.summary.flagCount,
           fixCount: data.summary.fixCount,
+          findings: (data.findings ?? []).map((f) => ({
+            check: f.check,
+            result: f.result,
+            explanation: f.explanation,
+          })),
         });
       }
       // The results sit below the form — on a phone they are off screen,

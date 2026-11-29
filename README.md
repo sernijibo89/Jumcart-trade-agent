@@ -237,3 +237,25 @@ curl -X POST http://localhost:3000/api/waitlist \
   + enquiry@jumcart.com + "Page X of Y". No checks yet? The PDF still
   downloads, with the plan summary and "No checks yet — run your first
   check." File name: Jumcart-Trade-My-Data-YYYY-MM-DD.pdf.
+
+## v0.8.2 — Saved checks open as full reports, with a broker PDF
+
+- Every check now saves its findings too (lib/saved-checks.ts: optional
+  `findings` field — old checks without findings still load). The check
+  page stores the findings with each saved check.
+- Each "My checks" card on the dashboard has "View report →": tap it and
+  the card opens inline with every finding — a badge (Pass green /
+  Needs a look gold / Needs a fix red) + the check name + the explanation
+  in plain words. One card open at a time; tap again to hide it. A check
+  saved before this version shows its counts and "Full findings were not
+  saved for this check — run it again to get the complete report."
+- Inside the open report, "Download this report (PDF) ↓" saves a branded
+  per-check PDF (lib/check-report-pdf.ts, same navy + gold as the My-data
+  PDF): header band with "JUMCART TRADE", "Paperwork check report", the
+  check date; details (Goods, Corridor, HS code, Date checked); a verdict
+  box with the counts; a findings table (Check | Result | What it means /
+  what to fix) with the result word coloured green / gold / red and fixes
+  in bold red. Footer on every page: brand line + enquiry@jumcart.com +
+  "Page X of Y". File name:
+  Jumcart-Trade-Check-Report-<goods-slug>-<YYYYMMDD-HHMM>.pdf. The PDF
+  is made to send to a broker.
