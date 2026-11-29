@@ -1,6 +1,7 @@
 import Link from "next/link";
 import WaitlistForm from "@/components/WaitlistForm";
 import CorridorCard from "@/components/CorridorCard";
+import SolutionInfographic from "@/components/SolutionInfographic";
 import { CORRIDORS, AGRO_HS_CODES } from "@/lib/corridors";
 
 const PAINS = [
@@ -34,24 +35,6 @@ const NUMBERS = [
   {
     big: "$3tn+",
     text: "combined GDP of the AfCFTA market. The buyers are there. The paperwork is what stops small exporters reaching them.",
-  },
-];
-
-const STEPS = [
-  {
-    n: "1",
-    title: "Paste the details",
-    text: "Copy the key lines from your invoice and packing list into the form. It takes about two minutes.",
-  },
-  {
-    n: "2",
-    title: "Get a plain-word report",
-    text: "We check the HS code, the AfCFTA origin rule, and whether the two documents agree. Every check says pass, flag, or fix — in plain English.",
-  },
-  {
-    n: "3",
-    title: "Your broker files it",
-    text: "You take the report to your licensed broker. The broker makes the final call and files the pack. We never file anything for you.",
   },
 ];
 
@@ -194,47 +177,9 @@ export default function Home() {
         </div>
       </section>
 
-      {/* How it works */}
+      {/* How it works — solution infographic */}
       <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-20">
-        <div className="gold-rule" />
-        <p className="mt-4 text-sm font-bold uppercase tracking-[0.2em] text-gold-600">
-          The solution
-        </p>
-        <h2 className="mt-3 font-display text-4xl font-bold leading-tight text-navy-900 sm:text-5xl">
-          Three steps. No jargon.
-        </h2>
-        <p className="mt-4 max-w-2xl text-lg text-slate-600">
-          No new software to learn. No long forms. A plain-word answer before
-          your goods move.
-        </p>
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
-          {STEPS.map((step) => (
-            <div
-              key={step.n}
-              className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card transition hover:shadow-lift"
-            >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gold-500 font-display text-xl font-bold text-navy-950">
-                {step.n}
-              </span>
-              <h3 className="mt-5 text-xl font-bold text-navy-900">{step.title}</h3>
-              <p className="mt-2 leading-relaxed text-slate-600">{step.text}</p>
-            </div>
-          ))}
-        </div>
-        <div className="mt-10 flex flex-wrap items-center gap-4">
-          <Link
-            href="/check"
-            className="inline-block rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
-          >
-            Try the free demo check →
-          </Link>
-          <a
-            href="/api/sample-report"
-            className="inline-block rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
-          >
-            See a sample report — PDF ↓
-          </a>
-        </div>
+        <SolutionInfographic />
       </section>
 
       {/* Video — coming soon */}
