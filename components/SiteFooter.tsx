@@ -162,30 +162,6 @@ export default function SiteFooter() {
         </div>
       </div>
 
-      {/* Big wordmark band. */}
-      <div className="border-t border-white/10">
-        <div className="mx-auto max-w-6xl px-4 py-10 text-center">
-          <p className="font-display text-5xl font-bold leading-none text-white sm:text-6xl md:text-7xl">
-            Jumcart <span className="text-gold-400">Trade</span>
-          </p>
-          <p className="mt-5 text-sm">
-            <Link
-              href="/terms"
-              className="font-semibold text-gold-300 transition hover:text-gold-200"
-            >
-              Terms of Service
-            </Link>
-            <span className="mx-2 text-slate-500">|</span>
-            <Link
-              href="/privacy"
-              className="font-semibold text-gold-300 transition hover:text-gold-200"
-            >
-              Privacy Policy
-            </Link>
-          </p>
-        </div>
-      </div>
-
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} Jumcart Trade, part of P. Gonze Consultancy.</p>
