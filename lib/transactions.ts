@@ -1,10 +1,14 @@
 // Money in — every payment the business records, saved in this browser
-// only (localStorage). No account, no database, no bank. When Supabase
-// is connected, this moves to the server and counts every user.
+// only (localStorage). No account, no database, no bank.
 // Nothing here is ever invented: a payment only exists when the admin
 // records it by hand, or when a voucher is redeemed / a Paystack
 // checkout succeeds on this device. Until the first real payment,
 // the total is $0 and the page says so plainly.
+//
+// Plug-in point for later: when a shared payments table exists,
+// replace loadTransactions with an async reader in lib/live-data.ts
+// that returns the same Transaction[] shape — the Money UI does not
+// change.
 
 import {
   BROKER_MONTHLY_PRICE,

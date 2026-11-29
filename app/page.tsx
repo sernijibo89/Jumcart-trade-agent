@@ -200,6 +200,7 @@ export default function Home() {
             <video
               className="aspect-video w-full"
               src="https://dl.dropboxusercontent.com/scl/fi/oh2g5jyg7bvto4iwkwc95/jumcart-trade-explainer-v5.mp4?rlkey=ko0nvlv1zzrlumyrq4y5xtxvo"
+              poster="https://dl.dropboxusercontent.com/scl/fi/4jeufyfmz46dephapy8ox/jumcart-trade-video-thumbnail.jpg?rlkey=onqvj2ukimrrppf3mca4vtv0h"
               title="Jumcart Trade — Paperwork, checked."
               controls
               playsInline

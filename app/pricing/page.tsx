@@ -37,7 +37,7 @@ const TIERS = [
     points: [
       "5 checks for $39 — check every pack before your broker files it",
       "Plain-word report on every file",
-      "Your checks saved in My checks on this device",
+      "Your checks saved in My checks",
     ],
     cta: "Get 5 checks — $39",
     href: "/dashboard",

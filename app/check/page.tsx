@@ -5,9 +5,20 @@ import Link from "next/link";
 import type { CheckSuggestion, CheckSummary, Finding } from "@/lib/checks";
 import { CORRIDORS, corridorLabel, findCorridor, isKnownCorridor } from "@/lib/corridors";
 import { buildCheckReportPdf, checkReportPdfFilename } from "@/lib/check-report-pdf";
+import {
+  buildFixedPapersPdf,
+  fixedPapersPdfFilename,
+  type FixedPapersData,
+} from "@/lib/fixed-papers-pdf";
+import {
+  buildPassedCertificatePdf,
+  certificatePdfFilename,
+} from "@/lib/certificate-pdf";
 import { findProduct, productsForCorridor } from "@/lib/products";
-import { saveCheck, type SavedCheck } from "@/lib/saved-checks";
-import { shareCheckUrl, whatsappReportUrl } from "@/lib/share";
+import { saveCheck, updateSavedCheck, type SavedCheck } from "@/lib/saved-checks";
+import { shareCheckUrl, whatsappReportText, whatsappReportUrl } from "@/lib/share";
+import { loadMyBroker, myBrokerPhoneDigits, type MyBroker } from "@/lib/my-broker";
+import { stuckDaysSince, stuckText } from "@/lib/stuck-clock";
 import {
   FREE_CHECKS,
   canCheck,
@@ -183,10 +194,18 @@ export default function CheckPage() {
   const resultsRef = useRef<HTMLElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The saved copy of this check, for the stuck date and the fixed
+  // papers flag.
+  const [savedCheck, setSavedCheck] = useState<SavedCheck | null>(null);
+  const [stuckDate, setStuckDate] = useState("");
+  const [stuckSaved, setStuckSaved] = useState(false);
+  const [fixedPapersMade, setFixedPapersMade] = useState(false);
+  const [myBroker, setMyBroker] = useState<MyBroker | null>(null);
 
   // Usage lives in this browser only — read it after the page loads.
   useEffect(() => {
     setUsage(loadUsage());
+    setMyBroker(loadMyBroker());
   }, []);
 
   // Opening the checker from a product link (a homepage dropdown) pre-fills
@@ -371,9 +390,16 @@ export default function CheckPage() {
       setUsage(useOneCheck());
       // Save this check on the device, for the "My checks" dashboard.
       // Findings ride along, so a saved check can be viewed and sent to
-      // a broker as a full report later.
+      // a broker as a full report later. The findings from this run are
+      // passed in directly — the state has not caught up yet.
       if (data.summary) {
-        saveCheck(currentCheck(data.summary, values));
+        const saved = saveCheck(
+          currentCheck(data.summary, values, data.findings ?? []),
+        );
+        setSavedCheck(saved);
+        setStuckDate("");
+        setStuckSaved(false);
+        setFixedPapersMade(false);
       }
       // The results sit below the form — on a phone they are off screen,
       // so move the page to them once they are ready.
@@ -396,6 +422,10 @@ export default function CheckPage() {
     setError("");
     setCopied(false);
     setLinkCopied(false);
+    setSavedCheck(null);
+    setStuckDate("");
+    setStuckSaved(false);
+    setFixedPapersMade(false);
     setForm(EMPTY_FORM);
     setGoodsPick("");
     requestAnimationFrame(() => {
@@ -405,10 +435,13 @@ export default function CheckPage() {
 
   // This check as a saved check (without id and date, which the
   // store adds). Used both when saving after a check and when sharing
-  // the result on WhatsApp straight from the results.
+  // the result on WhatsApp straight from the results. The findings
+  // from the run are passed in — the state has not caught up yet
+  // when the check is saved.
   function currentCheck(
     s: CheckSummary,
     f: FormState = form,
+    findingsList: Finding[] = findings,
   ): Omit<SavedCheck, "id" | "date"> {
     return {
       corridor: corridorLabel(findCorridor(f.corridor)),
@@ -418,7 +451,7 @@ export default function CheckPage() {
       passCount: s.passCount,
       flagCount: s.flagCount,
       fixCount: s.fixCount,
-      findings: findings.map((f) => ({
+      findings: findingsList.map((f) => ({
         check: f.check,
         result: f.result,
         explanation: f.explanation,
@@ -427,6 +460,8 @@ export default function CheckPage() {
       importerName: f.importerName,
       quantity: f.quantity,
       unit: f.unit,
+      unitPrice: f.unitPrice,
+      packingExporterName: f.packingExporterName,
       declaredValue: f.declaredValue,
       currency: f.currency,
       invoiceNumber: f.invoiceNumber,
@@ -434,6 +469,115 @@ export default function CheckPage() {
       originCountry: f.originCountry,
       destinationCountry: f.destinationCountry,
     };
+  }
+
+  // The fixed-papers data for this check, from the form and the
+  // summary — the PDF builder works out the corrections itself,
+  // from the user's own numbers.
+  function fixedPapersData(): FixedPapersData {
+    return {
+      exporterName: form.exporterName,
+      importerName: form.importerName,
+      packingExporterName: form.packingExporterName,
+      goodsDescription: form.goodsDescription,
+      hsCode: form.hsCode,
+      declaredValue: form.declaredValue,
+      currency: form.currency,
+      quantity: form.quantity,
+      unit: form.unit,
+      unitPrice: form.unitPrice,
+      originCountry: form.originCountry,
+      destinationCountry: form.destinationCountry,
+      invoiceNumber: form.invoiceNumber,
+      packingListRef: form.packingListRef,
+      corridor: corridorLabel(findCorridor(form.corridor)),
+      verdict: summary?.verdict ?? "",
+      passCount: summary?.passCount ?? 0,
+      flagCount: summary?.flagCount ?? 0,
+      fixCount: summary?.fixCount ?? 0,
+      findings: findings.map((f) => ({
+        check: f.check,
+        result: f.result,
+      })),
+      date: savedCheck?.date ?? new Date().toISOString(),
+    };
+  }
+
+  // The Fix — corrected invoice + packing list as one branded PDF.
+  // Only the user's own values go in; empty fields show "Add this".
+  function downloadFixedPapers() {
+    if (!summary) return;
+    const data = fixedPapersData();
+    const doc = buildFixedPapersPdf(data);
+    doc.save(fixedPapersPdfFilename(data));
+    if (savedCheck) {
+      updateSavedCheck(savedCheck.id, { fixedPapers: true });
+      setSavedCheck({ ...savedCheck, fixedPapers: true });
+    }
+    setFixedPapersMade(true);
+  }
+
+  // The passed certificate — only when every finding passed.
+  const allPassed =
+    summary !== null && summary.fixCount === 0 && summary.flagCount === 0;
+
+  function downloadCertificate() {
+    if (!summary || !allPassed) return;
+    const check = {
+      ...currentCheck(summary),
+      id: "current",
+      date: savedCheck?.date ?? new Date().toISOString(),
+    };
+    const passedChecks = findings
+      .filter((f) => f.source === "rules" && f.result === "pass")
+      .map((f) => f.check);
+    const data = {
+      goodsDescription: form.goodsDescription,
+      hsCode: form.hsCode,
+      corridor: corridorLabel(findCorridor(form.corridor)),
+      exporterName: form.exporterName,
+      verdict: summary.verdict,
+      passCount: summary.passCount,
+      flagCount: summary.flagCount,
+      fixCount: summary.fixCount,
+      passedChecks,
+      shareUrl: shareCheckUrl(check),
+      date: check.date,
+    };
+    const doc = buildPassedCertificatePdf(data);
+    doc.save(certificatePdfFilename(data));
+  }
+
+  // Save the date this pack got stuck, on the saved check.
+  function saveStuckDate() {
+    if (!savedCheck || !stuckDate) return;
+    if (updateSavedCheck(savedCheck.id, { stuckSince: stuckDate })) {
+      setSavedCheck({ ...savedCheck, stuckSince: stuckDate });
+      setStuckSaved(true);
+    }
+  }
+
+  // Send this pack to the broker the exporter saved on their
+  // dashboard. WhatsApp when a number is saved, email when only an
+  // email is saved, otherwise the normal WhatsApp share.
+  function sendToMyBrokerHref(): string {
+    if (!summary) return "#";
+    const check = {
+      ...currentCheck(summary),
+      id: "current",
+      date: savedCheck?.date ?? new Date().toISOString(),
+    };
+    const text = whatsappReportText(check);
+    const digits = myBrokerPhoneDigits(myBroker);
+    if (digits) {
+      return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+    }
+    if (myBroker?.email) {
+      return `mailto:${myBroker.email}?subject=${encodeURIComponent(
+        `Paperwork check — ${form.goodsDescription || "shipment"}`,
+      )}&body=${encodeURIComponent(text)}`;
+    }
+    return whatsappReportUrl(check);
   }
 
   // The full broker report as a PDF, right here on the results —
@@ -766,6 +910,107 @@ export default function CheckPage() {
                 </div>
               ))}
             </div>
+            {/* Stuck clock — when did this pack get stuck? */}
+            <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+              <h3 className="font-bold text-navy-900">
+                When did this pack get stuck? (optional)
+              </h3>
+              <p className="mt-1 text-sm text-slate-600">
+                A pack stuck 3 days at Apapa burns about $375. Tell us the
+                day it got stuck and we show what it is burning.
+              </p>
+              <div className="mt-4 flex flex-wrap items-end gap-3">
+                <div>
+                  <label
+                    htmlFor="stuck-date"
+                    className="block text-sm font-semibold text-navy-900"
+                  >
+                    Date it got stuck
+                  </label>
+                  <input
+                    id="stuck-date"
+                    type="date"
+                    value={stuckDate}
+                    onChange={(e) => {
+                      setStuckDate(e.target.value);
+                      setStuckSaved(false);
+                    }}
+                    className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={saveStuckDate}
+                  disabled={!stuckDate || !savedCheck}
+                  className="rounded-full bg-navy-900 px-6 py-2.5 text-sm font-semibold text-white shadow-card transition hover:bg-navy-800 disabled:opacity-50"
+                >
+                  {stuckSaved ? "Date saved ✓" : "Save date"}
+                </button>
+              </div>
+              {savedCheck?.stuckSince &&
+                stuckDaysSince(savedCheck.stuckSince) !== null && (
+                  <p className="mt-3 text-sm font-bold text-red-700">
+                    {stuckText(
+                      stuckDaysSince(savedCheck.stuckSince) ?? 0,
+                    )}
+                  </p>
+                )}
+            </div>
+
+            {/* The Fix — corrected invoice + packing list */}
+            <div className="mt-6 rounded-2xl border border-gold-300 bg-gold-100/50 p-6 shadow-card">
+              <h3 className="font-display text-xl font-bold text-navy-900">
+                Get the fixed papers
+              </h3>
+              <p className="mt-2 leading-relaxed text-slate-700">
+                A corrected invoice and packing list, ready for your broker
+                to file. Only your own values go in — the packing-list name
+                from your invoice name, and the declared value from your
+                quantity times unit price. Fields that are empty show
+                &ldquo;Add this&rdquo; — nothing is ever guessed.
+              </p>
+              <button
+                type="button"
+                onClick={downloadFixedPapers}
+                className="mt-4 rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+              >
+                Get the fixed papers (PDF) ↓
+              </button>
+              {fixedPapersMade && (
+                <p className="mt-3 text-sm font-medium text-emerald-700">
+                  Fixed papers made — find them again in My checks on your
+                  dashboard.
+                </p>
+              )}
+            </div>
+
+            {/* Passed certificate — only when every check passed */}
+            <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+              {allPassed ? (
+                <>
+                  <h3 className="font-display text-xl font-bold text-navy-900">
+                    Your pack passed — get the certificate
+                  </h3>
+                  <p className="mt-2 leading-relaxed text-slate-600">
+                    A one-page certificate that proves this pack passed all
+                    7 checks. Show it to your buyer or your broker.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={downloadCertificate}
+                    className="mt-4 rounded-full bg-emerald-600 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-emerald-500"
+                  >
+                    Download passed certificate ↓
+                  </button>
+                </>
+              ) : (
+                <p className="leading-relaxed text-slate-600">
+                  Fix the flagged checks first — the certificate comes when
+                  all 7 pass.
+                </p>
+              )}
+            </div>
+
             <div className="mt-8 flex flex-wrap gap-4">
               <button
                 type="button"
@@ -785,6 +1030,14 @@ export default function CheckPage() {
                 className="rounded-full bg-emerald-600 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-emerald-500"
               >
                 Send to my broker on WhatsApp →
+              </a>
+              <a
+                href={sendToMyBrokerHref()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full bg-emerald-600 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-emerald-500"
+              >
+                Send my pack to my broker →
               </a>
               <button
                 type="button"
@@ -845,6 +1098,13 @@ export default function CheckPage() {
             {copied && (
               <p className="mt-3 text-sm font-medium text-emerald-700">
                 Copied — paste it into WhatsApp or email for your broker.
+              </p>
+            )}
+            {!myBroker?.phone && !myBroker?.email && (
+              <p className="mt-3 text-sm text-slate-500">
+                Save your broker&apos;s number on your dashboard and
+                &ldquo;Send my pack to my broker&rdquo; goes straight to
+                them.
               </p>
             )}
 

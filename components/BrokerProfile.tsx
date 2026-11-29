@@ -47,10 +47,10 @@ export default function BrokerProfile() {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card sm:p-8">
       <h2 className="font-display text-xl font-bold text-navy-900">
-        My broker profile (this device)
+        My broker profile
       </h2>
       <p className="mt-2 leading-relaxed text-slate-600">
-        Saved on this device only. Sign-in and monthly billing come later.
+        Your profile is saved here. Sign-in and monthly billing come later.
       </p>
 
       <div className="mt-6 grid gap-5 sm:grid-cols-2">

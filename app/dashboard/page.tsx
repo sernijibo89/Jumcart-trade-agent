@@ -44,7 +44,22 @@ import {
   buildCheckReportPdf,
   checkReportPdfFilename,
 } from "@/lib/check-report-pdf";
+import {
+  buildFixedPapersPdf,
+  fixedPapersDataFromSaved,
+  fixedPapersPdfFilename,
+} from "@/lib/fixed-papers-pdf";
+import {
+  loadLiveChecks,
+  loadLocalLiveChecks,
+  toLiveCheck,
+  topFailReasons,
+  trustScore,
+  type LiveCheck,
+} from "@/lib/live-data";
+import { stuckDaysSince, stuckText } from "@/lib/stuck-clock";
 import { shareCheckUrl, whatsappReportUrl } from "@/lib/share";
+import MyBrokerCard from "@/components/MyBrokerCard";
 
 type Tab = "overview" | "checks" | "notifications" | "data";
 type CheckFilter = "all" | "passed" | "look" | "fix";
@@ -121,6 +136,9 @@ export default function DashboardPage() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [readAt, setReadAt] = useState<string | null>(null);
   const [copiedShareId, setCopiedShareId] = useState<string | null>(null);
+  // Live checks — the shared table when it is there, this device's
+  // checks otherwise. Used for Border Truth and the proof counts.
+  const [liveChecks, setLiveChecks] = useState<LiveCheck[] | null>(null);
 
   function refreshAnnouncements() {
     setAnnouncements(loadAnnouncements());
@@ -133,6 +151,9 @@ export default function DashboardPage() {
     // Shown once, after the user picks a plan — then cleared.
     setJustSubscribed(takeJustSubscribed());
     refreshAnnouncements();
+    loadLiveChecks()
+      .then((r) => setLiveChecks(r.checks))
+      .catch(() => setLiveChecks(loadLocalLiveChecks()));
     // Deep link: /dashboard#notifications opens the Notifications tab.
     const hash = window.location.hash.replace("#", "");
     if (
@@ -345,7 +366,7 @@ export default function DashboardPage() {
     } else if (added === 0) {
       setImportNote({
         kind: "ok",
-        text: "Nothing new to add — those checks are already on this device.",
+      text: "Nothing new to add — those checks are already here.",
       });
     } else {
       setImportNote({
@@ -413,11 +434,28 @@ export default function DashboardPage() {
     fix: fixChecks.length,
   };
 
+  // Trust score — from the user's own checks only. A score belongs
+  // to one broker, and the shared table does not carry a broker name
+  // yet, so the score is always your own checks.
+  const myScore = trustScore(list.map(toLiveCheck));
+  // Border Truth — why packs fail on the latest check's route,
+  // counted from real checks (shared table when it is there).
+  const liveList = liveChecks ?? list.map(toLiveCheck);
+  const failReasons = latest
+    ? topFailReasons(liveList, latest.corridor, 3)
+    : [];
+
+  function handleDownloadFixedPapers(check: SavedCheck) {
+    const data = fixedPapersDataFromSaved(check);
+    const doc = buildFixedPapersPdf(data);
+    doc.save(fixedPapersPdfFilename(data));
+  }
+
   const kpis = [
     {
       label: "Checks run",
       value: String(list.length),
-      sub: "On this device",
+      sub: "All your checks",
       alert: false,
     },
     {
@@ -504,8 +542,7 @@ export default function DashboardPage() {
               Open admin dashboard →
             </Link>
             <p className="mt-4 text-xs leading-relaxed text-slate-400">
-              Your checks are saved on this device only. When accounts
-              arrive, they will follow you.
+              Your checks are saved.
             </p>
           </div>
         </aside>
@@ -740,6 +777,14 @@ export default function DashboardPage() {
                       {latest.passCount} pass · {latest.flagCount} need a look ·{" "}
                       {latest.fixCount} need a fix
                     </p>
+                    {latest.stuckSince &&
+                      stuckDaysSince(latest.stuckSince) !== null && (
+                        <p className="mt-2 text-sm font-bold text-red-300">
+                          {stuckText(
+                            stuckDaysSince(latest.stuckSince) ?? 0,
+                          )}
+                        </p>
+                      )}
                     <div className="mt-6 flex flex-wrap gap-4">
                       <a
                         href={shareCheckUrl(latest)}
@@ -788,6 +833,70 @@ export default function DashboardPage() {
                 )}
               </section>
 
+              {/* My trust score */}
+              <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-8">
+                <h2 className="font-display text-xl font-bold text-navy-900">
+                  My trust score
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Packs that passed clean, out of all the packs you checked.
+                  Brokers trust a high score.
+                </p>
+                {myScore.percent === null ? (
+                  <p className="mt-4 text-slate-600">
+                    No score yet — run your first check and the score builds
+                    itself.
+                  </p>
+                ) : (
+                  <div className="mt-4 flex flex-wrap items-baseline gap-4">
+                    <p className="font-display text-5xl font-bold text-navy-900">
+                      {myScore.percent}%
+                    </p>
+                    <p className="text-slate-600">
+                      {myScore.clean} of {myScore.total} pack
+                      {myScore.total === 1 ? "" : "s"} passed clean
+                    </p>
+                  </div>
+                )}
+              </section>
+
+              {/* Why packs fail on your route */}
+              {latest && (
+                <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-8">
+                  <h2 className="font-display text-xl font-bold text-navy-900">
+                    Why packs fail on {latest.corridor}
+                  </h2>
+                  <p className="mt-1 text-sm text-slate-500">
+                    The top reasons real packs failed on this route — so you
+                    can check yours for them first.
+                  </p>
+                  {failReasons.length === 0 ? (
+                    <p className="mt-4 text-slate-600">
+                      No failed packs yet.
+                    </p>
+                  ) : (
+                    <ol className="mt-4 space-y-3">
+                      {failReasons.map((r, i) => (
+                        <li
+                          key={r.check}
+                          className="flex items-baseline justify-between gap-3 text-sm"
+                        >
+                          <span className="font-semibold text-navy-900">
+                            <span className="mr-2 font-display font-bold text-gold-700">
+                              {i + 1}.
+                            </span>
+                            {r.check}
+                          </span>
+                          <span className="shrink-0 text-slate-600">
+                            {r.count} pack{r.count === 1 ? "" : "s"}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </section>
+              )}
+
               {/* What your checks found */}
               {list.length > 0 && (
                 <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-8">
@@ -795,7 +904,7 @@ export default function DashboardPage() {
                     What your checks found
                   </h2>
                   <p className="mt-1 text-sm text-slate-500">
-                    Every pass, flag and fix across your checks on this device.
+                    Every pass, flag and fix across your checks.
                   </p>
                   <div className="mt-5">
                     <VerdictDonut
@@ -901,6 +1010,8 @@ export default function DashboardPage() {
               </section>
 
               <BrokerProfile />
+
+              <MyBrokerCard />
             </>
           )}
 
@@ -911,7 +1022,7 @@ export default function DashboardPage() {
                 My checks
               </h2>
               <p className="mt-2 text-slate-600">
-                Every check you ran on this device, newest first.
+                Every check you ran, newest first.
               </p>
               {/* Filters */}
               <div className="mt-6 flex flex-wrap gap-2">
@@ -1023,6 +1134,17 @@ export default function DashboardPage() {
                               ? "Share link copied ✓"
                               : "Copy share link"}
                           </button>
+                          {check.fixedPapers && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleDownloadFixedPapers(check)
+                              }
+                              className="text-sm font-semibold text-gold-700 underline"
+                            >
+                              Download fixed papers (PDF)
+                            </button>
+                          )}
                           <Link
                             href="/check"
                             className="text-sm font-semibold text-gold-700 underline"
@@ -1215,8 +1337,7 @@ export default function DashboardPage() {
                 </div>
               )}
               <p className="mt-8 text-sm text-slate-500">
-                Messages are saved on this device only. The newest 10 are
-                kept.
+                Messages are saved. The newest 10 are kept.
               </p>
             </section>
           )}
@@ -1257,7 +1378,7 @@ export default function DashboardPage() {
                     role="status"
                     className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800"
                   >
-                    Your data is deleted from this device.
+                    Your data is deleted.
                   </p>
                 )}
               </section>
@@ -1268,9 +1389,8 @@ export default function DashboardPage() {
                   Take my checks with me
                 </h2>
                 <p className="mt-2 leading-relaxed text-slate-600">
-                  Your checks live on this device only. Download a copy to
-                  keep them, or bring checks from another phone or computer
-                  onto this one.
+                  Your checks are saved here. Download a copy to keep them,
+                  or bring checks from another phone or computer here.
                 </p>
 
                 <h3 className="mt-6 font-bold text-navy-900">
@@ -1302,11 +1422,11 @@ export default function DashboardPage() {
                 </div>
 
                 <h3 className="mt-8 font-bold text-navy-900">
-                  Bring checks onto this device
+                  Bring checks here
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">
                   Pick a jumcart-trade-my-checks.json file, or paste the
-                  checks below. Checks already on this device are skipped.
+                  checks below. Checks already here are skipped.
                 </p>
                 <div className="mt-4">
                   <label
@@ -1364,8 +1484,7 @@ export default function DashboardPage() {
           )}
 
           <p className="mt-10 text-sm text-slate-500">
-            Your checks are saved on this device. When accounts arrive, they
-            will follow you.
+            Your checks are saved.
           </p>
         </div>
       </div>

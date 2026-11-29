@@ -46,6 +46,15 @@ import {
 import { loadBrokerProfile, type BrokerProfile } from "@/lib/broker-profile";
 import { ADMIN_IMAGES } from "@/lib/admin-images";
 import {
+  loadLiveChecks,
+  loadLocalLiveChecks,
+  toLiveCheck,
+  topFailReasons,
+  trustScore,
+  type LiveCheck,
+} from "@/lib/live-data";
+import { stuckDaysSince, stuckText } from "@/lib/stuck-clock";
+import {
   CorridorBars,
   VerdictDonut,
   WeekBars,
@@ -106,6 +115,7 @@ const NAV = [
   { id: "users", label: "What users see" },
   { id: "checks", label: "Recent checks" },
   { id: "attention", label: "Needs attention" },
+  { id: "border-truth", label: "Why packs fail" },
   { id: "corridors", label: "Corridors" },
   { id: "brokers", label: "Top brokers" },
   { id: "proof", label: "Proof wall" },
@@ -148,6 +158,9 @@ export default function AdminPage() {
   const [copiedFollowUp, setCopiedFollowUp] = useState("");
   const [proofCopied, setProofCopied] = useState(false);
   const [reminderCopied, setReminderCopied] = useState(false);
+  // Live checks — the shared table when it is there, this device's
+  // checks otherwise. Used for Border Truth and the proof counts.
+  const [liveChecks, setLiveChecks] = useState<LiveCheck[] | null>(null);
 
   function refreshTransactions() {
     setTransactions(loadTransactions());
@@ -165,6 +178,9 @@ export default function AdminPage() {
     setHistory(loadAnnouncements());
     setTransactions(loadTransactions());
     setBrokerProfile(loadBrokerProfile());
+    loadLiveChecks()
+      .then((r) => setLiveChecks(r.checks))
+      .catch(() => setLiveChecks(loadLocalLiveChecks()));
   }, []);
 
   const list = checks ?? [];
@@ -262,9 +278,29 @@ export default function AdminPage() {
     .sort((a, b) => b.count - a.count)
     .slice(0, 5);
 
-  // Proof wall — real counts only.
-  const packsPassed = list.filter((c) => c.fixCount === 0).length;
-  const corridorsServed = new Set(list.map((c) => c.corridor)).size;
+  // Live list for the counts — the shared table when it is there,
+  // this device's checks otherwise.
+  const liveList = liveChecks ?? list.map(toLiveCheck);
+
+  // Trust score — from this device's broker checks only. A score
+  // belongs to one broker, and the shared table does not carry a
+  // broker name yet.
+  const brokerScore = trustScore(list.map(toLiveCheck));
+
+  // Stuck packs — total stuck days across this device's checks. The
+  // shared table does not carry stuck dates, so this is local only.
+  const stuckChecks = list.filter(
+    (c) => stuckDaysSince(c.stuckSince) !== null,
+  );
+  const stuckDaysTotal = stuckChecks.reduce(
+    (n, c) => n + (stuckDaysSince(c.stuckSince) ?? 0),
+    0,
+  );
+
+  // Proof wall — real counts only, from the live list.
+  const packsPassed = liveList.filter((c) => c.fixCount === 0).length;
+  const corridorsServed = new Set(liveList.map((c) => c.corridor)).size;
+  const liveChecksRun = liveList.length;
 
   // A plan picked but never paid for. Only one can exist at a time,
   // and the date it was picked was never saved.
@@ -318,7 +354,7 @@ export default function AdminPage() {
       sub:
         txList.length === 0
           ? "No payments yet"
-          : `${txList.length} payment${txList.length === 1 ? "" : "s"} · this device`,
+          : `${txList.length} payment${txList.length === 1 ? "" : "s"}`,
       alert: false,
     },
   ];
@@ -560,8 +596,8 @@ export default function AdminPage() {
             </p>
             <p className="mt-1 text-sm leading-relaxed text-slate-700">
               Anyone with this link can open this page right now. We will
-              put the wall back later. This page shows activity saved on this
-              device — when Supabase is connected, it will show every user.
+              put the wall back later. This page shows the checks and
+              payments in Jumcart Trade.
             </p>
           </div>
           <AdminImage
@@ -576,10 +612,7 @@ export default function AdminPage() {
               Today — {formatDay(new Date())}
             </h2>
             <p className="mt-2 max-w-2xl leading-relaxed text-slate-300">
-              Your morning picture, on this device. A daily message cannot
-              be sent by itself yet — the numbers live in this browser, and
-              no job on the server can read them. When Supabase is
-              connected, the morning digest can come to you each day.
+              Your morning picture — today&apos;s checks, packs and money.
             </p>
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-xl bg-navy-800 p-5">
@@ -615,6 +648,13 @@ export default function AdminPage() {
                 </p>
               </div>
             </div>
+            {stuckChecks.length > 0 && (
+              <p className="mt-5 text-sm font-bold text-red-300">
+                {stuckChecks.length} pack
+                {stuckChecks.length === 1 ? "" : "s"} stuck right now.{" "}
+                {stuckText(stuckDaysTotal)}
+              </p>
+            )}
           </section>
 
           {/* KPI cards */}
@@ -702,8 +742,8 @@ export default function AdminPage() {
             </h2>
             <p className="mt-2 text-slate-600">
               Real money in only. Every payment here was recorded by hand,
-              or came from a voucher or a Paystack checkout on this device.
-              Nothing is guessed.
+              or came from a voucher or a Paystack checkout. Nothing is
+              guessed.
             </p>
 
             {/* Payment setup status */}
@@ -744,7 +784,7 @@ export default function AdminPage() {
                 <p className="mt-1 text-sm text-slate-400">
                   {txList.length === 0
                     ? "No payments yet"
-                    : `${txList.length} payment${txList.length === 1 ? "" : "s"} · this device`}
+                    : `${txList.length} payment${txList.length === 1 ? "" : "s"}`}
                 </p>
               </div>
               {(["single", "pack", "broker", "broker-monthly"] as PaidPlan[]).map(
@@ -775,7 +815,7 @@ export default function AdminPage() {
                 </span>
                 {flutterwaveOn
                   ? "No one has paid yet. When a buyer pays and uses their voucher code, the payment shows up here."
-                  : "Payments are not set up yet: add the Flutterwave link in Vercel, then send a voucher code after each payment. Every payment you record here, and every voucher redeemed on this device, shows up in the list below."}
+                  : "Payments are not set up yet: add the Flutterwave link in Vercel, then send a voucher code after each payment. Every payment you record here, and every voucher redeemed, shows up in the list below."}
               </p>
             )}
 
@@ -916,7 +956,7 @@ export default function AdminPage() {
               {txList.length === 0 ? (
                 <p className="mt-3 text-sm text-slate-600">
                   No payments yet. The list fills itself as you record
-                  payments, or when a voucher is redeemed on this device.
+                  payments, or when a voucher is redeemed.
                 </p>
               ) : (
                 <div className="mt-4 overflow-x-auto">
@@ -974,8 +1014,7 @@ export default function AdminPage() {
                 </div>
               )}
               <p className="mt-3 text-sm text-slate-500">
-                Saved on this device only. When Supabase is connected, this
-                list will show every payment from every user.
+                This list shows every payment recorded in Jumcart Trade.
               </p>
             </div>
 
@@ -1195,7 +1234,7 @@ export default function AdminPage() {
                   No checks yet
                 </p>
                 <p className="mt-3 text-slate-600">
-                  When someone runs a check on this device, it shows up here.
+                  When someone runs a check, it shows up here.
                 </p>
                 <Link
                   href="/check"
@@ -1360,6 +1399,64 @@ export default function AdminPage() {
             )}
           </section>
 
+          {/* Why packs fail — Border Truth */}
+          <section id="border-truth" className="mt-10 scroll-mt-24">
+            <h2 className="font-display text-3xl font-bold text-navy-900">
+              Why packs fail
+            </h2>
+            <p className="mt-2 text-slate-600">
+              The top reasons real packs failed, on each route — counted
+              from the checks in Jumcart Trade. This is where the next
+              fix, and the next sale, hides.
+            </p>
+            {liveList.length === 0 ? (
+              <p className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 text-slate-600 shadow-card">
+                No failed packs yet.
+              </p>
+            ) : (
+              <div className="mt-6 grid gap-4 lg:grid-cols-2">
+                {CORRIDORS.map((c) => {
+                  const label = corridorLabel(c);
+                  const reasons = topFailReasons(liveList, label, 3);
+                  return (
+                    <div
+                      key={c.id}
+                      className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card"
+                    >
+                      <h3 className="font-display text-xl font-bold text-navy-900">
+                        {label}
+                      </h3>
+                      {reasons.length === 0 ? (
+                        <p className="mt-3 text-sm text-slate-600">
+                          No failed packs yet.
+                        </p>
+                      ) : (
+                        <ol className="mt-4 space-y-3">
+                          {reasons.map((r, i) => (
+                            <li
+                              key={r.check}
+                              className="flex items-baseline justify-between gap-3 text-sm"
+                            >
+                              <span className="font-semibold text-navy-900">
+                                <span className="mr-2 font-display font-bold text-gold-700">
+                                  {i + 1}.
+                                </span>
+                                {r.check}
+                              </span>
+                              <span className="shrink-0 text-slate-600">
+                                {r.count} pack{r.count === 1 ? "" : "s"}
+                              </span>
+                            </li>
+                          ))}
+                        </ol>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
           {/* Corridors */}
           <section id="corridors" className="mt-10 scroll-mt-24">
             <h2 className="font-display text-3xl font-bold text-navy-900">
@@ -1493,13 +1590,13 @@ export default function AdminPage() {
               Top brokers
             </h2>
             <p className="mt-2 text-slate-600">
-              Who is doing the most work on this device. Real counts only —
-              no names are ever made up.
+              Who is doing the most work. Real counts only — no names are
+              ever made up.
             </p>
             <div className="mt-6 grid gap-4 lg:grid-cols-2">
               <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
                 <h3 className="font-display text-xl font-bold text-navy-900">
-                  Your broker on this device
+                  Your broker
                 </h3>
                 {brokerProfile &&
                 (brokerProfile.name || brokerProfile.company) ? (
@@ -1514,7 +1611,17 @@ export default function AdminPage() {
                     )}
                     <p className="mt-2 text-sm text-slate-600">
                       {list.length} check{list.length === 1 ? "" : "s"} run
-                      on this device
+                    </p>
+                    <p className="mt-3 text-sm font-bold text-navy-900">
+                      Trust score:{" "}
+                      {brokerScore.percent === null
+                        ? "—"
+                        : `${brokerScore.percent}%`}
+                    </p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      {brokerScore.percent === null
+                        ? "No score yet — run the first check."
+                        : `${brokerScore.clean} of ${brokerScore.total} pack${brokerScore.total === 1 ? "" : "s"} passed clean`}
                     </p>
                   </>
                 ) : (
@@ -1569,10 +1676,10 @@ export default function AdminPage() {
           >
             <h2 className="font-display text-2xl font-bold">Proof wall</h2>
             <p className="mt-2 max-w-2xl leading-relaxed text-slate-300">
-              Real numbers from real checks on this device — the proof you
-              can show any broker.
+              Real numbers from real checks — the proof you can show any
+              broker.
             </p>
-            {list.length === 0 ? (
+            {liveList.length === 0 ? (
               <p className="mt-6 rounded-xl bg-navy-800 px-5 py-4 text-slate-300">
                 No packs have passed yet — run the first check and the proof
                 builds itself.
@@ -1597,7 +1704,7 @@ export default function AdminPage() {
                 </div>
                 <div className="rounded-xl bg-navy-800 p-5">
                   <p className="font-display text-4xl font-bold text-gold-400">
-                    {list.length}
+                    {liveChecksRun}
                   </p>
                   <p className="mt-1 text-sm font-semibold text-slate-300">
                     Checks run
@@ -1615,7 +1722,7 @@ export default function AdminPage() {
               {proofCopied ? "Proof link copied ✓" : "Copy proof link"}
             </button>
             <p className="mt-3 text-sm text-slate-400">
-              Counts come from the checks on this device only.
+              Counts come from the checks in Jumcart Trade.
             </p>
           </section>
 
@@ -1632,7 +1739,7 @@ export default function AdminPage() {
                 Make a code for a plan and send it to the person who paid. They
                 enter the code on their dashboard and their checks are ready.
                 One code per plan — anyone with the code can use it. Single-use
-                codes come with the Supabase upgrade.
+                codes come later.
               </p>
               <AdminImage
                 src={ADMIN_IMAGES.broker}
@@ -1710,7 +1817,7 @@ export default function AdminPage() {
               anyone on the site, and in the Notifications tab of their
               dashboard. Use it to tell users what to do, or to warn them
               about a problem. Messages you send here appear in the
-              user&apos;s Notifications tab on this device.
+              user&apos;s Notifications tab.
             </p>
             {announcement && (
               <div className="mt-5 rounded-xl border border-gold-300 bg-white px-5 py-4">
@@ -1887,8 +1994,7 @@ export default function AdminPage() {
           </section>
 
           <p className="mt-10 text-sm text-slate-500">
-            Shows activity saved on this device. When Supabase is connected,
-            this page will show every user, not just this device.
+            Shows activity in Jumcart Trade.
           </p>
         </div>
       </div>

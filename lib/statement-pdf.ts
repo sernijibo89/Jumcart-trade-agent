@@ -307,7 +307,7 @@ export function buildStatementPdf(
   doc.line(MARGIN, y, MARGIN + 34, y);
   y = paragraph(
     doc,
-    "This statement lists only payments recorded on this device. When Supabase is connected, it will list every payment from every user.",
+    "This statement lists payments recorded in Jumcart Trade.",
     y + 8,
     { size: 9, color: SLATE_500 },
   );

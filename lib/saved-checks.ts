@@ -27,12 +27,19 @@ export interface SavedCheck {
   importerName?: string;
   quantity?: string;
   unit?: string;
+  unitPrice?: string;
+  packingExporterName?: string;
   declaredValue?: string;
   currency?: string;
   invoiceNumber?: string;
   packingListRef?: string;
   originCountry?: string;
   destinationCountry?: string;
+  // Date the pack got stuck at the border (YYYY-MM-DD), typed by the
+  // user on the results page. Empty when the pack is not stuck.
+  stuckSince?: string;
+  // True once the fixed papers were made for this check.
+  fixedPapers?: boolean;
 }
 
 export const SAVED_CHECKS_KEY = "jumcart-trade-checks";
@@ -50,6 +57,10 @@ function isSavedFinding(value: unknown): value is SavedFinding {
 
 function isOptionalString(value: Record<string, unknown>, key: string): boolean {
   return value[key] === undefined || typeof value[key] === "string";
+}
+
+function isOptionalBoolean(value: Record<string, unknown>, key: string): boolean {
+  return value[key] === undefined || typeof value[key] === "boolean";
 }
 
 export function isSavedCheck(value: unknown): value is SavedCheck {
@@ -72,12 +83,16 @@ export function isSavedCheck(value: unknown): value is SavedCheck {
     isOptionalString(v, "importerName") &&
     isOptionalString(v, "quantity") &&
     isOptionalString(v, "unit") &&
+    isOptionalString(v, "unitPrice") &&
+    isOptionalString(v, "packingExporterName") &&
     isOptionalString(v, "declaredValue") &&
     isOptionalString(v, "currency") &&
     isOptionalString(v, "invoiceNumber") &&
     isOptionalString(v, "packingListRef") &&
     isOptionalString(v, "originCountry") &&
-    isOptionalString(v, "destinationCountry")
+    isOptionalString(v, "destinationCountry") &&
+    isOptionalString(v, "stuckSince") &&
+    isOptionalBoolean(v, "fixedPapers")
   );
 }
 
@@ -96,8 +111,8 @@ export function loadSavedChecks(): SavedCheck[] {
 
 export function saveCheck(
   check: Omit<SavedCheck, "id" | "date">,
-): void {
-  if (typeof window === "undefined") return;
+): SavedCheck | null {
+  if (typeof window === "undefined") return null;
   try {
     const next: SavedCheck = {
       ...check,
@@ -106,8 +121,33 @@ export function saveCheck(
     };
     const list = [next, ...loadSavedChecks()].slice(0, MAX_SAVED);
     window.localStorage.setItem(SAVED_CHECKS_KEY, JSON.stringify(list));
+    return next;
   } catch {
     // A full or blocked browser store must never break the check.
+    return null;
+  }
+}
+
+/** Patch one saved check (stuck date, fixed-papers flag). Returns
+ * false when the check was not found or could not be saved. */
+export function updateSavedCheck(
+  id: string,
+  patch: Partial<Pick<SavedCheck, "stuckSince" | "fixedPapers">>,
+): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const list = loadSavedChecks();
+    let found = false;
+    const next = list.map((c) => {
+      if (c.id !== id) return c;
+      found = true;
+      return { ...c, ...patch };
+    });
+    if (!found) return false;
+    window.localStorage.setItem(SAVED_CHECKS_KEY, JSON.stringify(next));
+    return true;
+  } catch {
+    return false;
   }
 }
 

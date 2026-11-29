@@ -1,10 +1,8 @@
-// "Where it's loved" — counts from the checks on THIS device.
-// There is no shared database yet (Supabase is not connected), so
-// the site has no usage counts from other exporters. Everything here
-// reads the same localStorage history as the dashboard
-// (jumcart-trade-checks). When Supabase is connected, this file is
-// the single place to plug shared counts in — replace loadLovedStats
-// with a server call, and keep the same return shape.
+// "Where it's loved" — counts from the visitor's own checks.
+// Everything here reads the same history as the dashboard
+// (jumcart-trade-checks). For counts across every user, see
+// lib/live-data.ts — it reads the shared checks table when it is
+// there, and falls back to this device's checks otherwise.
 
 import { loadSavedChecks } from "./saved-checks";
 

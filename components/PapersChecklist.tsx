@@ -124,7 +124,7 @@ export default function PapersChecklist({ corridorId }: { corridorId: string }) 
       <p className="mt-5 text-xs leading-relaxed text-slate-500">
         Checked 29 Nov 2026 against official agency and government sites.
         Rules change fast — confirm with the agency or your clearing agent
-        before you ship. Your answers stay on this device and are not sent
+        before you ship. Your answers stay here and are not sent
         anywhere.
       </p>
     </section>

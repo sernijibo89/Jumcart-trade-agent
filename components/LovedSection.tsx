@@ -9,10 +9,7 @@ import { loadLovedStats, type LovedStats } from "@/lib/stats";
 // "Where it's loved" — five corridors as dropdowns, one tap to open.
 // Each dropdown lists that corridor's products (about 100 per corridor),
 // so the homepage stays short instead of a long wall of cards.
-// The visitor's own checks, read from this device only, show on each
-// corridor's header. No counts from other exporters are shown, because
-// there is no shared database yet: the honest line under the list says
-// so plainly.
+// The visitor's own checks show on each corridor's header.
 export default function LovedSection() {
   const [stats, setStats] = useState<LovedStats | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -40,7 +37,7 @@ export default function LovedSection() {
           move on it.
         </p>
         <p className="mt-4 text-slate-700">
-          On this device,{" "}
+          Here,{" "}
           {stats === null ? (
             "loading your checks…"
           ) : stats.totalChecks === 0 ? (
