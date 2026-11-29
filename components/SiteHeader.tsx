@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/how-it-works", label: "How it works" },
   { href: "/corridors", label: "Corridors" },
   { href: "/pricing", label: "Pricing" },
+  { href: "/dashboard", label: "Dashboard" },
   { href: "/contact", label: "Contact" },
 ];
 

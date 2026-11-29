@@ -60,8 +60,12 @@ const FAQS = [
     a: "Nigeria to Ghana, for food and farm goods first. Nigeria to Kenya, Nigeria to South Africa, Ghana to Nigeria, and Kenya to Uganda open next, as brokers join the waitlist and ask for them.",
   },
   {
+    q: "How many free checks do I get?",
+    a: "5 free checks, no signup. After that, $5 buys 5 more checks, or brokers pay $25 per cleared shipment. Pick a plan on the check page and you land on your dashboard, ready to check again.",
+  },
+  {
     q: "Who pays for this?",
-    a: "Licensed customs brokers and freight forwarders pay per cleared shipment. Exporters pay per shipment after that. There is no charge to try the demo check.",
+    a: "Licensed customs brokers and freight forwarders pay per cleared shipment. Exporters pay per shipment after that. Your first 5 demo checks are free.",
   },
   {
     q: "What if the check finds a problem?",
@@ -104,7 +108,7 @@ export default function Home() {
               href="/check"
               className="rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-lift transition hover:bg-gold-400"
             >
-              Check my paperwork — free demo
+              Check my paperwork — 5 free checks
             </Link>
             <Link
               href="#waitlist"
@@ -253,7 +257,8 @@ export default function Home() {
             Which door are you?
           </h2>
           <p className="mt-4 max-w-2xl text-lg text-slate-600">
-            Both doors lead to the same free demo check. Pick the one that
+            Both doors lead to the same free demo — 5 free checks, no signup.
+            Pick the one that
             sounds like you.
           </p>
           <div className="mt-10 grid gap-6 md:grid-cols-2">
@@ -371,8 +376,8 @@ export default function Home() {
                 No monthly fee
               </p>
               <p className="mt-3 leading-relaxed text-slate-300">
-                There is no monthly charge and no charge to try the demo check.
-                You only pay for shipments that move.
+                There is no monthly charge and your first 5 demo checks are
+                free. You only pay for shipments that move.
               </p>
             </div>
             <div className="rounded-2xl border border-white/15 bg-white/5 p-7">
@@ -387,8 +392,8 @@ export default function Home() {
             </div>
           </div>
           <p className="mt-8 text-sm text-slate-400">
-            The demo check on this site is free. It checks your paperwork and
-            gives you a report — it files nothing.
+            Your first 5 demo checks on this site are free. After that, $5
+            buys 5 more checks — or brokers pay $25 per cleared shipment.
           </p>
           <Link
             href="/pricing"

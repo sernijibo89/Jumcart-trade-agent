@@ -7,6 +7,24 @@ import {
   loadSavedChecks,
   type SavedCheck,
 } from "@/lib/saved-checks";
+import {
+  BROKER_PRICE,
+  FREE_CHECKS,
+  PACK_CHECKS,
+  PACK_PRICE,
+  canCheck,
+  checksLeft,
+  checksUsed,
+  freeLeft,
+  loadUsage,
+  planLabel,
+  subscribeBroker,
+  subscribePack,
+  takeJustSubscribed,
+  type Plan,
+  type Usage,
+} from "@/lib/usage";
+import SubscribePanel from "@/components/SubscribePanel";
 
 function formatDate(iso: string): string {
   try {
@@ -24,10 +42,15 @@ function formatDate(iso: string): string {
 
 export default function DashboardPage() {
   const [checks, setChecks] = useState<SavedCheck[] | null>(null);
+  const [usage, setUsage] = useState<Usage | null>(null);
+  const [justSubscribed, setJustSubscribed] = useState<Plan | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
 
   useEffect(() => {
     setChecks(loadSavedChecks());
+    setUsage(loadUsage());
+    // Shown once, after the user picks a plan — then cleared.
+    setJustSubscribed(takeJustSubscribed());
   }, []);
 
   function handleClear() {
@@ -40,90 +63,270 @@ export default function DashboardPage() {
     setConfirmClear(false);
   }
 
+  function handleSubscribed(_plan: Plan) {
+    setUsage(loadUsage());
+    setJustSubscribed(takeJustSubscribed());
+  }
+
+  const left = usage ? checksLeft(usage) : null;
+  const used = usage ? checksUsed(usage) : 0;
+  const isBroker = usage?.plan === "broker";
+  // Progress bar: checks left out of a 5-check pool (a pack tops it up).
+  const barPercent =
+    usage === null
+      ? 0
+      : isBroker
+        ? 100
+        : Math.min(100, Math.round(((left ?? 0) / FREE_CHECKS) * 100));
+  const lowChecks = usage !== null && !isBroker && (left ?? 0) <= 1;
+
   return (
     <div className="min-h-screen bg-white">
       <main className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
         <div className="gold-rule" />
-        <h1 className="mt-4 font-display text-4xl font-bold leading-tight text-navy-900 sm:text-5xl">
-          My checks
-        </h1>
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          <h1 className="font-display text-4xl font-bold leading-tight text-navy-900 sm:text-5xl">
+            Your dashboard
+          </h1>
+          {usage && (
+            <span className="rounded-full border border-gold-300 bg-gold-100/60 px-4 py-1.5 text-sm font-bold text-navy-900">
+              {planLabel(usage.plan)}
+            </span>
+          )}
+        </div>
         <p className="mt-4 max-w-2xl text-lg text-slate-600">
-          Every check you ran on this device, newest first. Saved on this
-          device only, until accounts arrive.
+          Your plan, your checks left, and every check you ran — in one place.
         </p>
 
-        {checks === null ? (
-          <p className="mt-10 text-slate-500">Loading your checks…</p>
-        ) : checks.length === 0 ? (
-          <div className="mt-10 rounded-2xl border border-slate-200 bg-slate-50 p-10 text-center shadow-card">
-            <p className="font-display text-2xl font-bold text-navy-900">
-              No checks yet
+        {justSubscribed && (
+          <div
+            role="status"
+            className="mt-8 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 shadow-card"
+          >
+            <p className="text-lg font-bold text-emerald-900">
+              You are on the{" "}
+              {justSubscribed === "broker"
+                ? `Broker plan — unlimited checks, $${BROKER_PRICE} per cleared shipment.`
+                : `5-check pack — ${PACK_CHECKS} checks for $${PACK_PRICE}.`}
             </p>
-            <p className="mt-3 text-slate-600">
-              Run your first check — it takes about two minutes, and it is
-              free.
+            <p className="mt-2 leading-relaxed text-emerald-800">
+              Demo checkout — no payment was taken yet. Real payments open
+              when the database is connected. Your checks are ready to use.
             </p>
-            <Link
-              href="/check"
-              className="mt-6 inline-block rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
-            >
-              Run your first check →
-            </Link>
           </div>
-        ) : (
-          <>
-            <div className="mt-10 space-y-4">
-              {checks.map((check) => (
-                <div
-                  key={check.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card"
-                >
-                  <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                    <h2 className="text-lg font-bold text-navy-900">
-                      {check.goods || "Untitled shipment"}
-                    </h2>
-                    <span className="text-sm text-slate-500">
-                      {formatDate(check.date)}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {check.corridor}
-                    {check.hsCode ? ` · HS ${check.hsCode}` : ""}
-                  </p>
-                  <p className="mt-3 font-semibold text-navy-900">
-                    {check.verdict}
-                  </p>
-                  <p className="mt-1 text-sm text-slate-600">
-                    {check.passCount} pass · {check.flagCount} need a look ·{" "}
-                    {check.fixCount} need a fix
-                  </p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <Link
-                href="/check"
-                className="inline-block rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
-              >
-                Check another file →
-              </Link>
-              <button
-                type="button"
-                onClick={handleClear}
-                className="rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-red-400 hover:text-red-700"
-              >
-                {confirmClear
-                  ? "Tap again to clear all history"
-                  : "Clear history"}
-              </button>
-            </div>
-          </>
         )}
 
+        {/* Plan card */}
+        {usage === null ? (
+          <p className="mt-10 text-slate-500">Loading your plan…</p>
+        ) : (
+          <section className="mt-10 rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <h2 className="font-display text-2xl font-bold text-navy-900">
+                {planLabel(usage.plan)}
+              </h2>
+              <p className="text-lg font-bold text-navy-900">
+                {isBroker
+                  ? "Unlimited checks"
+                  : `${left} check${left === 1 ? "" : "s"} left`}
+              </p>
+            </div>
+
+            {!isBroker && (
+              <>
+                <div
+                  className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100"
+                  role="progressbar"
+                  aria-valuenow={left ?? 0}
+                  aria-valuemin={0}
+                  aria-valuemax={FREE_CHECKS}
+                  aria-label="Checks left"
+                >
+                  <div
+                    className="h-full rounded-full bg-gold-500 transition-all"
+                    style={{ width: `${barPercent}%` }}
+                  />
+                </div>
+                <p className="mt-3 text-sm text-slate-600">
+                  {used} check{used === 1 ? "" : "s"} used
+                  {usage.plan === "free"
+                    ? ` · ${freeLeft(usage)} of your ${FREE_CHECKS} free checks left`
+                    : ` · ${usage.paidChecks} paid check${usage.paidChecks === 1 ? "" : "s"} left in your pack`}
+                  .
+                </p>
+              </>
+            )}
+            {isBroker && (
+              <p className="mt-3 text-sm text-slate-600">
+                Unlimited checks, on every corridor. You pay ${BROKER_PRICE}{" "}
+                per cleared shipment — only when a shipment clears.
+              </p>
+            )}
+
+            <div className="mt-6 flex flex-wrap gap-4">
+              {canCheck(usage) ? (
+                <Link
+                  href="/check"
+                  className="rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+                >
+                  Run a check →
+                </Link>
+              ) : (
+                <Link
+                  href="/check"
+                  className="rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+                >
+                  Get checks to run another →
+                </Link>
+              )}
+              {usage.plan === "free" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    subscribePack();
+                    handleSubscribed("pack");
+                  }}
+                  className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
+                >
+                  Get 5 more checks — ${PACK_PRICE}
+                </button>
+              )}
+              {usage.plan !== "broker" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    subscribeBroker();
+                    handleSubscribed("broker");
+                  }}
+                  className="rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
+                >
+                  Broker plan — ${BROKER_PRICE} per cleared shipment
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Quick actions */}
+        <section className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { href: "/check", label: "Run a check", note: "About two minutes" },
+            { href: "/corridors", label: "Browse corridors", note: "5 corridors" },
+            { href: "/api/sample-report", label: "See a sample report", note: "PDF, 1 page" },
+            { href: "/contact", label: "Contact us", note: "enquiry@jumcart.com" },
+          ].map((action) => (
+            <Link
+              key={action.href + action.label}
+              href={action.href}
+              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card transition hover:border-gold-500 hover:shadow-lift"
+            >
+              <p className="font-bold text-navy-900">{action.label} →</p>
+              <p className="mt-1 text-sm text-slate-500">{action.note}</p>
+            </Link>
+          ))}
+        </section>
+
+        {/* Subscribe / upgrade card — free plan, or checks running low */}
+        {usage !== null && (usage.plan === "free" || lowChecks) && (
+          <section className="mt-10">
+            <SubscribePanel
+              heading={
+                lowChecks && usage.plan !== "free"
+                  ? "Running low on checks?"
+                  : "Want more checks?"
+              }
+              onSubscribed={handleSubscribed}
+            />
+          </section>
+        )}
+
+        {/* Check history */}
+        <section className="mt-12">
+          <h2 className="font-display text-3xl font-bold text-navy-900">
+            My checks
+          </h2>
+          {checks === null ? (
+            <p className="mt-6 text-slate-500">Loading your checks…</p>
+          ) : checks.length === 0 ? (
+            <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-10 text-center shadow-card">
+              <p className="font-display text-2xl font-bold text-navy-900">
+                No checks yet
+              </p>
+              <p className="mt-3 text-slate-600">
+                Run your first check — it takes about two minutes, and your
+                first {FREE_CHECKS} are free.
+              </p>
+              <Link
+                href="/check"
+                className="mt-6 inline-block rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+              >
+                Run your first check →
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div className="mt-6 space-y-4">
+                {checks.map((check) => (
+                  <div
+                    key={check.id}
+                    className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card"
+                  >
+                    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                      <h3 className="text-lg font-bold text-navy-900">
+                        {check.goods || "Untitled shipment"}
+                      </h3>
+                      <span className="text-sm text-slate-500">
+                        {formatDate(check.date)}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm text-slate-500">
+                      {check.corridor}
+                      {check.hsCode ? ` · HS ${check.hsCode}` : ""}
+                    </p>
+                    <p className="mt-3 font-semibold text-navy-900">
+                      {check.verdict}
+                    </p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      {check.passCount} pass · {check.flagCount} need a look ·{" "}
+                      {check.fixCount} need a fix
+                    </p>
+                    <p className="mt-3">
+                      <Link
+                        href="/check"
+                        className="text-sm font-semibold text-gold-700 underline"
+                      >
+                        Check again →
+                      </Link>
+                    </p>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <Link
+                  href="/check"
+                  className="inline-block rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+                >
+                  Check another file →
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  className="rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-red-400 hover:text-red-700"
+                >
+                  {confirmClear
+                    ? "Tap again to clear all history"
+                    : "Clear history"}
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+
         <p className="mt-10 text-sm text-slate-500">
-          Your checks live in this browser only. If you change phone or
-          clear your browser data, this list is gone. Accounts are coming —
-          then your checks will follow you.
+          Saved on this device only, until accounts arrive. Your checks live
+          in this browser only — if you change phone or clear your browser
+          data, this list is gone. Accounts are coming, then your checks will
+          follow you.
         </p>
       </main>
     </div>

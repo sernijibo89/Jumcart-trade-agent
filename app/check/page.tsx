@@ -1,10 +1,20 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { CheckSummary, Finding } from "@/lib/checks";
 import { CORRIDORS, corridorLabel, findCorridor } from "@/lib/corridors";
 import { saveCheck } from "@/lib/saved-checks";
+import {
+  FREE_CHECKS,
+  canCheck,
+  checksLeft,
+  freeLeft,
+  loadUsage,
+  useOneCheck,
+  type Usage,
+} from "@/lib/usage";
+import SubscribePanel from "@/components/SubscribePanel";
 
 type FormState = {
   corridor: string;
@@ -119,9 +129,27 @@ export default function CheckPage() {
   const [findings, setFindings] = useState<Finding[]>([]);
   const [aiNote, setAiNote] = useState("");
   const [copied, setCopied] = useState(false);
+  const [usage, setUsage] = useState<Usage | null>(null);
   const resultsRef = useRef<HTMLElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Usage lives in this browser only — read it after the page loads.
+  useEffect(() => {
+    setUsage(loadUsage());
+  }, []);
+
+  const outOfChecks = usage !== null && !canCheck(usage);
+
+  function counterText(u: Usage): string {
+    if (u.plan === "broker") return "Broker plan — unlimited checks";
+    const free = freeLeft(u);
+    if (free > 0) {
+      return `Free checks left: ${free} of ${FREE_CHECKS}` +
+        (u.paidChecks > 0 ? ` · plus ${u.paidChecks} paid checks` : "");
+    }
+    return `Checks left: ${checksLeft(u)}`;
+  }
 
   function set(key: keyof FormState, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -142,6 +170,12 @@ export default function CheckPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (usage && !canCheck(usage)) {
+      setError(
+        "Your free checks are done — pick a plan below to keep checking.",
+      );
+      return;
+    }
     setLoading(true);
     setError("");
     setSummary(null);
@@ -169,6 +203,8 @@ export default function CheckPage() {
       setSummary(data.summary ?? null);
       setFindings(data.findings ?? []);
       setAiNote(data.aiNote ?? "");
+      // A successful check uses one check: free checks first, then paid.
+      setUsage(useOneCheck());
       // Save this check on the device, for the "My checks" dashboard.
       if (data.summary) {
         saveCheck({
@@ -265,6 +301,20 @@ export default function CheckPage() {
           Demo only — nothing here is filed with customs.
         </p>
 
+        {usage && (
+          <p className="mt-6 inline-block rounded-full border border-gold-200 bg-gold-100/60 px-5 py-2 text-sm font-bold text-navy-900">
+            {counterText(usage)}
+            {usage.plan !== "broker" && (
+              <>
+                {" · "}
+                <Link href="/pricing" className="text-gold-700 underline">
+                  See pricing
+                </Link>
+              </>
+            )}
+          </p>
+        )}
+
         <div className="mt-8 flex flex-wrap gap-3">
           <button
             type="button"
@@ -289,11 +339,16 @@ export default function CheckPage() {
           </button>
         </div>
 
-        <form
-          ref={formRef}
-          onSubmit={submit}
-          className="mt-10 grid scroll-mt-24 gap-6 lg:grid-cols-2"
-        >
+        {outOfChecks && !summary ? (
+          <div className="mt-10">
+            <SubscribePanel heading="Your 5 free checks are done." />
+          </div>
+        ) : (
+          <form
+            ref={formRef}
+            onSubmit={submit}
+            className="mt-10 grid scroll-mt-24 gap-6 lg:grid-cols-2"
+          >
           <div className="space-y-4 rounded-2xl border border-slate-200 p-6 shadow-card sm:p-7">
             <h2 className="font-display text-2xl font-bold text-navy-900">Invoice</h2>
             <Field label="Exporter name (invoice)" value={form.exporterName} onChange={(v) => set("exporterName", v)} placeholder="e.g. Green Harvest Agro Ltd" />
@@ -376,7 +431,8 @@ export default function CheckPage() {
               .
             </p>
           </div>
-        </form>
+          </form>
+        )}
 
         {summary && (
           <section ref={resultsRef} className="mt-12 scroll-mt-24">

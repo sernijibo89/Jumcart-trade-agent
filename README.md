@@ -153,3 +153,21 @@ curl -X POST http://localhost:3000/api/waitlist \
   browser only (localStorage key "jumcart-trade-checks", last 20). The check
   page saves each successful check, and offers "Copy result for my broker"
   plus "See it in my dashboard".
+
+## v0.6 — 5 free checks, $5 packs, subscribe flow, full dashboard
+
+- Free plan is now 5 free demo checks (not 1). Exporter: $5 for 5 checks.
+  Broker: $25 per cleared shipment, unlimited checks. All three are labelled
+  "Suggested price" on the Pricing page.
+- Usage lives in this browser only (localStorage key "jumcart-trade-usage":
+  freeUsed, paidChecks, paidBought, plan, justSubscribed). Every successful
+  check uses one check — free checks first, then paid pack checks.
+- The check page shows "Free checks left: X of 5" (or "Checks left: X" /
+  "Broker plan — unlimited checks"). Out of checks, the form is replaced by
+  a subscribe panel ($5 pack / broker plan); picking a plan opens the
+  dashboard. Demo checkout only — no payment is taken yet, and the dashboard
+  says so in plain words.
+- Dashboard (/dashboard) rebuilt: plan badge, plan card with checks used vs
+  left and a progress bar, quick actions, subscribe/upgrade card, and the
+  "My checks" history (localStorage key "jumcart-trade-checks", last 20).
+  "Dashboard" is now in the header menu too.

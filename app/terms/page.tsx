@@ -25,7 +25,7 @@ const SECTIONS = [
   },
   {
     title: "5. Paying",
-    body: "Brokers pay per cleared shipment. Exporters pay per shipment after that. There is no monthly fee and no setup fee. The price per shipment is agreed with your broker in plain words, before you pay anything. The demo check on this site is free.",
+    body: "Your first 5 demo checks are free. After that, $5 buys 5 more checks, and brokers pay $25 per cleared shipment (suggested prices). There is no monthly fee and no setup fee. Prices are agreed in plain words, before you pay anything. No real payment is taken on this site yet — real payments open when the database is connected.",
   },
   {
     title: "6. Use the service fairly",
