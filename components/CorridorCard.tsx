@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { AGRO_HS_CODES, corridorLabel, type Corridor } from "@/lib/corridors";
+import { productsForCorridor } from "@/lib/products";
 
 function StatusBadge() {
   return (
@@ -65,9 +67,6 @@ function printChecklist(corridor: Corridor) {
 
 export default function CorridorCard({ corridor }: { corridor: Corridor }) {
   const [printBlocked, setPrintBlocked] = useState(false);
-  const goods = corridor.commonGoods
-    .map((code) => AGRO_HS_CODES.find((entry) => entry.code === code))
-    .filter((entry): entry is { code: string; description: string } => Boolean(entry));
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
@@ -79,18 +78,15 @@ export default function CorridorCard({ corridor }: { corridor: Corridor }) {
       </div>
       <p className="mt-2 text-slate-600">{corridor.goodsFocus}.</p>
 
-      <h4 className="mt-6 font-bold text-navy-900">Common goods on this route</h4>
-      <ul className="mt-3 flex flex-wrap gap-2">
-        {goods.map((entry) => (
-          <li
-            key={entry.code}
-            className="rounded-full bg-slate-50 px-3 py-1.5 text-sm text-slate-700"
-          >
-            <span className="font-mono font-bold text-navy-900">{entry.code}</span>{" "}
-            {entry.description}
-          </li>
-        ))}
-      </ul>
+      <p className="mt-5">
+        <Link
+          href="/#where-its-loved"
+          className="font-semibold text-gold-700 underline"
+        >
+          See all {productsForCorridor(corridor.id).length} products on this
+          route →
+        </Link>
+      </p>
 
       <h4 className="mt-6 font-bold text-navy-900">Documents you need</h4>
       <ul className="mt-3 grid gap-2 sm:grid-cols-2">

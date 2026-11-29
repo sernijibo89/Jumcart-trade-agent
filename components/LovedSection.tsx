@@ -22,7 +22,7 @@ export default function LovedSection() {
   }, []);
 
   return (
-    <section className="bg-slate-50">
+    <section id="where-its-loved" className="bg-slate-50">
       <div className="mx-auto max-w-6xl px-4 py-20">
         <div className="gold-rule" />
         <p className="mt-4 text-sm font-bold uppercase tracking-[0.2em] text-gold-600">
@@ -102,14 +102,16 @@ export default function LovedSection() {
                   <div className="border-t border-slate-200 px-6 py-5">
                     <ul className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
                       {products.map((product) => (
-                        <li
-                          key={product.name}
-                          className="rounded-full bg-slate-50 px-3 py-1.5 text-sm text-slate-700"
-                        >
-                          <span className="font-mono font-bold text-navy-900">
-                            {product.hs}
-                          </span>{" "}
-                          {product.name}
+                        <li key={product.name}>
+                          <Link
+                            href={`/check?corridor=${corridor.id}&goods=${encodeURIComponent(product.name)}`}
+                            className="block rounded-full bg-slate-50 px-3 py-1.5 text-sm text-slate-700 transition hover:bg-gold-100 hover:text-navy-900"
+                          >
+                            <span className="font-mono font-bold text-navy-900">
+                              {product.hs}
+                            </span>{" "}
+                            {product.name}
+                          </Link>
                         </li>
                       ))}
                     </ul>
@@ -125,11 +127,6 @@ export default function LovedSection() {
             );
           })}
         </div>
-
-        <p className="mt-8 text-sm text-slate-500">
-          Live counts from every exporter will show here once our shared
-          database is connected.
-        </p>
       </div>
     </section>
   );

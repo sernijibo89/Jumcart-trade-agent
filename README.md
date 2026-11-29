@@ -329,6 +329,12 @@ curl -X POST http://localhost:3000/api/check \
   the same lists, so they show the new codes with no other change.
   Nothing else changed.
 
+## v0.8.17 — Clickable products, shorter corridors page
+
+- Homepage dropdown products are now links: tapping a product opens /check with that corridor and good already picked — the visitor only types the rest of the form. The checker reads `?corridor=…&goods=…` from the link when it loads (browser only, no server change).
+- Corridors page: the long "Common goods on this route" code-chip list is gone from every card. Each card now has one line — "See all N products on this route →" — pointing back to the homepage dropdowns. The "All farm-goods codes we know" reference list at the bottom of the page stays, as does the print checklist (it still lists the codes).
+- Homepage: the "Live counts from every exporter will show here once our shared database is connected." line is removed.
+
 ## v0.8.16 — Homepage corridors as dropdowns, ~100 products per corridor
 
 - The homepage "Where it's loved" section is now five tap-to-open dropdowns instead of a long card list. Each header shows the route, its product count and your own checks on that corridor; opening one lists its products (name + HS code, scrollable) with a "Run a check" link.

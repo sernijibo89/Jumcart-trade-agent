@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { CheckSummary, Finding } from "@/lib/checks";
-import { CORRIDORS, corridorLabel, findCorridor } from "@/lib/corridors";
+import { CORRIDORS, corridorLabel, findCorridor, isKnownCorridor } from "@/lib/corridors";
 import { findProduct, productsForCorridor } from "@/lib/products";
 import { saveCheck, type SavedCheck } from "@/lib/saved-checks";
 import { whatsappReportUrl } from "@/lib/share";
@@ -182,6 +182,33 @@ export default function CheckPage() {
   // Usage lives in this browser only — read it after the page loads.
   useEffect(() => {
     setUsage(loadUsage());
+  }, []);
+
+  // Opening the checker from a product link (a homepage dropdown) pre-fills
+  // that corridor and good — the visitor only types the rest of the form.
+  // Runs once, in the browser only: /check?corridor=ng-gh&goods=Dried%20groundnuts
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefilled.current) return;
+    prefilled.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const corridorParam = params.get("corridor") ?? "";
+    const goodsParam = params.get("goods") ?? "";
+    if (!corridorParam && !goodsParam) return;
+    const product = goodsParam ? findProduct(goodsParam) : undefined;
+    let corridorId = "";
+    if (corridorParam && isKnownCorridor(corridorParam)) {
+      corridorId = corridorParam;
+    }
+    if (product) {
+      corridorId =
+        corridorId && product.corridors.includes(corridorId)
+          ? corridorId
+          : product.corridors[0];
+    }
+    if (!corridorId) return;
+    setCorridor(corridorId);
+    if (product) pickGoods(product.name);
   }, []);
 
   const outOfChecks = usage !== null && !canCheck(usage);
