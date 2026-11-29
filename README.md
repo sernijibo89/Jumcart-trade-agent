@@ -139,3 +139,17 @@ curl -X POST http://localhost:3000/api/waitlist \
 - It never invents values, codes, or names. If a field is missing, it says so.
 - It never certifies a title, a code, or an origin. It flags what a human
   must confirm.
+
+## v0.5 — pages, pricing, dashboard
+
+- Every menu item is now its own page: /how-it-works, /corridors, /pricing,
+  /contact. The home "How it works" section is one pictorial diagram
+  (components/HowItWorksDiagram.tsx): five nodes, arrows, short labels only.
+- Pricing (suggested starting prices): Free demo (1 free check), Exporter
+  $5 per check, Broker $25 per cleared shipment. No monthly fee, no setup
+  fee. Prices are labelled "Suggested price" and can be agreed differently
+  for volume.
+- "My checks" dashboard (/dashboard): the user's own checks, saved in this
+  browser only (localStorage key "jumcart-trade-checks", last 20). The check
+  page saves each successful check, and offers "Copy result for my broker"
+  plus "See it in my dashboard".

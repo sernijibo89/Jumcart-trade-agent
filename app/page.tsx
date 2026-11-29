@@ -1,7 +1,7 @@
 import Link from "next/link";
 import WaitlistForm from "@/components/WaitlistForm";
 import CorridorCard from "@/components/CorridorCard";
-import SolutionInfographic from "@/components/SolutionInfographic";
+import HowItWorksDiagram from "@/components/HowItWorksDiagram";
 import { CORRIDORS, AGRO_HS_CODES } from "@/lib/corridors";
 
 const PAINS = [
@@ -177,9 +177,44 @@ export default function Home() {
         </div>
       </section>
 
-      {/* How it works — solution infographic */}
+      {/* How it works — one picture */}
       <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-20">
-        <SolutionInfographic />
+        <div className="gold-rule" />
+        <p className="mt-4 text-sm font-bold uppercase tracking-[0.2em] text-gold-600">
+          How it works
+        </p>
+        <h2 className="mt-3 font-display text-4xl font-bold leading-tight text-navy-900 sm:text-5xl">
+          Five steps. One picture.
+        </h2>
+        <p className="mt-4 max-w-2xl text-lg text-slate-600">
+          From a stuck file to a pack your broker can file — in about two
+          minutes.
+        </p>
+        <div className="mt-10">
+          <HowItWorksDiagram />
+        </div>
+        <div className="mt-10 flex flex-wrap items-center gap-4">
+          <Link
+            href="/check"
+            className="inline-block rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
+          >
+            Try the free demo check →
+          </Link>
+          <a
+            href="/api/sample-report"
+            className="inline-block rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
+          >
+            See a sample report — PDF ↓
+          </a>
+        </div>
+        <p className="mt-6">
+          <Link
+            href="/how-it-works"
+            className="font-semibold text-gold-700 underline"
+          >
+            See the full picture, with a real example →
+          </Link>
+        </p>
       </section>
 
       {/* Video — coming soon */}
@@ -302,6 +337,12 @@ export default function Home() {
           <p className="mt-5 text-sm text-slate-500">
             More corridors open as brokers join the waitlist and ask for them.
           </p>
+          <Link
+            href="/corridors"
+            className="mt-6 inline-block rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
+          >
+            See all corridors →
+          </Link>
         </div>
       </section>
 
@@ -349,6 +390,12 @@ export default function Home() {
             The demo check on this site is free. It checks your paperwork and
             gives you a report — it files nothing.
           </p>
+          <Link
+            href="/pricing"
+            className="mt-6 inline-block rounded-full border border-white/40 px-7 py-3.5 font-semibold text-white transition hover:bg-white/10"
+          >
+            See full pricing →
+          </Link>
         </div>
       </section>
 

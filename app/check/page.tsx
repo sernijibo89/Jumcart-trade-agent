@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import type { CheckSummary, Finding } from "@/lib/checks";
 import { CORRIDORS, corridorLabel, findCorridor } from "@/lib/corridors";
+import { saveCheck } from "@/lib/saved-checks";
 
 type FormState = {
   corridor: string;
@@ -117,8 +118,10 @@ export default function CheckPage() {
   const [summary, setSummary] = useState<CheckSummary | null>(null);
   const [findings, setFindings] = useState<Finding[]>([]);
   const [aiNote, setAiNote] = useState("");
+  const [copied, setCopied] = useState(false);
   const resultsRef = useRef<HTMLElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function set(key: keyof FormState, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -166,6 +169,18 @@ export default function CheckPage() {
       setSummary(data.summary ?? null);
       setFindings(data.findings ?? []);
       setAiNote(data.aiNote ?? "");
+      // Save this check on the device, for the "My checks" dashboard.
+      if (data.summary) {
+        saveCheck({
+          corridor: corridorLabel(findCorridor(form.corridor)),
+          goods: form.goodsDescription,
+          hsCode: form.hsCode,
+          verdict: data.summary.verdict,
+          passCount: data.summary.passCount,
+          flagCount: data.summary.flagCount,
+          fixCount: data.summary.fixCount,
+        });
+      }
       // The results sit below the form — on a phone they are off screen,
       // so move the page to them once they are ready.
       requestAnimationFrame(() => {
@@ -185,10 +200,56 @@ export default function CheckPage() {
     setFindings([]);
     setAiNote("");
     setError("");
+    setCopied(false);
     setForm(EMPTY_FORM);
     requestAnimationFrame(() => {
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
+  }
+
+  // Short plain-text summary for the broker: verdict, counts, and the
+  // items that must be fixed or looked at. Nothing else is shared.
+  function buildCopyText(): string {
+    const lines: string[] = [
+      `Jumcart Trade check — ${form.goodsDescription || "shipment"} (${corridorLabel(findCorridor(form.corridor))})`,
+      `Verdict: ${summary?.verdict ?? ""}`,
+      `${summary?.passCount ?? 0} pass · ${summary?.flagCount ?? 0} need a look · ${summary?.fixCount ?? 0} need a fix`,
+      "",
+    ];
+    const fixes = findings.filter((f) => f.result === "fix");
+    const flags = findings.filter((f) => f.result === "flag");
+    if (fixes.length > 0) {
+      lines.push("Must fix:");
+      fixes.forEach((f) => lines.push(`- ${f.check}: ${f.explanation}`));
+      lines.push("");
+    }
+    if (flags.length > 0) {
+      lines.push("Needs a look:");
+      flags.forEach((f) => lines.push(`- ${f.check}: ${f.explanation}`));
+      lines.push("");
+    }
+    lines.push(
+      "Checked on Jumcart Trade — your broker makes the final call.",
+    );
+    return lines.join("\n");
+  }
+
+  async function copyForBroker() {
+    const text = buildCopyText();
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Older browsers: fall back to a temporary text box.
+      const box = document.createElement("textarea");
+      box.value = text;
+      document.body.appendChild(box);
+      box.select();
+      document.execCommand("copy");
+      document.body.removeChild(box);
+    }
+    setCopied(true);
+    if (copyTimer.current) clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopied(false), 2500);
   }
 
   return (
@@ -357,18 +418,36 @@ export default function CheckPage() {
             <div className="mt-8 flex flex-wrap gap-4">
               <button
                 type="button"
-                onClick={checkAnother}
+                onClick={copyForBroker}
+                className="rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+              >
+                {copied ? "Copied ✓" : "Copy result for my broker"}
+              </button>
+              <Link
+                href="/dashboard"
                 className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
+              >
+                See it in my dashboard →
+              </Link>
+              <button
+                type="button"
+                onClick={checkAnother}
+                className="rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
               >
                 Check another file
               </button>
               <Link
-                href="/#contact"
+                href="/contact"
                 className="rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
               >
                 Talk to us about this file
               </Link>
             </div>
+            {copied && (
+              <p className="mt-3 text-sm font-medium text-emerald-700">
+                Copied — paste it into WhatsApp or email for your broker.
+              </p>
+            )}
           </section>
         )}
       </main>

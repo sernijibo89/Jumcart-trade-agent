@@ -6,10 +6,10 @@ import Link from "next/link";
 const LINKS = [
   { href: "/", label: "Home" },
   { href: "/check", label: "Check paperwork" },
-  { href: "/#how", label: "How it works" },
-  { href: "/#corridors", label: "Corridors" },
-  { href: "/#pricing", label: "Pricing" },
-  { href: "/#contact", label: "Contact" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/corridors", label: "Corridors" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export default function SiteHeader() {
