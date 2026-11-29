@@ -11,14 +11,15 @@ import {
 import {
   BROKER_PRICE,
   FREE_CHECKS,
-  PACK_CHECKS,
   PACK_PRICE,
   canCheck,
   checksLeft,
   checksUsed,
   freeLeft,
+  isUnlimited,
   loadUsage,
   planLabel,
+  planSummary,
   takeJustSubscribed,
   USAGE_KEY,
   type Plan,
@@ -132,7 +133,7 @@ export default function DashboardPage() {
 
   const left = usage ? checksLeft(usage) : null;
   const used = usage ? checksUsed(usage) : 0;
-  const isBroker = usage?.plan === "broker";
+  const isBroker = usage ? isUnlimited(usage) : false;
   // Progress bar: checks left out of a 5-check pool (a pack tops it up).
   const barPercent =
     usage === null
@@ -168,11 +169,7 @@ export default function DashboardPage() {
             {usage?.pendingPlan === justSubscribed ? (
               <>
                 <p className="text-lg font-bold text-emerald-900">
-                  Your{" "}
-                  {justSubscribed === "broker"
-                    ? `Broker plan — $${BROKER_PRICE} per cleared shipment`
-                    : `5-check pack — ${PACK_CHECKS} checks for $${PACK_PRICE}`}{" "}
-                  is saved.
+                  Your {planSummary(justSubscribed)} is saved.
                 </p>
                 <p className="mt-2 leading-relaxed text-emerald-800">
                   Complete payment to activate your checks. If you already
@@ -189,10 +186,7 @@ export default function DashboardPage() {
             ) : (
               <>
                 <p className="text-lg font-bold text-emerald-900">
-                  You are on the{" "}
-                  {justSubscribed === "broker"
-                    ? `Broker plan — unlimited checks, $${BROKER_PRICE} per cleared shipment.`
-                    : `5-check pack — ${PACK_CHECKS} checks for $${PACK_PRICE}.`}
+                  You are on the {planSummary(justSubscribed)}.
                 </p>
                 <p className="mt-2 leading-relaxed text-emerald-800">
                   Your checks are ready to use.
@@ -210,10 +204,7 @@ export default function DashboardPage() {
             {usage.pendingPlan && (
               <div className="mb-6 rounded-xl border border-gold-300 bg-gold-100/60 px-5 py-4">
                 <p className="font-bold text-navy-900">
-                  Payment pending —{" "}
-                  {usage.pendingPlan === "broker"
-                    ? `Broker plan — $${BROKER_PRICE} per cleared shipment`
-                    : `5-check pack — $${PACK_PRICE}`}
+                  Payment pending — {planSummary(usage.pendingPlan)}
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-slate-700">
                   Complete payment to activate your checks. If you already
@@ -265,8 +256,15 @@ export default function DashboardPage() {
             )}
             {isBroker && (
               <p className="mt-3 text-sm text-slate-600">
-                Unlimited checks, on every corridor. You pay ${BROKER_PRICE}{" "}
-                per cleared shipment — only when a shipment clears.
+                {usage.plan === "broker-monthly" && usage.monthlyPassEnds
+                  ? `Unlimited checks, on every corridor, until ${new Date(
+                      usage.monthlyPassEnds,
+                    ).toLocaleDateString("en-GB", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}. Buy the pass again to renew.`
+                  : `Unlimited checks, on every corridor. You pay $${BROKER_PRICE} per cleared shipment — only when a shipment clears.`}
               </p>
             )}
 

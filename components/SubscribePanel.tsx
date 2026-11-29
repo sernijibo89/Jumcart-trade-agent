@@ -4,12 +4,17 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  BROKER_MONTHLY_DAYS,
+  BROKER_MONTHLY_PRICE,
   BROKER_PRICE,
   PACK_CHECKS,
   PACK_PRICE,
+  SINGLE_PRICE,
+  applyBrokerCheckout,
+  applyBrokerMonthlyCheckout,
+  applyPackCheckout,
+  applySingleCheckout,
   savePendingPlan,
-  subscribeBroker,
-  subscribePack,
   type Plan,
 } from "@/lib/usage";
 import {
@@ -18,6 +23,7 @@ import {
   paystackConfigured,
   paystackPublicKey,
   planAmountCents,
+  planPriceLabel,
 } from "@/lib/payments";
 import VoucherRedeem from "@/components/VoucherRedeem";
 
@@ -52,7 +58,7 @@ function loadPaystackScript(): Promise<boolean> {
   });
 }
 
-// The two paid plans, with real checkout: Paystack, Nomba, or a voucher
+// The four paid plans, with real checkout: Paystack, Nomba, or a voucher
 // code. When no checkout method is configured yet, picking a plan saves it as
 // pending and the dashboard asks the user to complete payment.
 //
@@ -85,8 +91,10 @@ export default function SubscribePanel({
   }
 
   function credit(plan: Plan) {
-    if (plan === "pack") subscribePack();
-    else subscribeBroker();
+    if (plan === "single") applySingleCheckout();
+    else if (plan === "pack") applyPackCheckout();
+    else if (plan === "broker") applyBrokerCheckout();
+    else if (plan === "broker-monthly") applyBrokerMonthlyCheckout();
     finish(plan);
   }
 
@@ -141,29 +149,58 @@ export default function SubscribePanel({
     handler.openIframe();
   }
 
+  function planTitle(plan: Plan): string {
+    if (plan === "single") return `1 check — $${SINGLE_PRICE}`;
+    if (plan === "pack") return `5 checks — $${PACK_PRICE}`;
+    if (plan === "broker") return `Broker plan — $${BROKER_PRICE}`;
+    return `Broker monthly — $${BROKER_MONTHLY_PRICE}`;
+  }
+
+  function planBlurb(plan: Plan): string {
+    if (plan === "single")
+      return `For exporters with one file to check. $${SINGLE_PRICE} for 1 check. Use it on any corridor, any time. Suggested price.`;
+    if (plan === "pack")
+      return `For exporters. $${PACK_PRICE} buys ${PACK_CHECKS} checks — $${(PACK_PRICE / PACK_CHECKS).toFixed(2)} a check. Use them on any corridor, any time. Suggested price.`;
+    if (plan === "broker")
+      return `For licensed brokers. $${BROKER_PRICE} per cleared shipment, unlimited checks. You pay only when a shipment clears. Suggested price.`;
+    return `For busy brokers. $${BROKER_MONTHLY_PRICE} for a ${BROKER_MONTHLY_DAYS}-day pass, unlimited checks. 30-day pass, renew anytime. Suggested price.`;
+  }
+
+  function pendingLabel(plan: Plan): string {
+    if (plan === "single") return `Get 1 check — $${SINGLE_PRICE}`;
+    if (plan === "pack") return `Get ${PACK_CHECKS} checks — $${PACK_PRICE}`;
+    if (plan === "broker")
+      return `Broker plan — $${BROKER_PRICE} per cleared shipment`;
+    return `Broker monthly — $${BROKER_MONTHLY_PRICE} for ${BROKER_MONTHLY_DAYS} days`;
+  }
+
   function planCard(plan: Plan, dark: boolean) {
-    const isPack = plan === "pack";
-    const price = isPack
-      ? `$${PACK_PRICE} for ${PACK_CHECKS} checks`
-      : `$${BROKER_PRICE} per cleared shipment`;
+    const price = planPriceLabel(plan);
     return (
       <div
         className={`rounded-2xl border p-6 ${
           dark ? "border-navy-900 bg-navy-950 text-white" : "border-slate-200 bg-white"
         }`}
       >
-        <h3 className="text-lg font-bold">
-          {isPack ? `5 checks — $${PACK_PRICE}` : `Broker plan — $${BROKER_PRICE}`}
-        </h3>
+        <h3 className="text-lg font-bold">{planTitle(plan)}</h3>
         <p
           className={`mt-2 text-sm leading-relaxed ${
             dark ? "text-slate-300" : "text-slate-600"
           }`}
         >
-          {isPack
-            ? `For exporters. $${PACK_PRICE} buys ${PACK_CHECKS} checks. Use them on any corridor, any time. Suggested price.`
-            : `For licensed brokers. $${BROKER_PRICE} per cleared shipment, unlimited checks. You pay only when a shipment clears. Suggested price.`}
+          {planBlurb(plan)}
         </p>
+
+        {plan === "broker" && (
+          <p
+            className={`mt-3 rounded-xl px-4 py-3 text-sm font-semibold ${
+              dark ? "bg-white/5 text-gold-400" : "bg-gold-100/60 text-navy-900"
+            }`}
+          >
+            Our promise: if a pack we pass gets rejected for a paperwork
+            error, your next shipment is free.
+          </p>
+        )}
 
         <div className="mt-5 space-y-3">
           {paystackOn && (
@@ -250,23 +287,10 @@ export default function SubscribePanel({
               onClick={() => pickPending(plan)}
               className="w-full rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
             >
-              {isPack
-                ? `Get ${PACK_CHECKS} checks — $${PACK_PRICE}`
-                : `Broker plan — $${BROKER_PRICE} per cleared shipment`}
+              {pendingLabel(plan)}
             </button>
           )}
         </div>
-
-        {nombaOn && (
-          <div
-            className={`mt-4 rounded-xl px-4 py-3 text-sm ${
-              dark ? "bg-white/5 text-slate-300" : "bg-slate-50 text-slate-600"
-            }`}
-          >
-            <p>Paid with Nomba? Enter the code we sent you below.</p>
-            <VoucherRedeem onRedeemed={finish} />
-          </div>
-        )}
       </div>
     );
   }
@@ -285,9 +309,18 @@ export default function SubscribePanel({
       </p>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        {planCard("single", false)}
         {planCard("pack", false)}
         {planCard("broker", true)}
+        {planCard("broker-monthly", true)}
       </div>
+
+      {nombaOn && (
+        <div className="mt-6 rounded-xl bg-white px-4 py-3 text-sm text-slate-600 shadow-card">
+          <p>Paid with Nomba? Enter the code we sent you below.</p>
+          <VoucherRedeem onRedeemed={finish} />
+        </div>
+      )}
 
       {error && (
         <p

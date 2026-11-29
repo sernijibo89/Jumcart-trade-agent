@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import {
-  subscribeBroker,
-  subscribePack,
+  applyBrokerCheckout,
+  applyBrokerMonthlyCheckout,
+  applyPackCheckout,
+  applySingleCheckout,
   type Plan,
 } from "@/lib/usage";
 
@@ -37,8 +39,10 @@ export default function VoucherRedeem({
         error?: string;
       };
       if (res.ok && data.ok && data.plan) {
-        if (data.plan === "pack") subscribePack();
-        else subscribeBroker();
+        if (data.plan === "single") applySingleCheckout();
+        else if (data.plan === "pack") applyPackCheckout();
+        else if (data.plan === "broker") applyBrokerCheckout();
+        else applyBrokerMonthlyCheckout();
         setDone(true);
         setMessage("Your checks are ready.");
         onRedeemed?.(data.plan);

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { voucherCode, voucherSecret, type VoucherPlan } from "@/lib/voucher";
 
-// POST { plan: "pack" | "broker" } → { ok: true, plan, code }.
+// POST { plan: "single" | "pack" | "broker" | "broker-monthly" } → { ok: true, plan, code }.
 // Admin only in practice (the admin dashboard calls it). The code is
 // deterministic from the secret, so the same plan always gives the same
 // code until the secret changes.
@@ -25,9 +25,14 @@ export async function POST(req: Request) {
   }
 
   const plan = body.plan;
-  if (plan !== "pack" && plan !== "broker") {
+  if (
+    plan !== "single" &&
+    plan !== "pack" &&
+    plan !== "broker" &&
+    plan !== "broker-monthly"
+  ) {
     return NextResponse.json(
-      { error: 'Plan must be "pack" or "broker".' },
+      { error: 'Plan must be "single", "pack", "broker" or "broker-monthly".' },
       { status: 400 },
     );
   }

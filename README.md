@@ -23,8 +23,12 @@ farm goods first.
 
 ## Who pays
 
-- **Licensed customs brokers and freight forwarders** — per cleared shipment.
-- **Exporters** — per shipment after that.
+- **Licensed customs brokers and freight forwarders** — $49 per cleared
+  shipment, or $199 for a 30-day pass with unlimited checks.
+- **Exporters** — $10 for 1 check, or $39 for 5 checks.
+
+A shipment stuck 3 days at Apapa burns about $375 in demurrage. One check
+is $10. A lost buyer costs the whole shipment.
 
 ## What is in this repo (v0.3)
 
@@ -335,6 +339,27 @@ curl -X POST http://localhost:3000/api/waitlist \
   the "All farm-goods codes we know" section and the checker all read
   the same lists, so they show the new codes with no other change.
   Nothing else changed.
+
+## v0.8.8 — Value-led pricing: $10 single, $39 pack, $49 broker, $199 monthly pass
+
+- New pricing (suggested prices): Free demo stays 5 free checks, no signup.
+  Shipper single check $10 for 1 check; shipper pack $39 for 5 checks
+  ($7.80 a check). Broker $49 per cleared shipment, unlimited checks, with
+  a promise: if a pack we pass gets rejected for a paperwork error, the
+  next shipment is free. Broker monthly $199 for a 30-day pass, unlimited
+  checks — a pass, not a subscription: it never renews itself, the broker
+  buys it again to renew.
+- The pricing page shows the value anchor next to the prices: "A shipment
+  stuck 3 days at Apapa burns about $375 in demurrage. One check is $10.
+  A lost buyer costs the whole shipment." (Typical port charges — demurrage
+  varies by port and shipping line.) The old prices ($5 for 5 checks, $25
+  per cleared shipment, "no monthly fee") are gone from the site.
+- Plans are now "free" | "single" | "pack" | "broker" | "broker-monthly"
+  (lib/usage.ts). The monthly pass stores its end date; when it ends, the
+  plan falls back to the free plan and the paid-checks logic — it never
+  stays unlimited. Paystack amounts come from lib/payments.ts
+  (planAmountCents): $10 → 1000, $39 → 3900, $49 → 4900, $199 → 19900.
+  Voucher codes work for all four paid plans.
 
 ## v0.8.7 — Homepage video is live
 

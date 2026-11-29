@@ -275,8 +275,10 @@ export default function AdminPage() {
                 }
                 className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
               >
-                <option value="pack">5 checks — $5</option>
-                <option value="broker">Broker plan — $25</option>
+                <option value="single">1 check — $10</option>
+                <option value="pack">5 checks — $39</option>
+                <option value="broker">Broker plan — $49</option>
+                <option value="broker-monthly">Broker monthly — $199</option>
               </select>
             </div>
             <button

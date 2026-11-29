@@ -3,13 +3,20 @@
 //
 // A code is "JT-" plus the first 6 uppercase hex characters of
 // SHA-256(VOUCHER_SECRET + ":" + plan). Stateless: redeeming a code just
-// recomputes the two possible codes and returns the match. There is one
+// recomputes the possible codes and returns the match. There is one
 // code per plan, and a code stays valid until the secret changes —
 // single-use codes need a database, which comes with Supabase.
 
 import { createHash } from "node:crypto";
 
-export type VoucherPlan = "pack" | "broker";
+export type VoucherPlan = "single" | "pack" | "broker" | "broker-monthly";
+
+const VOUCHER_PLANS: VoucherPlan[] = [
+  "single",
+  "pack",
+  "broker",
+  "broker-monthly",
+];
 
 export function voucherSecret(): string {
   return process.env.VOUCHER_SECRET ?? "";
@@ -27,7 +34,8 @@ export function planForVoucher(
   secret: string,
 ): VoucherPlan | null {
   const clean = code.trim().toUpperCase();
-  if (voucherCode("pack", secret) === clean) return "pack";
-  if (voucherCode("broker", secret) === clean) return "broker";
+  for (const plan of VOUCHER_PLANS) {
+    if (voucherCode(plan, secret) === clean) return plan;
+  }
   return null;
 }

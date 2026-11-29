@@ -62,11 +62,11 @@ const FAQS = [
   },
   {
     q: "How many free checks do I get?",
-    a: "5 free checks, no signup. After that, $5 buys 5 more checks, or brokers pay $25 per cleared shipment. Pick a plan on the check page and you land on your dashboard, ready to check again.",
+    a: "5 free checks, no signup. After that, $10 buys 1 check, $39 buys 5 checks, or brokers pay $49 per cleared shipment. Pick a plan on the check page and you land on your dashboard, ready to check again.",
   },
   {
     q: "Who pays for this?",
-    a: "Licensed customs brokers and freight forwarders pay per cleared shipment. Exporters pay per shipment after that. Your first 5 demo checks are free.",
+    a: "Licensed customs brokers and freight forwarders pay per cleared shipment. Exporters pay per check after that. Your first 5 demo checks are free.",
   },
   {
     q: "What if the check finds a problem?",
@@ -382,11 +382,12 @@ export default function Home() {
             </div>
             <div className="rounded-2xl border border-white/15 bg-white/5 p-7">
               <p className="font-display text-3xl font-bold text-gold-400">
-                No monthly fee
+                Broker monthly
               </p>
               <p className="mt-3 leading-relaxed text-slate-300">
-                There is no monthly charge and your first 5 demo checks are
-                free. You only pay for shipments that move.
+                For busy brokers, $199 buys a 30-day pass with unlimited
+                checks. It never renews itself — buy it again when you want
+                another 30 days.
               </p>
             </div>
             <div className="rounded-2xl border border-white/15 bg-white/5 p-7">
@@ -401,8 +402,9 @@ export default function Home() {
             </div>
           </div>
           <p className="mt-8 text-sm text-slate-400">
-            Your first 5 demo checks on this site are free. After that, $5
-            buys 5 more checks — or brokers pay $25 per cleared shipment.
+            Your first 5 demo checks on this site are free. After that, $10
+            buys 1 check, $39 buys 5 — or brokers pay $49 per cleared
+            shipment.
           </p>
           <Link
             href="/pricing"
