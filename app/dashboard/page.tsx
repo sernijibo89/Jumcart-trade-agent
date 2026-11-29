@@ -31,6 +31,7 @@ import {
   buildCheckReportPdf,
   checkReportPdfFilename,
 } from "@/lib/check-report-pdf";
+import { whatsappReportUrl } from "@/lib/share";
 
 function resultBadge(result: "pass" | "flag" | "fix"): {
   label: string;
@@ -488,13 +489,23 @@ export default function DashboardPage() {
                             the complete report.
                           </p>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => handleDownloadReport(check)}
-                          className="mt-5 rounded-full bg-navy-900 px-6 py-3 text-sm font-semibold text-white shadow-card transition hover:bg-navy-800"
-                        >
-                          Download this report (PDF) ↓
-                        </button>
+                        <div className="mt-5 flex flex-wrap gap-3">
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadReport(check)}
+                            className="rounded-full bg-navy-900 px-6 py-3 text-sm font-semibold text-white shadow-card transition hover:bg-navy-800"
+                          >
+                            Download this report (PDF) ↓
+                          </button>
+                          <a
+                            href={whatsappReportUrl(check)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rounded-full bg-emerald-600 px-6 py-3 text-sm font-semibold text-white shadow-card transition hover:bg-emerald-500"
+                          >
+                            Send to my broker on WhatsApp →
+                          </a>
+                        </div>
                       </div>
                     )}
                   </div>

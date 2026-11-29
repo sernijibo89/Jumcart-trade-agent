@@ -5,6 +5,7 @@ const MENU_LINKS = [
   { href: "/check", label: "Check paperwork" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/corridors", label: "Corridors" },
+  { href: "/hs-lookup", label: "HS codes" },
   { href: "/pricing", label: "Pricing" },
   { href: "/contact", label: "Contact" },
   { href: "/dashboard", label: "My dashboard" },

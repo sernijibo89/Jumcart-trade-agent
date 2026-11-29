@@ -58,8 +58,8 @@ function formatDateTime(iso: string): string {
   return `${formatLong(d)}, ${time}`;
 }
 
-/** Report reference, e.g. JT-20261129-1302. */
-function reportRef(iso: string): string {
+/** Report reference, e.g. JT-20261129-1302. Shared with lib/share.ts. */
+export function reportRef(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "JT-unknown";
   const p = (n: number) => String(n).padStart(2, "0");

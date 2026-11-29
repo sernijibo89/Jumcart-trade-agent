@@ -314,3 +314,59 @@ curl -X POST http://localhost:3000/api/waitlist \
   look" section that does not exist in that PDF. The grouped sections
   (What to fix / Needs a look / Already passed) are unchanged for
   checks with findings.
+
+## v0.8.5 — 13 more HS codes, 33 in total
+
+- The list of farm-goods HS codes (lib/corridors.ts) grew from 20 to
+  33. The 13 new codes were checked against published HS lists: 0305
+  Fish, dried, salted or smoked; 0409 Natural honey; 0702 Tomatoes;
+  0703 Onions, shallots and garlic; 0802 Other nuts, such as kola
+  nuts; 0807 Melons and pawpaws; 0905 Vanilla; 0910 Ginger, turmeric
+  and other spices; 1007 Grain sorghum; 1008 Millet and other
+  cereals; 1206 Sunflower seeds; 1211 Plants for medicine and
+  perfume, such as hibiscus; 1515 Other vegetable oils, such as shea
+  butter. Vanilla (0905) is in the master list only — no corridor
+  lists it, but the checker still knows it if a user types it.
+- Corridor lists gained the new codes that fit them: Nigeria → Kenya
+  +0910, 1007, 1008, 1515; Nigeria → South Africa +0910, 1007, 1008,
+  1211; Ghana → Nigeria +0702, 0703, 0807, 0802, 1515; Kenya →
+  Uganda +0305, 0409, 1007, 1008, 1206. Nigeria → Ghana already lists
+  every code, so it picked all 13 up on its own. The goods dropdown,
+  the "All farm-goods codes we know" section and the checker all read
+  the same lists, so they show the new codes with no other change.
+  Nothing else changed.
+
+## v0.8.6 — WhatsApp share, HS code lookup, "Where it's loved"
+
+- Send the report to your broker on WhatsApp (lib/share.ts): a new
+  "Send to my broker on WhatsApp →" button sits in the dashboard
+  check report (next to the PDF download) and in the /check results
+  (next to "Copy result for my broker"). It opens wa.me with a
+  plain-words summary of that check already typed — report ref,
+  corridor, goods, verdict, the "What to fix" items (or "Nothing to
+  fix — ready to file"), the passed count, and the line "Full PDF
+  report: download it from the dashboard and attach it in this
+  chat." plus the site link. No number is prefilled — WhatsApp lets
+  the user pick the broker. Old checks without findings say so
+  plainly and ask the user to run the check again. The text never
+  claims the PDF is attached, because a WhatsApp link cannot attach
+  files.
+- Free HS code lookup page (/hs-lookup): type any 4, 6, 8 or 10
+  digit code and get the plain-words meaning. Known codes say "This
+  is a farm good. The checker covers it." Farm-goods chapters not on
+  our list say so and point to the checker. Codes outside chapters
+  01–24 say the checker only covers food and farm goods. The full
+  list of all 33 codes sits below, with a filter box. "HS codes" is
+  in the header menu and footer, and /check links to it under the HS
+  code field ("Not sure of your code? Look it up →").
+- "Where it's loved" on the homepage (components/LovedSection.tsx,
+  lib/stats.ts): five corridor cards, each showing the corridor name,
+  how many goods codes it covers (real count from its commonGoods
+  list), and a "Run a check on this corridor →" link. Above the
+  cards, the visitor's own checks from this device: "On this device,
+  you have run X checks" and, if any, "Your most-checked corridor:
+  <name>" — computed live from the same localStorage history as the
+  dashboard. No counts from other exporters are shown or invented:
+  the section says "Live counts from every exporter will show here
+  once our shared database is connected." lib/stats.ts is the single
+  place to plug Supabase counts in later.

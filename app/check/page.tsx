@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { CheckSummary, Finding } from "@/lib/checks";
 import { AGRO_HS_CODES, CORRIDORS, corridorLabel, findCorridor } from "@/lib/corridors";
-import { saveCheck } from "@/lib/saved-checks";
+import { saveCheck, type SavedCheck } from "@/lib/saved-checks";
+import { whatsappReportUrl } from "@/lib/share";
 import {
   FREE_CHECKS,
   canCheck,
@@ -290,30 +291,7 @@ export default function CheckPage() {
       // Findings ride along, so a saved check can be viewed and sent to
       // a broker as a full report later.
       if (data.summary) {
-        saveCheck({
-          corridor: corridorLabel(findCorridor(form.corridor)),
-          goods: form.goodsDescription,
-          hsCode: form.hsCode,
-          verdict: data.summary.verdict,
-          passCount: data.summary.passCount,
-          flagCount: data.summary.flagCount,
-          fixCount: data.summary.fixCount,
-          findings: (data.findings ?? []).map((f) => ({
-            check: f.check,
-            result: f.result,
-            explanation: f.explanation,
-          })),
-          exporterName: form.exporterName,
-          importerName: form.importerName,
-          quantity: form.quantity,
-          unit: form.unit,
-          declaredValue: form.declaredValue,
-          currency: form.currency,
-          invoiceNumber: form.invoiceNumber,
-          packingListRef: form.packingListRef,
-          originCountry: form.originCountry,
-          destinationCountry: form.destinationCountry,
-        });
+        saveCheck(currentCheck(data.summary));
       }
       // The results sit below the form — on a phone they are off screen,
       // so move the page to them once they are ready.
@@ -340,6 +318,38 @@ export default function CheckPage() {
     requestAnimationFrame(() => {
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
+  }
+
+  // This check as a saved check (without id and date, which the
+  // store adds). Used both when saving after a check and when sharing
+  // the result on WhatsApp straight from the results.
+  function currentCheck(
+    s: CheckSummary,
+  ): Omit<SavedCheck, "id" | "date"> {
+    return {
+      corridor: corridorLabel(findCorridor(form.corridor)),
+      goods: form.goodsDescription,
+      hsCode: form.hsCode,
+      verdict: s.verdict,
+      passCount: s.passCount,
+      flagCount: s.flagCount,
+      fixCount: s.fixCount,
+      findings: findings.map((f) => ({
+        check: f.check,
+        result: f.result,
+        explanation: f.explanation,
+      })),
+      exporterName: form.exporterName,
+      importerName: form.importerName,
+      quantity: form.quantity,
+      unit: form.unit,
+      declaredValue: form.declaredValue,
+      currency: form.currency,
+      invoiceNumber: form.invoiceNumber,
+      packingListRef: form.packingListRef,
+      originCountry: form.originCountry,
+      destinationCountry: form.destinationCountry,
+    };
   }
 
   // Short plain-text summary for the broker: verdict, counts, and the
@@ -489,6 +499,11 @@ export default function CheckPage() {
                 options={CURRENCIES.map((c) => ({ value: c, label: c }))}
               />
             </div>
+            <p className="text-sm">
+              <Link href="/hs-lookup" className="font-semibold text-gold-700 underline">
+                Not sure of your code? Look it up →
+              </Link>
+            </p>
             <div className="grid grid-cols-3 gap-4">
               <Field label="Quantity" value={form.quantity} onChange={(v) => set("quantity", v)} placeholder="25000" />
               <SelectField
@@ -611,6 +626,18 @@ export default function CheckPage() {
               >
                 {copied ? "Copied ✓" : "Copy result for my broker"}
               </button>
+              <a
+                href={whatsappReportUrl({
+                  ...currentCheck(summary),
+                  id: "current",
+                  date: new Date().toISOString(),
+                })}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full bg-emerald-600 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-emerald-500"
+              >
+                Send to my broker on WhatsApp →
+              </a>
               <Link
                 href="/dashboard"
                 className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"

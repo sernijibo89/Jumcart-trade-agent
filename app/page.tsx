@@ -2,6 +2,7 @@ import Link from "next/link";
 import WaitlistForm from "@/components/WaitlistForm";
 import CorridorCard from "@/components/CorridorCard";
 import HowItWorksDiagram from "@/components/HowItWorksDiagram";
+import LovedSection from "@/components/LovedSection";
 import { CORRIDORS, AGRO_HS_CODES } from "@/lib/corridors";
 
 const PAINS = [
@@ -351,6 +352,9 @@ export default function Home() {
           </Link>
         </div>
       </section>
+
+      {/* Where it's loved */}
+      <LovedSection />
 
       {/* Pricing */}
       <section id="pricing" className="bg-navy-950 text-white">

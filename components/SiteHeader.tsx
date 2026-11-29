@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/check", label: "Check paperwork" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/corridors", label: "Corridors" },
+  { href: "/hs-lookup", label: "HS codes" },
   { href: "/pricing", label: "Pricing" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/contact", label: "Contact" },
