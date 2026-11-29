@@ -197,16 +197,17 @@ export default function Home() {
             See a stuck file get fixed
           </h2>
           <div className="mt-10 overflow-hidden rounded-2xl shadow-card">
-            <iframe
+            <video
               className="aspect-video w-full"
-              src="https://www.youtube.com/embed/LbTog0bAyuw"
+              src="https://dl.dropboxusercontent.com/scl/fi/oh2g5jyg7bvto4iwkwc95/jumcart-trade-explainer-v5.mp4?rlkey=ko0nvlv1zzrlumyrq4y5xtxvo"
               title="Jumcart Trade — Paperwork, checked."
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
+              controls
+              playsInline
+              preload="metadata"
             />
           </div>
           <p className="mt-4 text-lg text-slate-600">
-            Watch: how a stuck file gets fixed — 42 seconds. Then try it
+            Watch: how a stuck file gets fixed — 51 seconds. Then try it
             yourself — the free demo check takes about two minutes.
           </p>
           <Link
