@@ -22,6 +22,7 @@ import {
   type Announcement,
 } from "@/lib/announcement";
 import { shareCheckUrl } from "@/lib/share";
+import { ADMIN_IMAGES } from "@/lib/admin-images";
 import {
   CorridorBars,
   VerdictDonut,
@@ -29,6 +30,30 @@ import {
 } from "@/components/admin/AdminCharts";
 
 const SITE_URL = "https://jumcart-tade-agent.vercel.app/";
+
+// A picture that fails to load (for example, before the Dropbox folder
+// link is public) hides itself instead of showing a broken image.
+function AdminImage({
+  src,
+  alt,
+  className,
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+}) {
+  const [hidden, setHidden] = useState(false);
+  if (hidden || !src) return null;
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className={className}
+      loading="lazy"
+      onError={() => setHidden(true)}
+    />
+  );
+}
 
 function formatDate(iso: string): string {
   try {
@@ -140,6 +165,7 @@ export default function AdminPage() {
       checks: byCorridor.get(label) ?? 0,
       papers: documentsForCorridor(c.id).length,
       topGoods,
+      image: ADMIN_IMAGES[`corridor-${c.id}`] ?? "",
     };
   });
 
@@ -348,6 +374,11 @@ export default function AdminPage() {
               device — when Supabase is connected, it will show every user.
             </p>
           </div>
+          <AdminImage
+            src={ADMIN_IMAGES.banner}
+            alt="African port at sunrise, with cranes, containers and a truck"
+            className="mt-6 h-44 w-full rounded-2xl object-cover shadow-card sm:h-56"
+          />
 
           {/* KPI cards */}
           <section
@@ -432,6 +463,11 @@ export default function AdminPage() {
             id="users"
             className="mt-8 scroll-mt-24 rounded-2xl bg-navy-900 p-7 text-white shadow-card sm:p-8"
           >
+            <AdminImage
+              src={ADMIN_IMAGES.handshake}
+              alt="An exporter shaking hands with a buyer"
+              className="mb-6 h-40 w-full rounded-xl object-cover"
+            />
             <h2 className="font-display text-2xl font-bold">
               What your users see
             </h2>
@@ -505,6 +541,11 @@ export default function AdminPage() {
               <p className="mt-6 text-slate-500">Loading…</p>
             ) : list.length === 0 ? (
               <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-card">
+                <AdminImage
+                  src={ADMIN_IMAGES.emptyChecks}
+                  alt="An open box with papers — no checks yet"
+                  className="mx-auto mb-6 h-40 w-full max-w-sm rounded-xl object-cover"
+                />
                 <p className="font-display text-2xl font-bold text-navy-900">
                   No checks yet
                 </p>
@@ -595,6 +636,11 @@ export default function AdminPage() {
               </div>
             ) : (
               <div className="mt-6 space-y-4">
+                <AdminImage
+                  src={ADMIN_IMAGES.stuckGate}
+                  alt="A truck stopped at a border gate with papers to fix"
+                  className="h-40 w-full rounded-2xl object-cover shadow-card"
+                />
                 {needsFix.map((check) => {
                   const firstFix = (check.findings ?? []).find(
                     (f) => f.result === "fix",
@@ -655,33 +701,40 @@ export default function AdminPage() {
               {corridorCards.map((c) => (
                 <div
                   key={c.label}
-                  className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card"
+                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="text-lg font-bold text-navy-900">
-                      {c.label}
-                    </h3>
-                    <span className="rounded-full border border-gold-300 bg-gold-100/60 px-3 py-1 text-xs font-bold text-navy-900">
-                      {c.scheme}
-                    </span>
+                  <AdminImage
+                    src={c.image}
+                    alt={`Goods moving on the ${c.label} route`}
+                    className="h-36 w-full object-cover"
+                  />
+                  <div className="p-6">
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="text-lg font-bold text-navy-900">
+                        {c.label}
+                      </h3>
+                      <span className="rounded-full border border-gold-300 bg-gold-100/60 px-3 py-1 text-xs font-bold text-navy-900">
+                        {c.scheme}
+                      </span>
+                    </div>
+                    <p className="mt-3 text-sm text-slate-600">
+                      <span className="font-bold text-navy-900">{c.checks}</span>{" "}
+                      check{c.checks === 1 ? "" : "s"} ·{" "}
+                      <span className="font-bold text-navy-900">{c.papers}</span>{" "}
+                      papers to get
+                    </p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      Top goods: {c.topGoods}
+                    </p>
+                    <p className="mt-4">
+                      <Link
+                        href="/corridors"
+                        className="text-sm font-semibold text-gold-700 underline"
+                      >
+                        Open corridor →
+                      </Link>
+                    </p>
                   </div>
-                  <p className="mt-3 text-sm text-slate-600">
-                    <span className="font-bold text-navy-900">{c.checks}</span>{" "}
-                    check{c.checks === 1 ? "" : "s"} ·{" "}
-                    <span className="font-bold text-navy-900">{c.papers}</span>{" "}
-                    papers to get
-                  </p>
-                  <p className="mt-1 text-sm text-slate-600">
-                    Top goods: {c.topGoods}
-                  </p>
-                  <p className="mt-4">
-                    <Link
-                      href="/corridors"
-                      className="text-sm font-semibold text-gold-700 underline"
-                    >
-                      Open corridor →
-                    </Link>
-                  </p>
                 </div>
               ))}
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 shadow-card">
@@ -712,12 +765,19 @@ export default function AdminPage() {
             <h2 className="font-display text-2xl font-bold text-navy-900">
               Voucher codes
             </h2>
-            <p className="mt-2 leading-relaxed text-slate-600">
-              Make a code for a plan and send it to the person who paid. They
-              enter the code on their dashboard and their checks are ready.
-              One code per plan — anyone with the code can use it. Single-use
-              codes come with the Supabase upgrade.
-            </p>
+            <div className="mt-2 flex items-start gap-5">
+              <p className="flex-1 leading-relaxed text-slate-600">
+                Make a code for a plan and send it to the person who paid. They
+                enter the code on their dashboard and their checks are ready.
+                One code per plan — anyone with the code can use it. Single-use
+                codes come with the Supabase upgrade.
+              </p>
+              <AdminImage
+                src={ADMIN_IMAGES.broker}
+                alt="A friendly broker at a desk with a laptop"
+                className="hidden h-28 w-40 shrink-0 rounded-xl object-cover sm:block"
+              />
+            </div>
             <div className="mt-5 flex flex-wrap items-end gap-3">
               <div>
                 <label
