@@ -2,11 +2,13 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
     "groq-sdk": "^1.6.0",
+    "jspdf": "^2.5.2",
+    "jspdf-autotable": "^3.8.4",
     "next": "14.2.5",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
-  "description": "Jumcart Trade \u2014 pan-African AI trade agent that checks export paperwork for African SMEs.",
+  "description": "Jumcart Trade — pan-African AI trade agent that checks export paperwork for African SMEs.",
   "devDependencies": {
     "@types/node": "^20.14.0",
     "@types/react": "^18.3.3",
@@ -24,5 +26,5 @@
     "lint": "next lint",
     "start": "next start"
   },
-  "version": "0.8.0"
+  "version": "0.8.1"
 }

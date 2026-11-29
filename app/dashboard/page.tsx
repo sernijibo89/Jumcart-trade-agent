@@ -26,6 +26,7 @@ import {
 } from "@/lib/usage";
 import SubscribePanel from "@/components/SubscribePanel";
 import VoucherRedeem from "@/components/VoucherRedeem";
+import { buildMyDataPdf, myDataPdfFilename } from "@/lib/my-data-pdf";
 
 function formatDate(iso: string): string {
   try {
@@ -67,24 +68,8 @@ export default function DashboardPage() {
   }
 
   function handleDownload() {
-    const data = {
-      product: "Jumcart Trade",
-      exportedAt: new Date().toISOString(),
-      plan: usage ? planLabel(usage.plan) : null,
-      usage,
-      checks: checks ?? [],
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "jumcart-trade-my-data.json";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    const doc = buildMyDataPdf({ usage, checks: checks ?? [] });
+    doc.save(myDataPdfFilename());
   }
 
   function handleDeleteAll() {
@@ -437,7 +422,7 @@ export default function DashboardPage() {
               onClick={handleDownload}
               className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
             >
-              Download my data ↓
+              Download my data (PDF) ↓
             </button>
             <button
               type="button"

@@ -222,3 +222,18 @@ curl -X POST http://localhost:3000/api/waitlist \
   dismiss per visit, live-updates across tabs via the storage event.
   One factual line on the admin page: "Shows activity saved on this
   device."
+
+## v0.8.1 — "My data" download is now a branded PDF
+
+- The dashboard "My data" card downloads a real PDF, not JSON
+  (lib/my-data-pdf.ts, jsPDF 2.5.2 + jspdf-autotable 3.8.4, both free
+  open source). The PDF has a navy header band with "JUMCART TRADE" in
+  gold, the title "My checks — your data", the download date, and
+  "Jumcart is part of P. Gonze Consultancy"; a plan summary block
+  (plan, checks used, checks left, free checks used x of 5, paid checks
+  bought); and a table with columns Date | Corridor | Goods | Verdict |
+  Pass | Flag | Fix — navy header, gold line under it, alternating row
+  shading. Footer on every page: "Jumcart Trade — paperwork, checked."
+  + enquiry@jumcart.com + "Page X of Y". No checks yet? The PDF still
+  downloads, with the plan summary and "No checks yet — run your first
+  check." File name: Jumcart-Trade-My-Data-YYYY-MM-DD.pdf.
