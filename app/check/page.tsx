@@ -517,19 +517,24 @@ export default function CheckPage() {
     setFixedPapersMade(true);
   }
 
-  // The passed certificate — only when every finding passed.
-  const allPassed =
-    summary !== null && summary.fixCount === 0 && summary.flagCount === 0;
+  // The passed certificate — when nothing needs a fix. "Passed"
+  // means one thing everywhere on the site: fixCount === 0. Items
+  // that need a look do not block it — they are for the broker to
+  // review, and they are listed as such on the certificate.
+  const certificateReady = summary !== null && summary.fixCount === 0;
 
   function downloadCertificate() {
-    if (!summary || !allPassed) return;
+    if (!summary || !certificateReady) return;
     const check = {
       ...currentCheck(summary),
       id: "current",
       date: savedCheck?.date ?? new Date().toISOString(),
     };
     const passedChecks = findings
-      .filter((f) => f.source === "rules" && f.result === "pass")
+      .filter((f) => f.result === "pass")
+      .map((f) => f.check);
+    const flaggedChecks = findings
+      .filter((f) => f.result === "flag")
       .map((f) => f.check);
     const data = {
       goodsDescription: form.goodsDescription,
@@ -541,6 +546,7 @@ export default function CheckPage() {
       flagCount: summary.flagCount,
       fixCount: summary.fixCount,
       passedChecks,
+      flaggedChecks,
       shareUrl: shareCheckUrl(check),
       date: check.date,
     };
@@ -984,16 +990,17 @@ export default function CheckPage() {
               )}
             </div>
 
-            {/* Passed certificate — only when every check passed */}
+            {/* Passed certificate — when nothing needs a fix */}
             <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
-              {allPassed ? (
+              {certificateReady ? (
                 <>
                   <h3 className="font-display text-xl font-bold text-navy-900">
                     Your pack passed — get the certificate
                   </h3>
                   <p className="mt-2 leading-relaxed text-slate-600">
-                    A one-page certificate that proves this pack passed all
-                    7 checks. Show it to your buyer or your broker.
+                    A one-page certificate that proves this pack has nothing
+                    to fix. Items that need a look are listed on it, for your
+                    broker to review. Show it to your buyer or your broker.
                   </p>
                   <button
                     type="button"
@@ -1005,8 +1012,9 @@ export default function CheckPage() {
                 </>
               ) : (
                 <p className="leading-relaxed text-slate-600">
-                  Fix the flagged checks first — the certificate comes when
-                  all 7 pass.
+                  Fix what needs a fix first — the certificate comes when
+                  nothing needs a fix. The items that need a look are for
+                  your broker to review.
                 </p>
               )}
             </div>

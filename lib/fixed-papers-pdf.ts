@@ -23,9 +23,9 @@ import {
   finishPdf,
   formatDateTime,
   paragraph,
+  safeText,
   sectionHeading,
   twoColTable,
-  valueOrDash,
 } from "./pdf-kit";
 
 export interface FixedPapersData {
@@ -180,6 +180,14 @@ function fixedValue(value: string, wasFixed: boolean): string {
   return wasFixed ? `${v} (fixed)` : v;
 }
 
+// Every field in the fixed papers uses this: an empty field —
+// required or optional — shows "Add this", never a dash and never
+// a guessed value. The intro line promises exactly this.
+function addThis(value: string | undefined): string {
+  const v = (value ?? "").trim();
+  return v ? safeText(v) : "Add this";
+}
+
 function quantityText(d: FixedPapersData): string {
   const q = clean(d.quantity);
   if (!q) return "Add this";
@@ -282,18 +290,18 @@ export function buildFixedPapersPdf(data: FixedPapersData): jsPDF {
   y = twoColTable(
     doc,
     [
-      ["Exporter", valueOrDash(c.exporterName)],
-      ["Importer", valueOrDash(c.importerName)],
-      ["Invoice no.", valueOrDash(c.invoiceNumber)],
-      ["Goods", valueOrDash(c.goodsDescription)],
+      ["Exporter", addThis(c.exporterName)],
+      ["Importer", addThis(c.importerName)],
+      ["Invoice no.", addThis(c.invoiceNumber)],
+      ["Goods", addThis(c.goodsDescription)],
       ["HS code", c.hsCode ? `HS ${c.hsCode.trim()}` : "Add this"],
       ["Quantity", quantityText(c)],
       ["Unit price", fixedValue(c.unitPrice, false)],
       ["Declared value", valueText(c, valueFixed)],
       ["Currency", fixedValue(c.currency, false)],
-      ["Origin", valueOrDash(c.originCountry)],
-      ["Destination", valueOrDash(c.destinationCountry)],
-      ["Corridor", valueOrDash(c.corridor)],
+      ["Origin", addThis(c.originCountry)],
+      ["Destination", addThis(c.destinationCountry)],
+      ["Corridor", addThis(c.corridor)],
     ],
     y,
     { boldFirstColumn: true },
@@ -309,15 +317,15 @@ export function buildFixedPapersPdf(data: FixedPapersData): jsPDF {
         "Exporter (packing list)",
         fixedValue(c.packingExporterName, nameFixed),
       ],
-      ["Packing list ref.", valueOrDash(c.packingListRef)],
-      ["Goods", valueOrDash(c.goodsDescription)],
+      ["Packing list ref.", addThis(c.packingListRef)],
+      ["Goods", addThis(c.goodsDescription)],
       ["HS code", c.hsCode ? `HS ${c.hsCode.trim()}` : "Add this"],
       ["Quantity", quantityText(c)],
       ["Declared value", valueText(c, valueFixed)],
       ["Currency", fixedValue(c.currency, false)],
-      ["Origin", valueOrDash(c.originCountry)],
-      ["Destination", valueOrDash(c.destinationCountry)],
-      ["Corridor", valueOrDash(c.corridor)],
+      ["Origin", addThis(c.originCountry)],
+      ["Destination", addThis(c.destinationCountry)],
+      ["Corridor", addThis(c.corridor)],
     ],
     y,
     { boldFirstColumn: true },

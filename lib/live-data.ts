@@ -154,22 +154,22 @@ export function topFailReasons(
 }
 
 /**
- * Trust score — packs that passed clean (no fix, no flag) out of all
- * packs checked. Pass the checks that belong to one broker. Empty
- * (percent null) until that broker has checks.
+ * Trust score — packs with nothing to fix, out of all packs checked.
+ * "Passed" means one thing everywhere on the site: fixCount === 0.
+ * Items that need a look do not count against a pack — they are for
+ * the broker to review, not blockers. Pass the checks that belong to
+ * one broker. Empty (percent null) until that broker has checks.
  */
 export function trustScore(checks: LiveCheck[]): {
   total: number;
-  clean: number;
+  passed: number;
   percent: number | null;
 } {
   const total = checks.length;
-  const clean = checks.filter(
-    (c) => c.fixCount === 0 && c.flagCount === 0,
-  ).length;
+  const passed = checks.filter((c) => c.fixCount === 0).length;
   return {
     total,
-    clean,
-    percent: total > 0 ? Math.round((clean / total) * 100) : null,
+    passed,
+    percent: total > 0 ? Math.round((passed / total) * 100) : null,
   };
 }

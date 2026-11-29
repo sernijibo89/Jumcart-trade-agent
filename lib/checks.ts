@@ -106,7 +106,12 @@ export function runDeterministicChecks(
     });
   }
 
-  // 2. HS code format and plausibility.
+  // 2. HS code format and plausibility. A real HS code has 6, 8, or
+  // 10 digits. One exception: a 4-digit code that matches a heading
+  // in our own product list (the goods dropdown fills a 4-digit
+  // heading) is not a fix — the exporter did nothing wrong. It is a
+  // flag: the heading is right, but the broker must give the full
+  // 6-digit code before filing. Never invent a 6-digit code here.
   const hs = clean(input.hsCode).replace(/[^0-9]/g, "");
   if (!hs) {
     findings.push({
@@ -117,13 +122,25 @@ export function runDeterministicChecks(
       source: "rules",
     });
   } else if (hs.length !== 6 && hs.length !== 8 && hs.length !== 10) {
-    findings.push({
-      check: "HS code",
-      result: "fix",
-      explanation: `The HS code "${clean(input.hsCode)}" has ${hs.length} digits. A real HS code has 6, 8, or 10 digits.`,
-      confidence: "high",
-      source: "rules",
-    });
+    const heading = hs.length === 4 ? findHsCode(hs) : undefined;
+    if (heading) {
+      const what = heading.description.charAt(0).toLowerCase() + heading.description.slice(1);
+      findings.push({
+        check: "HS code",
+        result: "flag",
+        explanation: `"${clean(input.hsCode)}" is the heading for ${what}. A full HS code has 6 digits — ask your broker for the 6-digit code for these goods before filing.`,
+        confidence: "medium",
+        source: "rules",
+      });
+    } else {
+      findings.push({
+        check: "HS code",
+        result: "fix",
+        explanation: `The HS code "${clean(input.hsCode)}" has ${hs.length} digits. A real HS code has 6, 8, or 10 digits.`,
+        confidence: "high",
+        source: "rules",
+      });
+    }
   } else {
     const chapter = hs.slice(0, 4);
     const knownOnCorridor = corridor.commonGoods.includes(chapter);

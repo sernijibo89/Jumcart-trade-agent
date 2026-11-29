@@ -408,9 +408,10 @@ export default function DashboardPage() {
   const lowChecks = usage !== null && !isBroker && (left ?? 0) <= 1;
 
   // Overview numbers — from the user's own checks on this device.
-  const passedChecks = list.filter(
-    (c) => c.fixCount === 0 && c.flagCount === 0,
-  );
+  // "Passed" means one thing everywhere on the site: fixCount === 0,
+  // nothing needs a fix. Items that need a look do not count against
+  // a pack — they are for the broker to review.
+  const passedChecks = list.filter((c) => c.fixCount === 0);
   const lookChecks = list.filter(
     (c) => c.flagCount > 0 && c.fixCount === 0,
   );
@@ -463,8 +464,8 @@ export default function DashboardPage() {
       value: String(passedChecks.length),
       sub:
         passedChecks.length === 0
-          ? "No clean packs yet"
-          : "Ready to file",
+          ? "No packs passed yet"
+          : "Ready for your broker",
       alert: false,
     },
     {
@@ -472,7 +473,7 @@ export default function DashboardPage() {
       value: String(fixChecks.length),
       sub:
         fixChecks.length === 0
-          ? "Every pack is clean"
+          ? "Nothing needs a fix"
           : "Fix them on the check page",
       alert: fixChecks.length > 0,
     },
@@ -839,8 +840,8 @@ export default function DashboardPage() {
                   My trust score
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Packs that passed clean, out of all the packs you checked.
-                  Brokers trust a high score.
+                  Packs with nothing to fix, out of all the packs you
+                  checked. Brokers trust a high score.
                 </p>
                 {myScore.percent === null ? (
                   <p className="mt-4 text-slate-600">
@@ -853,8 +854,8 @@ export default function DashboardPage() {
                       {myScore.percent}%
                     </p>
                     <p className="text-slate-600">
-                      {myScore.clean} of {myScore.total} pack
-                      {myScore.total === 1 ? "" : "s"} passed clean
+                      {myScore.passed} of {myScore.total} pack
+                      {myScore.total === 1 ? "" : "s"} with nothing to fix
                     </p>
                   </div>
                 )}

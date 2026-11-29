@@ -253,9 +253,17 @@ export default function AdminPage() {
   const nombaOn = nombaConfigured();
   const paystackOn = paystackConfigured();
 
-  // Today, for the morning digest card.
+  // Live list for the counts — the shared table when it is there,
+  // this device's checks otherwise. The Today card and the Proof
+  // wall both read this one list, so they can never disagree about
+  // the same checks.
+  const liveList = liveChecks ?? list.map(toLiveCheck);
+
+  // Today, for the morning digest card — from the same live list as
+  // the Proof wall. "Passed" means one thing everywhere on the site:
+  // fixCount === 0, nothing needs a fix.
   const todayStr = new Date().toDateString();
-  const checksToday = list.filter(
+  const checksToday = liveList.filter(
     (c) => new Date(c.date).toDateString() === todayStr,
   );
   const passedToday = checksToday.filter((c) => c.fixCount === 0).length;
@@ -277,10 +285,6 @@ export default function AdminPage() {
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 5);
-
-  // Live list for the counts — the shared table when it is there,
-  // this device's checks otherwise.
-  const liveList = liveChecks ?? list.map(toLiveCheck);
 
   // Trust score — from this device's broker checks only. A score
   // belongs to one broker, and the shared table does not carry a
@@ -328,7 +332,7 @@ export default function AdminPage() {
       value: String(needsFix.length),
       sub:
         needsFix.length === 0
-          ? "Every pack is clean"
+          ? "Nothing needs a fix"
           : "Open them below",
       alert: needsFix.length > 0,
     },
@@ -1315,7 +1319,7 @@ export default function AdminPage() {
                   Nothing needs a fix
                 </p>
                 <p className="mt-3 text-emerald-800">
-                  Every pack checked so far is clean.
+                  Every pack checked so far has nothing to fix.
                 </p>
               </div>
             ) : (
@@ -1612,17 +1616,6 @@ export default function AdminPage() {
                     <p className="mt-2 text-sm text-slate-600">
                       {list.length} check{list.length === 1 ? "" : "s"} run
                     </p>
-                    <p className="mt-3 text-sm font-bold text-navy-900">
-                      Trust score:{" "}
-                      {brokerScore.percent === null
-                        ? "—"
-                        : `${brokerScore.percent}%`}
-                    </p>
-                    <p className="mt-1 text-sm text-slate-600">
-                      {brokerScore.percent === null
-                        ? "No score yet — run the first check."
-                        : `${brokerScore.clean} of ${brokerScore.total} pack${brokerScore.total === 1 ? "" : "s"} passed clean`}
-                    </p>
                   </>
                 ) : (
                   <p className="mt-3 text-sm leading-relaxed text-slate-600">
@@ -1631,6 +1624,17 @@ export default function AdminPage() {
                     up here.
                   </p>
                 )}
+                <p className="mt-3 text-sm font-bold text-navy-900">
+                  Trust score:{" "}
+                  {brokerScore.percent === null
+                    ? "—"
+                    : `${brokerScore.percent}%`}
+                </p>
+                <p className="mt-1 text-sm text-slate-600">
+                  {brokerScore.percent === null
+                    ? "No score yet — no packs checked yet."
+                    : `${brokerScore.passed} of ${brokerScore.total} pack${brokerScore.total === 1 ? "" : "s"} with nothing to fix`}
+                </p>
               </div>
               <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
                 <h3 className="font-display text-xl font-bold text-navy-900">

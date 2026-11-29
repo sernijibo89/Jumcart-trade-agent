@@ -1,9 +1,10 @@
-// The passed certificate — a one-page proof that a pack passed all
-// its checks. Only offered when every finding passed; the page that
-// calls this decides that, and this builder only lists what it is
-// given. Nothing is ever invented: the 7 checks listed are the ones
-// that ran and passed, and the verification line points at the real
-// share link for the report.
+// The passed certificate — a one-page proof that a pack has nothing
+// to fix. Only offered when fixCount === 0 — "passed" means one thing
+// everywhere on the site: nothing needs a fix. Items that need a look
+// do not block the certificate; they are listed on it as "for your
+// broker to review", never as passed. Nothing is ever invented: the
+// checks listed are the ones that ran, with their true results, and
+// the verification line points at the real share link for the report.
 
 import { jsPDF } from "jspdf";
 import { reportRef } from "./check-report-pdf";
@@ -34,6 +35,9 @@ export interface CertificateData {
   fixCount: number;
   // The checks that ran and passed, in the checker's own order.
   passedChecks: string[];
+  // The checks that need a look, in the checker's own order — listed
+  // on the certificate as "for your broker to review", never as passed.
+  flaggedChecks: string[];
   shareUrl: string;
   date: string; // ISO date string of the check
 }
@@ -79,7 +83,7 @@ export function buildPassedCertificatePdf(data: CertificateData): jsPDF {
   doc.setFontSize(11);
   doc.setTextColor(...SLATE_700);
   doc.text(
-    data.verdict || "This pack passed every check.",
+    data.verdict || "This pack has nothing to fix.",
     MARGIN + 16,
     y + 58,
   );
@@ -105,13 +109,20 @@ export function buildPassedCertificatePdf(data: CertificateData): jsPDF {
   );
   y += 22;
 
-  // --- The checks that passed ---
-  y = sectionHeading(doc, "The checks — all passed", y);
-  if (data.passedChecks.length === 0) {
+  // --- The checks, with their true results ---
+  y = sectionHeading(
+    doc,
+    data.flaggedChecks.length > 0 ? "The checks" : "The checks — all passed",
+    y,
+  );
+  if (data.passedChecks.length === 0 && data.flaggedChecks.length === 0) {
     y = paragraph(doc, "No checks were listed for this pack.", y);
   } else {
     for (const name of data.passedChecks) {
       y = paragraph(doc, `${name} — Passed.`, y);
+    }
+    for (const name of data.flaggedChecks) {
+      y = paragraph(doc, `${name} — For your broker to review.`, y);
     }
   }
   y += 8;
