@@ -12,6 +12,8 @@ export interface LovedStats {
   totalChecks: number;
   mostCheckedCorridor: string | null;
   mostCheckedCount: number;
+  /** Checks by the visitor on this device, keyed by corridor label. */
+  checksByCorridor: Record<string, number>;
 }
 
 export function loadLovedStats(): LovedStats {
@@ -20,6 +22,7 @@ export function loadLovedStats(): LovedStats {
     totalChecks: 0,
     mostCheckedCorridor: null,
     mostCheckedCount: 0,
+    checksByCorridor: {},
   };
   if (checks.length === 0) return empty;
 
@@ -39,5 +42,6 @@ export function loadLovedStats(): LovedStats {
     totalChecks: checks.length,
     mostCheckedCorridor: best,
     mostCheckedCount: bestCount,
+    checksByCorridor: Object.fromEntries(counts),
   };
 }

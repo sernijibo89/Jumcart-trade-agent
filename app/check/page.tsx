@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { CheckSummary, Finding } from "@/lib/checks";
-import { AGRO_HS_CODES, CORRIDORS, corridorLabel, findCorridor } from "@/lib/corridors";
+import { CORRIDORS, corridorLabel, findCorridor } from "@/lib/corridors";
+import { findProduct, productsForCorridor } from "@/lib/products";
 import { saveCheck, type SavedCheck } from "@/lib/saved-checks";
 import { whatsappReportUrl } from "@/lib/share";
 import {
@@ -164,7 +165,7 @@ const UNITS = ["kg", "tonnes", "bags", "cartons", "pieces", "litres"];
 
 export default function CheckPage() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
-  // Goods picked from the dropdown: a 4-digit HS code on this corridor,
+  // Goods picked from the dropdown: a product name on this corridor,
   // "other" when the user types their own goods, "" when nothing is picked.
   const [goodsPick, setGoodsPick] = useState("");
   const [loading, setLoading] = useState(false);
@@ -208,7 +209,7 @@ export default function CheckPage() {
     const stale =
       goodsPick !== "" &&
       goodsPick !== "other" &&
-      !c.commonGoods.includes(goodsPick);
+      !productsForCorridor(c.id).some((p) => p.name === goodsPick);
     setForm((f) => ({
       ...f,
       corridor: c.id,
@@ -221,11 +222,15 @@ export default function CheckPage() {
   }
 
   // Which dropdown value an example (or any filled form) maps to:
-  // the 4-digit HS code when it is on that corridor's list, else "other".
+  // the first product on that corridor with the form's 4-digit HS code,
+  // else "other".
   function goodsPickFor(f: FormState): string {
     const code4 = f.hsCode.replace(/[^0-9]/g, "").slice(0, 4);
-    if (code4 && findCorridor(f.corridor).commonGoods.includes(code4)) {
-      return code4;
+    if (code4) {
+      const match = productsForCorridor(f.corridor).find(
+        (p) => p.hs === code4,
+      );
+      if (match) return match.name;
     }
     return "other";
   }
@@ -238,15 +243,15 @@ export default function CheckPage() {
   // Picking a good from the dropdown fills the goods description in
   // plain words and the 4-digit HS code. The user can still extend the
   // code to 6 digits in the HS field, or pick "Other goods" and type.
-  function pickGoods(code: string) {
-    setGoodsPick(code);
-    if (code === "" || code === "other") return;
-    const entry = AGRO_HS_CODES.find((e) => e.code === code);
-    if (!entry) return;
+  function pickGoods(name: string) {
+    setGoodsPick(name);
+    if (name === "" || name === "other") return;
+    const product = findProduct(name);
+    if (!product) return;
     setForm((f) => ({
       ...f,
-      goodsDescription: entry.description,
-      hsCode: entry.code,
+      goodsDescription: product.name,
+      hsCode: product.hs,
     }));
   }
 
@@ -473,18 +478,10 @@ export default function CheckPage() {
               onChange={pickGoods}
               options={[
                 { value: "", label: "Choose goods…" },
-                ...findCorridor(form.corridor)
-                  .commonGoods.map((code) =>
-                    AGRO_HS_CODES.find((e) => e.code === code),
-                  )
-                  .filter(
-                    (e): e is { code: string; description: string } =>
-                      Boolean(e),
-                  )
-                  .map((e) => ({
-                    value: e.code,
-                    label: `${e.description} — HS ${e.code}`,
-                  })),
+                ...productsForCorridor(form.corridor).map((p) => ({
+                  value: p.name,
+                  label: `${p.name} — HS ${p.hs}`,
+                })),
                 { value: "other", label: "Other goods — type it below" },
               ]}
             />

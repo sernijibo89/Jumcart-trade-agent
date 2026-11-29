@@ -3,14 +3,19 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CORRIDORS, corridorLabel } from "@/lib/corridors";
+import { productsForCorridor } from "@/lib/products";
 import { loadLovedStats, type LovedStats } from "@/lib/stats";
 
-// "Where it's loved" — five corridor cards plus the visitor's own
-// checks, read from this device only. No counts from other exporters
-// are shown, because there is no shared database yet: the honest line
-// under the cards says so plainly.
+// "Where it's loved" — five corridors as dropdowns, one tap to open.
+// Each dropdown lists that corridor's products (about 100 per corridor),
+// so the homepage stays short instead of a long wall of cards.
+// The visitor's own checks, read from this device only, show on each
+// corridor's header. No counts from other exporters are shown, because
+// there is no shared database yet: the honest line under the list says
+// so plainly.
 export default function LovedSection() {
   const [stats, setStats] = useState<LovedStats | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     setStats(loadLovedStats());
@@ -27,7 +32,8 @@ export default function LovedSection() {
           Where it&apos;s loved
         </h2>
         <p className="mt-4 max-w-2xl text-lg text-slate-600">
-          Five corridors. One check. See where exporters are running checks.
+          Five corridors. One check. Tap a corridor to see the products that
+          move on it.
         </p>
         <p className="mt-4 text-slate-700">
           On this device,{" "}
@@ -57,26 +63,67 @@ export default function LovedSection() {
           </p>
         )}
 
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {CORRIDORS.map((corridor) => (
-            <div
-              key={corridor.id}
-              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card"
-            >
-              <h3 className="text-lg font-bold text-navy-900">
-                {corridorLabel(corridor)}
-              </h3>
-              <p className="mt-2 text-slate-600">
-                Covers {corridor.commonGoods.length} goods codes.
-              </p>
-              <Link
-                href="/check"
-                className="mt-4 inline-block font-semibold text-gold-700 underline"
+        <div className="mt-10 space-y-4">
+          {CORRIDORS.map((corridor) => {
+            const products = productsForCorridor(corridor.id);
+            const open = openId === corridor.id;
+            const ownChecks =
+              stats?.checksByCorridor[corridorLabel(corridor)] ?? 0;
+            return (
+              <div
+                key={corridor.id}
+                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card"
               >
-                Run a check on this corridor →
-              </Link>
-            </div>
-          ))}
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setOpenId(open ? null : corridor.id)}
+                  className="flex w-full items-center gap-4 px-6 py-5 text-left transition hover:bg-gold-100/40"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-lg font-bold text-navy-900">
+                      {corridorLabel(corridor)}
+                    </span>
+                    <span className="mt-0.5 block text-sm text-slate-600">
+                      {products.length} products
+                      {ownChecks > 0 &&
+                        ` · ${ownChecks} check${ownChecks === 1 ? "" : "s"} by you`}
+                    </span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-300 text-xl font-bold text-navy-900"
+                  >
+                    {open ? "−" : "+"}
+                  </span>
+                </button>
+
+                {open && (
+                  <div className="border-t border-slate-200 px-6 py-5">
+                    <ul className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
+                      {products.map((product) => (
+                        <li
+                          key={product.name}
+                          className="rounded-full bg-slate-50 px-3 py-1.5 text-sm text-slate-700"
+                        >
+                          <span className="font-mono font-bold text-navy-900">
+                            {product.hs}
+                          </span>{" "}
+                          {product.name}
+                        </li>
+                      ))}
+                    </ul>
+                    <Link
+                      href="/check"
+                      className="mt-5 inline-block font-semibold text-gold-700 underline"
+                    >
+                      Run a check on this corridor →
+                    </Link>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
 
         <p className="mt-8 text-sm text-slate-500">

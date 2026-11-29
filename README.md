@@ -329,6 +329,12 @@ curl -X POST http://localhost:3000/api/check \
   the same lists, so they show the new codes with no other change.
   Nothing else changed.
 
+## v0.8.16 — Homepage corridors as dropdowns, ~100 products per corridor
+
+- The homepage "Where it's loved" section is now five tap-to-open dropdowns instead of a long card list. Each header shows the route, its product count and your own checks on that corridor; opening one lists its products (name + HS code, scrollable) with a "Run a check" link.
+- New product catalogue (lib/products.ts): 308 real farm and food products, each with a verified 4-digit HS code and the corridors it moves on. Per-corridor counts: Nigeria→Ghana 105, Nigeria→Kenya 104, Nigeria→South Africa 104, Ghana→Nigeria 99, Kenya→Uganda 101.
+- The master HS list grew from 33 to 92 codes (verified against published HS lists, same as before: yams/cassava 0714, flours 1101–1109, oils 1507–1517, prepared fish 1604, sugar goods 1702–1704, bread/biscuits 1905, jams 2007 and more). Each corridor's goods are now derived from its products, and the check form's Goods dropdown lists product names (picking one fills the name + HS code) instead of code descriptions. The corridors page, HS lookup and print checklists pick the new codes up automatically.
+
 ## v0.8.15 — Password sign-in for both dashboards
 
 - /admin and /dashboard now ask you to sign in first (new /signin page, navy + gold). Two server-only passwords, set in Vercel as Secrets: ADMIN_PASSWORD opens /admin, DASHBOARD_PASSWORD opens /dashboard (the admin password opens both). The session is a 7-day cookie holding a SHA-256 of "role:password" — no database, no extra secret; changing a password ends old sessions. Middleware (middleware.ts, Edge) checks the cookie; signed-out visitors are sent to /signin with ?next=.
