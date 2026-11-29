@@ -15,6 +15,7 @@ import {
   canCheck,
   checksLeft,
   checksUsed,
+  formatNaira,
   freeLeft,
   isUnlimited,
   loadUsage,
@@ -264,7 +265,7 @@ export default function DashboardPage() {
                       month: "short",
                       year: "numeric",
                     })}. Buy the pass again to renew.`
-                  : `Unlimited checks, on every corridor. You pay $${BROKER_PRICE} per cleared shipment — only when a shipment clears.`}
+                  : `Unlimited checks, on every corridor. You pay ${formatNaira(BROKER_PRICE)} per cleared shipment — only when a shipment clears.`}
               </p>
             )}
 
@@ -289,7 +290,7 @@ export default function DashboardPage() {
                   href="#subscribe"
                   className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
                 >
-                  Get 5 more checks — ${PACK_PRICE}
+                  Get 5 more checks — {formatNaira(PACK_PRICE)}
                 </a>
               )}
               {usage.plan !== "broker" && (
@@ -297,7 +298,7 @@ export default function DashboardPage() {
                   href="#subscribe"
                   className="rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
                 >
-                  Broker plan — ${BROKER_PRICE} per cleared shipment
+                  Broker plan — {formatNaira(BROKER_PRICE)} per cleared shipment
                 </a>
               )}
             </div>

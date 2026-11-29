@@ -1,9 +1,10 @@
 // Plan and check usage, saved in this browser only.
 // When accounts arrive, this moves to the server.
-// The free demo gives 5 checks. A single check costs $10, a pack of 5
-// costs $39. The broker plan ($49 per cleared shipment) and the broker
-// monthly pass ($199 for 30 days) have unlimited checks.
+// The free demo gives 5 checks. A single check costs ₦15,000, a pack of 5
+// costs ₦56,000. The broker plan (₦70,000 per cleared shipment) and the broker
+// monthly pass (₦286,000 for 30 days) have unlimited checks.
 // A plan picked before payment is saved as pending until it is paid for.
+// All prices are in Naira — Paystack only offers Naira checkout here.
 
 export type Plan = "free" | "single" | "pack" | "broker" | "broker-monthly";
 
@@ -25,12 +26,17 @@ export interface Usage {
 
 export const FREE_CHECKS = 5;
 export const SINGLE_CHECKS = 1;
-export const SINGLE_PRICE = 10;
+export const SINGLE_PRICE = 15000;
 export const PACK_CHECKS = 5;
-export const PACK_PRICE = 39;
-export const BROKER_PRICE = 49;
-export const BROKER_MONTHLY_PRICE = 199;
+export const PACK_PRICE = 56000;
+export const BROKER_PRICE = 70000;
+export const BROKER_MONTHLY_PRICE = 286000;
 export const BROKER_MONTHLY_DAYS = 30;
+
+/** A Naira amount as plain words, e.g. 15000 → "₦15,000". */
+export function formatNaira(n: number): string {
+  return `₦${Math.round(n).toLocaleString("en-NG")}`;
+}
 
 export const USAGE_KEY = "jumcart-trade-usage";
 
@@ -166,11 +172,11 @@ export function planLabel(plan: Plan): string {
 
 /** One line that names a plan and its price, in plain words. */
 export function planSummary(plan: Plan): string {
-  if (plan === "broker") return `Broker plan — $${BROKER_PRICE} per cleared shipment`;
+  if (plan === "broker") return `Broker plan — ${formatNaira(BROKER_PRICE)} per cleared shipment`;
   if (plan === "broker-monthly")
-    return `Broker monthly — $${BROKER_MONTHLY_PRICE} for ${BROKER_MONTHLY_DAYS} days`;
-  if (plan === "pack") return `5-check pack — ${PACK_CHECKS} checks for $${PACK_PRICE}`;
-  if (plan === "single") return `Single check — $${SINGLE_PRICE} for 1 check`;
+    return `Broker monthly — ${formatNaira(BROKER_MONTHLY_PRICE)} for ${BROKER_MONTHLY_DAYS} days`;
+  if (plan === "pack") return `5-check pack — ${PACK_CHECKS} checks for ${formatNaira(PACK_PRICE)}`;
+  if (plan === "single") return `Single check — ${formatNaira(SINGLE_PRICE)} for 1 check`;
   return "Free demo — 5 free checks";
 }
 
@@ -189,7 +195,7 @@ export function useOneCheck(): Usage {
   return usage;
 }
 
-/** Checkout: $10 for 1 check. Called after payment succeeds. */
+/** Checkout: ₦15,000 for 1 check. Called after payment succeeds. */
 export function applySingleCheckout(): Usage {
   const usage = loadUsage();
   usage.plan = "single";
@@ -201,7 +207,7 @@ export function applySingleCheckout(): Usage {
   return usage;
 }
 
-/** Checkout: $39 for 5 more checks. Called after payment succeeds. */
+/** Checkout: ₦56,000 for 5 more checks. Called after payment succeeds. */
 export function applyPackCheckout(): Usage {
   const usage = loadUsage();
   usage.plan = "pack";
@@ -213,7 +219,7 @@ export function applyPackCheckout(): Usage {
   return usage;
 }
 
-/** Checkout: broker plan, $49 per cleared shipment, unlimited checks. Called after payment succeeds. */
+/** Checkout: broker plan, ₦70,000 per cleared shipment, unlimited checks. Called after payment succeeds. */
 export function applyBrokerCheckout(): Usage {
   const usage = loadUsage();
   usage.plan = "broker";
@@ -224,7 +230,7 @@ export function applyBrokerCheckout(): Usage {
 }
 
 /**
- * Checkout: broker monthly pass, $199 for 30 days, unlimited checks.
+ * Checkout: broker monthly pass, ₦286,000 for 30 days, unlimited checks.
  * Called after payment succeeds. The pass ends 30 days from now and
  * never renews itself — the broker buys it again to renew.
  */

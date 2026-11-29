@@ -14,6 +14,7 @@ import {
   applyBrokerMonthlyCheckout,
   applyPackCheckout,
   applySingleCheckout,
+  formatNaira,
   savePendingPlan,
   type Plan,
 } from "@/lib/usage";
@@ -134,7 +135,7 @@ export default function SubscribePanel({
       key: paystackPublicKey(),
       email: cleanEmail,
       amount: planAmountCents(plan),
-      currency: "USD",
+      currency: "NGN",
       metadata: { plan },
       callback: () => {
         setBusy(false);
@@ -150,28 +151,28 @@ export default function SubscribePanel({
   }
 
   function planTitle(plan: Plan): string {
-    if (plan === "single") return `1 check — $${SINGLE_PRICE}`;
-    if (plan === "pack") return `5 checks — $${PACK_PRICE}`;
-    if (plan === "broker") return `Broker plan — $${BROKER_PRICE}`;
-    return `Broker monthly — $${BROKER_MONTHLY_PRICE}`;
+    if (plan === "single") return `1 check — ${formatNaira(SINGLE_PRICE)}`;
+    if (plan === "pack") return `5 checks — ${formatNaira(PACK_PRICE)}`;
+    if (plan === "broker") return `Broker plan — ${formatNaira(BROKER_PRICE)}`;
+    return `Broker monthly — ${formatNaira(BROKER_MONTHLY_PRICE)}`;
   }
 
   function planBlurb(plan: Plan): string {
     if (plan === "single")
-      return `For exporters with one file to check. $${SINGLE_PRICE} for 1 check. Use it on any corridor, any time. Suggested price.`;
+      return `For exporters with one file to check. ${formatNaira(SINGLE_PRICE)} for 1 check. Use it on any corridor, any time. Suggested price.`;
     if (plan === "pack")
-      return `For exporters. $${PACK_PRICE} buys ${PACK_CHECKS} checks — $${(PACK_PRICE / PACK_CHECKS).toFixed(2)} a check. Use them on any corridor, any time. Suggested price.`;
+      return `For exporters. ${formatNaira(PACK_PRICE)} buys ${PACK_CHECKS} checks — ${formatNaira(PACK_PRICE / PACK_CHECKS)} a check. Use them on any corridor, any time. Suggested price.`;
     if (plan === "broker")
-      return `For licensed brokers. $${BROKER_PRICE} per cleared shipment, unlimited checks. You pay only when a shipment clears. Suggested price.`;
-    return `For busy brokers. $${BROKER_MONTHLY_PRICE} for a ${BROKER_MONTHLY_DAYS}-day pass, unlimited checks. 30-day pass, renew anytime. Suggested price.`;
+      return `For licensed brokers. ${formatNaira(BROKER_PRICE)} per cleared shipment, unlimited checks. You pay only when a shipment clears. Suggested price.`;
+    return `For busy brokers. ${formatNaira(BROKER_MONTHLY_PRICE)} for a ${BROKER_MONTHLY_DAYS}-day pass, unlimited checks. 30-day pass, renew anytime. Suggested price.`;
   }
 
   function pendingLabel(plan: Plan): string {
-    if (plan === "single") return `Get 1 check — $${SINGLE_PRICE}`;
-    if (plan === "pack") return `Get ${PACK_CHECKS} checks — $${PACK_PRICE}`;
+    if (plan === "single") return `Get 1 check — ${formatNaira(SINGLE_PRICE)}`;
+    if (plan === "pack") return `Get ${PACK_CHECKS} checks — ${formatNaira(PACK_PRICE)}`;
     if (plan === "broker")
-      return `Broker plan — $${BROKER_PRICE} per cleared shipment`;
-    return `Broker monthly — $${BROKER_MONTHLY_PRICE} for ${BROKER_MONTHLY_DAYS} days`;
+      return `Broker plan — ${formatNaira(BROKER_PRICE)} per cleared shipment`;
+    return `Broker monthly — ${formatNaira(BROKER_MONTHLY_PRICE)} for ${BROKER_MONTHLY_DAYS} days`;
   }
 
   function planCard(plan: Plan, dark: boolean) {

@@ -23,12 +23,12 @@ farm goods first.
 
 ## Who pays
 
-- **Licensed customs brokers and freight forwarders** — $49 per cleared
-  shipment, or $199 for a 30-day pass with unlimited checks.
-- **Exporters** — $10 for 1 check, or $39 for 5 checks.
+- **Licensed customs brokers and freight forwarders** — ₦70,000 per cleared
+  shipment, or ₦286,000 for a 30-day pass with unlimited checks.
+- **Exporters** — ₦15,000 for 1 check, or ₦56,000 for 5 checks.
 
-A shipment stuck 3 days at Apapa burns about $375 in demurrage. One check
-is $10. A lost buyer costs the whole shipment.
+A shipment stuck 3 days at Apapa burns about ₦538,000 in demurrage. One check
+is ₦15,000. A lost buyer costs the whole shipment.
 
 ## What is in this repo (v0.3)
 
@@ -205,8 +205,8 @@ curl -X POST http://localhost:3000/api/waitlist \
   7 checks on every file. The /corridors page says "Five corridors. All
   live now."
 - Real checkout on the subscribe panel (components/SubscribePanel.tsx):
-  Paystack inline (NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY, USD, $5 → 500 cents,
-  $25 → 2500 cents) and Nomba (NEXT_PUBLIC_NOMBA_CHECKOUT_URL, opens in a
+  Paystack inline (NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY, NGN, ₦15,000 → 1500000
+  kobo, ₦286,000 → 28600000 kobo) and Nomba (NEXT_PUBLIC_NOMBA_CHECKOUT_URL, opens in a
   new tab). Each payment button shows only when its key is set. A voucher
   code input sits under the Nomba button and on the dashboard.
 - Voucher codes (lib/voucher.ts, server only): "JT-" + first 6 uppercase hex
@@ -339,6 +339,10 @@ curl -X POST http://localhost:3000/api/waitlist \
   the "All farm-goods codes we know" section and the checker all read
   the same lists, so they show the new codes with no other change.
   Nothing else changed.
+
+## v0.8.10 — Naira checkout: ₦15,000 / ₦56,000 / ₦70,000 / ₦286,000
+
+- Paystack only offers Naira checkout on this account, so the site now charges in Naira: `currency: "NGN"` in SubscribePanel, amounts in kobo (lib/payments.ts `planAmountCents`), prices in lib/usage.ts (`SINGLE_PRICE` 15000, `PACK_PRICE` 56000, `BROKER_PRICE` 70000, `BROKER_MONTHLY_PRICE` 286000). New `formatNaira()` helper in lib/usage.ts — every price label on the site (pricing page, homepage FAQ/strip, terms, dashboard, admin voucher dropdown, subscribe panel) reads from the same constants. Rate used: 1 USD = ₦1,434.8 (29 Nov 2026). Anchor line: "3 days at Apapa burns about ₦538,000 in demurrage. One check is ₦15,000." The check form's declared-value currency dropdown is unchanged — that is the shipment's currency, not the checkout. Still needed before any payment works: set `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` in Vercel (Nomba link still not received).
 
 ## v0.8.9 — Homepage video swapped to the remake, pricing removed
 

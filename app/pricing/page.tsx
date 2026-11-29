@@ -18,35 +18,35 @@ const TIERS = [
   {
     name: "Single check",
     who: "For exporters with one file to check",
-    price: "$10",
+    price: "₦15,000",
     priceNote: "for 1 check. Suggested price.",
     points: [
-      "1 check for $10 — check one pack before your broker files it",
+      "1 check for ₦15,000 — check one pack before your broker files it",
       "Plain-word report on the file",
       "Use it on any corridor, any time",
     ],
-    cta: "Get 1 check — $10",
+    cta: "Get 1 check — ₦15,000",
     href: "/check",
     dark: false,
   },
   {
     name: "5-check pack",
     who: "For exporters who sell goods abroad",
-    price: "$39",
-    priceNote: "for 5 checks — $7.80 a check. Suggested price.",
+    price: "₦56,000",
+    priceNote: "for 5 checks — ₦11,200 a check. Suggested price.",
     points: [
-      "5 checks for $39 — check every pack before your broker files it",
+      "5 checks for ₦56,000 — check every pack before your broker files it",
       "Plain-word report on every file",
       "Your checks saved in My checks on this device",
     ],
-    cta: "Get 5 checks — $39",
+    cta: "Get 5 checks — ₦56,000",
     href: "/dashboard",
     dark: false,
   },
   {
     name: "Broker",
     who: "For licensed brokers and forwarders",
-    price: "$49",
+    price: "₦70,000",
     priceNote: "per cleared shipment. No setup fee. Suggested price.",
     points: [
       "Check every file before you file it",
@@ -54,21 +54,21 @@ const TIERS = [
       "Fewer rejected packs, faster clearance",
       "Our promise: if a pack we pass gets rejected for a paperwork error, your next shipment is free",
     ],
-    cta: "Broker plan — $49",
+    cta: "Broker plan — ₦70,000",
     href: "/dashboard",
     dark: true,
   },
   {
     name: "Broker monthly",
     who: "For busy brokers clearing 10 or more shipments a month",
-    price: "$199",
+    price: "₦286,000",
     priceNote: "for a 30-day pass. 30-day pass, renew anytime. Suggested price.",
     points: [
       "Unlimited checks for 30 days",
       "A pass, not a subscription — it never renews itself",
       "Buy it again when you want another 30 days",
     ],
-    cta: "Broker monthly — $199",
+    cta: "Broker monthly — ₦286,000",
     href: "/dashboard",
     dark: true,
   },
@@ -77,19 +77,19 @@ const TIERS = [
 const FAQS = [
   {
     q: "Can the price change?",
-    a: "$10 for 1 check, $39 for 5 checks, $49 per cleared shipment and $199 for a 30-day broker pass are suggested starting prices. A broker moving many shipments can agree a different price with us. There are no hidden fees.",
+    a: "₦15,000 for 1 check, ₦56,000 for 5 checks, ₦70,000 per cleared shipment and ₦286,000 for a 30-day broker pass are suggested starting prices. A broker moving many shipments can agree a different price with us. There are no hidden fees.",
   },
   {
     q: "Do I pay if the check says fix?",
-    a: "No. Your first 5 demo checks are free to run. A $10 single check or a $39 pack gives you checks, and broker shipments are per cleared shipment — you only pay when a shipment clears. A file that needs a fix costs you nothing.",
+    a: "No. Your first 5 demo checks are free to run. A ₦15,000 single check or a ₦56,000 pack gives you checks, and broker shipments are per cleared shipment — you only pay when a shipment clears. A file that needs a fix costs you nothing.",
   },
   {
     q: "Is there a monthly fee?",
-    a: "Only if you choose the broker monthly plan — $199 for a 30-day pass with unlimited checks. It is a pass you buy again to renew; it never renews itself. Per-shipment pricing has no monthly charge, and there is no setup fee on any tier.",
+    a: "Only if you choose the broker monthly plan — ₦286,000 for a 30-day pass with unlimited checks. It is a pass you buy again to renew; it never renews itself. Per-shipment pricing has no monthly charge, and there is no setup fee on any tier.",
   },
   {
     q: "What happens when my 5 free checks are done?",
-    a: "The check page will ask you to pick a plan — $10 for 1 check, $39 for 5 checks, $49 per cleared shipment, or the $199 monthly broker pass. You pay through secure checkout. Pick a plan on the check page and you land on your dashboard, ready to check again.",
+    a: "The check page will ask you to pick a plan — ₦15,000 for 1 check, ₦56,000 for 5 checks, ₦70,000 per cleared shipment, or the ₦286,000 monthly broker pass. You pay through secure checkout. Pick a plan on the check page and you land on your dashboard, ready to check again.",
   },
   {
     q: "What is the broker promise?",
@@ -112,8 +112,8 @@ export default function PricingPage() {
 
         <div className="mt-8 rounded-2xl border border-gold-200 bg-gold-100/60 p-6 shadow-card">
           <p className="text-lg font-bold leading-relaxed text-navy-900">
-            A shipment stuck 3 days at Apapa burns about $375 in demurrage.
-            One check is $10. A lost buyer costs the whole shipment.
+            A shipment stuck 3 days at Apapa burns about ₦538,000 in demurrage.
+            One check is ₦15,000. A lost buyer costs the whole shipment.
           </p>
           <p className="mt-2 text-sm text-slate-600">
             Typical port charges — demurrage varies by port and shipping line.

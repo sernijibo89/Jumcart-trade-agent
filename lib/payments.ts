@@ -11,6 +11,7 @@ import {
   PACK_PRICE,
   SINGLE_CHECKS,
   SINGLE_PRICE,
+  formatNaira,
   type Plan,
 } from "@/lib/usage";
 
@@ -42,8 +43,9 @@ export function nombaConfigured(): boolean {
 }
 
 /**
- * Amount in the smallest unit Paystack expects (cents):
- * $10 → 1000, $39 → 3900, $49 → 4900, $199 → 19900.
+ * Amount in the smallest unit Paystack expects (kobo for Naira):
+ * ₦15,000 → 1500000, ₦56,000 → 5600000, ₦70,000 → 7000000,
+ * ₦286,000 → 28600000.
  */
 export function planAmountCents(plan: Plan): number {
   if (plan === "single") return SINGLE_PRICE * 100;
@@ -54,10 +56,10 @@ export function planAmountCents(plan: Plan): number {
 }
 
 export function planPriceLabel(plan: Plan): string {
-  if (plan === "single") return `$${SINGLE_PRICE} for 1 check`;
-  if (plan === "pack") return `$${PACK_PRICE} for ${PACK_CHECKS} checks`;
-  if (plan === "broker") return `$${BROKER_PRICE} per cleared shipment`;
+  if (plan === "single") return `${formatNaira(SINGLE_PRICE)} for 1 check`;
+  if (plan === "pack") return `${formatNaira(PACK_PRICE)} for ${PACK_CHECKS} checks`;
+  if (plan === "broker") return `${formatNaira(BROKER_PRICE)} per cleared shipment`;
   if (plan === "broker-monthly")
-    return `$${BROKER_MONTHLY_PRICE} for ${BROKER_MONTHLY_DAYS} days`;
+    return `${formatNaira(BROKER_MONTHLY_PRICE)} for ${BROKER_MONTHLY_DAYS} days`;
   return "Free";
 }
