@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { aiIsConfigured, runAiCheck } from "@/lib/ai-check";
 import { runDeterministicChecks, summarise, type ShipmentInput } from "@/lib/checks";
+import { findCorridor } from "@/lib/corridors";
 import { getServiceClient, supabaseIsConfigured } from "@/lib/supabase";
 
 function asString(value: unknown): string {
@@ -37,7 +38,10 @@ export async function POST(req: NextRequest) {
   };
 
   // 1. Deterministic rules first — these always run, with or without AI.
-  const findings = runDeterministicChecks(input);
+  // The selected corridor's pack drives the HS and documents checks.
+  // Unknown corridor values fall back to Nigeria -> Ghana.
+  const corridor = findCorridor(asString(body.corridor));
+  const findings = runDeterministicChecks(input, corridor);
 
   // 2. AI check second — only when a Groq key is set. Never blocks the answer.
   let aiUsed = false;
@@ -62,7 +66,7 @@ export async function POST(req: NextRequest) {
     try {
       const client = getServiceClient();
       await client?.from("checks").insert({
-        corridor: "ng-gh",
+        corridor: corridor.id,
         hs_code: input.hsCode || null,
         result: { summary, findings },
       });
@@ -76,6 +80,6 @@ export async function POST(req: NextRequest) {
     findings,
     aiUsed,
     aiNote,
-    corridor: "ng-gh",
+    corridor: corridor.id,
   });
 }

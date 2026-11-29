@@ -93,32 +93,158 @@ export interface Corridor {
   id: string;
   origin: string;
   destination: string;
+  /** "live" = you can check it today. "soon" = opening soon, same rules. */
+  status: "live" | "soon";
   goodsFocus: string;
+  /** 4-digit HS codes from AGRO_HS_CODES that are common on this corridor. */
+  commonGoods: string[];
   requiredDocuments: string[];
   originRulePlain: string;
+}
+
+const ALL_AGRO_CODES: string[] = AGRO_HS_CODES.map((entry) => entry.code);
+
+function corridorDocuments(origin: string, destination: string): string[] {
+  return [
+    "Commercial invoice",
+    "Packing list",
+    "AfCFTA certificate of origin",
+    "Phytosanitary certificate (for plant goods)",
+    "Bill of lading or airwaybill",
+    `${origin} export declaration form`,
+    `${destination} import declaration form`,
+  ];
+}
+
+function originRule(origin: string, adjective: string): string {
+  return (
+    "Under AfCFTA, farm goods grown or harvested in " +
+    origin +
+    " count as " +
+    adjective +
+    " goods. Processed goods must meet the rule for that product. " +
+    "Your broker checks the exact rule for your goods before filing."
+  );
 }
 
 export const NIGERIA_GHANA: Corridor = {
   id: "ng-gh",
   origin: "Nigeria",
   destination: "Ghana",
+  status: "live",
   goodsFocus: "Food and farm goods first",
-  requiredDocuments: [
-    "Commercial invoice",
-    "Packing list",
-    "AfCFTA certificate of origin",
-    "Phytosanitary certificate (for plant goods)",
-    "Bill of lading or airwaybill",
-    "Nigeria export declaration form",
-    "Ghana import declaration form",
-  ],
-  originRulePlain:
-    "Under AfCFTA, farm goods grown or harvested in Nigeria count as " +
-    "Nigerian goods. Processed goods must meet the rule for that product. " +
-    "Your broker checks the exact rule for your goods before filing.",
+  commonGoods: ALL_AGRO_CODES,
+  requiredDocuments: corridorDocuments("Nigeria", "Ghana"),
+  originRulePlain: originRule("Nigeria", "Nigerian"),
 };
 
-export const CORRIDORS: Corridor[] = [NIGERIA_GHANA];
+export const NIGERIA_KENYA: Corridor = {
+  id: "ng-ke",
+  origin: "Nigeria",
+  destination: "Kenya",
+  status: "soon",
+  goodsFocus: "Food and farm goods first",
+  commonGoods: [
+    "1801", // Cocoa beans
+    "1511", // Palm oil
+    "1202", // Groundnuts (peanuts)
+    "1207", // Other oil seeds, such as sesame
+    "0713", // Dried beans, peas and lentils
+    "0904", // Pepper and dried chillies
+    "1005", // Maize (corn)
+    "1006", // Rice
+    "1701", // Cane or beet sugar
+    "0901", // Coffee
+  ],
+  requiredDocuments: corridorDocuments("Nigeria", "Kenya"),
+  originRulePlain: originRule("Nigeria", "Nigerian"),
+};
+
+export const NIGERIA_SOUTH_AFRICA: Corridor = {
+  id: "ng-za",
+  origin: "Nigeria",
+  destination: "South Africa",
+  status: "soon",
+  goodsFocus: "Food and farm goods first",
+  commonGoods: [
+    "1801", // Cocoa beans
+    "1511", // Palm oil
+    "1202", // Groundnuts (peanuts)
+    "1207", // Other oil seeds, such as sesame
+    "0713", // Dried beans, peas and lentils
+    "0904", // Pepper and dried chillies
+    "1005", // Maize (corn)
+    "0901", // Coffee
+    "0902", // Tea
+    "1701", // Cane or beet sugar
+  ],
+  requiredDocuments: corridorDocuments("Nigeria", "South Africa"),
+  originRulePlain: originRule("Nigeria", "Nigerian"),
+};
+
+export const GHANA_NIGERIA: Corridor = {
+  id: "gh-ng",
+  origin: "Ghana",
+  destination: "Nigeria",
+  status: "soon",
+  goodsFocus: "Food and farm goods first",
+  commonGoods: [
+    "1801", // Cocoa beans
+    "0803", // Bananas and plantains
+    "0804", // Dates, figs and pineapples
+    "0805", // Oranges, lemons and other citrus
+    "1005", // Maize (corn)
+    "1006", // Rice
+    "1511", // Palm oil
+    "1701", // Cane or beet sugar
+    "1202", // Groundnuts (peanuts)
+    "0901", // Coffee
+  ],
+  requiredDocuments: corridorDocuments("Ghana", "Nigeria"),
+  originRulePlain: originRule("Ghana", "Ghanaian"),
+};
+
+export const KENYA_UGANDA: Corridor = {
+  id: "ke-ug",
+  origin: "Kenya",
+  destination: "Uganda",
+  status: "soon",
+  goodsFocus: "Food and farm goods first",
+  commonGoods: [
+    "0902", // Tea
+    "0901", // Coffee
+    "1005", // Maize (corn)
+    "0708", // Beans and other legumes, fresh or chilled
+    "0713", // Dried beans, peas and lentils
+    "0701", // Potatoes, fresh or chilled
+    "1701", // Cane or beet sugar
+    "1006", // Rice
+    "0803", // Bananas and plantains
+    "0805", // Oranges, lemons and other citrus
+  ],
+  requiredDocuments: corridorDocuments("Kenya", "Uganda"),
+  originRulePlain: originRule("Kenya", "Kenyan"),
+};
+
+export const CORRIDORS: Corridor[] = [
+  NIGERIA_GHANA,
+  NIGERIA_KENYA,
+  NIGERIA_SOUTH_AFRICA,
+  GHANA_NIGERIA,
+  KENYA_UGANDA,
+];
+
+export function corridorLabel(corridor: Corridor): string {
+  return `${corridor.origin} → ${corridor.destination}`;
+}
+
+export function findCorridor(id: string): Corridor {
+  return CORRIDORS.find((c) => c.id === id) ?? NIGERIA_GHANA;
+}
+
+export function isKnownCorridor(id: string): boolean {
+  return CORRIDORS.some((c) => c.id === id);
+}
 
 export function findHsCode(code: string): HsCodeEntry | undefined {
   const clean = code.replace(/[^0-9]/g, "");

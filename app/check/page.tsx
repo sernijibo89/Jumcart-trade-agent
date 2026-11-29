@@ -3,8 +3,10 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import type { CheckSummary, Finding } from "@/lib/checks";
+import { CORRIDORS, corridorLabel, findCorridor } from "@/lib/corridors";
 
 type FormState = {
+  corridor: string;
   exporterName: string;
   importerName: string;
   packingExporterName: string;
@@ -22,6 +24,7 @@ type FormState = {
 };
 
 const EMPTY_FORM: FormState = {
+  corridor: "ng-gh",
   exporterName: "",
   importerName: "",
   packingExporterName: "",
@@ -39,6 +42,7 @@ const EMPTY_FORM: FormState = {
 };
 
 const CLEAN_EXAMPLE: FormState = {
+  corridor: "ng-gh",
   exporterName: "Green Harvest Agro Ltd",
   importerName: "Accra Foods Ltd",
   packingExporterName: "Green Harvest Agro Ltd",
@@ -56,6 +60,7 @@ const CLEAN_EXAMPLE: FormState = {
 };
 
 const BROKEN_EXAMPLE: FormState = {
+  corridor: "ng-gh",
   exporterName: "Green Harvest Agro Ltd",
   importerName: "Accra Foods Ltd",
   packingExporterName: "Green Harvest Trading Co",
@@ -118,6 +123,19 @@ export default function CheckPage() {
   function set(key: keyof FormState, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
   }
+
+  // Picking a corridor sets the origin and destination to match it.
+  function setCorridor(id: string) {
+    const c = findCorridor(id);
+    setForm((f) => ({
+      ...f,
+      corridor: c.id,
+      originCountry: c.origin,
+      destinationCountry: c.destination,
+    }));
+  }
+
+  const selectedCorridor = findCorridor(form.corridor);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -237,6 +255,30 @@ export default function CheckPage() {
             <h2 className="font-display text-2xl font-bold text-navy-900">
               Packing list + route
             </h2>
+            <div>
+              <label htmlFor="corridor" className="block text-sm font-semibold text-navy-900">
+                Corridor
+              </label>
+              <select
+                id="corridor"
+                value={form.corridor}
+                onChange={(e) => setCorridor(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
+              >
+                {CORRIDORS.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {corridorLabel(c)}
+                    {c.status === "live" ? " — live now" : " — opening soon"}
+                  </option>
+                ))}
+              </select>
+              {selectedCorridor.status === "soon" && (
+                <p className="mt-2 rounded-lg border border-gold-200 bg-gold-100/60 px-3 py-2 text-sm text-slate-700">
+                  This corridor opens soon — the check below uses the same
+                  rules as the live corridor.
+                </p>
+              )}
+            </div>
             <Field label="Exporter name (packing list)" value={form.packingExporterName} onChange={(v) => set("packingExporterName", v)} placeholder="Must match the invoice name" />
             <Field label="Packing list ref" value={form.packingListRef} onChange={(v) => set("packingListRef", v)} placeholder="e.g. PL-2026-014" />
             <Field label="Country of origin" value={form.originCountry} onChange={(v) => set("originCountry", v)} placeholder="Nigeria" />

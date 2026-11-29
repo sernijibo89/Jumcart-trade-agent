@@ -1,6 +1,7 @@
 import Link from "next/link";
 import WaitlistForm from "@/components/WaitlistForm";
-import { NIGERIA_GHANA, AGRO_HS_CODES } from "@/lib/corridors";
+import CorridorCard from "@/components/CorridorCard";
+import { CORRIDORS, AGRO_HS_CODES } from "@/lib/corridors";
 
 const PAINS = [
   {
@@ -64,8 +65,16 @@ const FAQS = [
     a: "Fix it before you file. The report tells you exactly what is wrong in plain words — for example, the names on the two documents do not match. Fix it, run the check again, and take the clean report to your broker.",
   },
   {
+    q: "Which countries can I check today?",
+    a: "Nigeria to Ghana is live now. Nigeria to Kenya, Nigeria to South Africa, Ghana to Nigeria, and Kenya to Uganda are opening soon — you can already run a check on them, using the same rules, and join the waitlist for the corridor you want.",
+  },
+  {
+    q: "Do you keep my documents?",
+    a: "No. The demo only reads the lines you paste into the form. We do not store your invoice or packing list, and nothing is filed. Your broker keeps your real documents.",
+  },
+  {
     q: "Which countries first?",
-    a: "Nigeria to Ghana, for food and farm goods first. More routes open as brokers join the waitlist and ask for them.",
+    a: "Nigeria to Ghana, for food and farm goods first. Nigeria to Kenya, Nigeria to South Africa, Ghana to Nigeria, and Kenya to Uganda open next, as brokers join the waitlist and ask for them.",
   },
   {
     q: "Who pays for this?",
@@ -96,7 +105,7 @@ export default function Home() {
         />
         <div className="relative mx-auto max-w-6xl px-4 py-20 sm:py-28">
           <p className="text-sm font-bold uppercase tracking-[0.2em] text-gold-400">
-            Nigeria → Ghana · Food and farm goods first
+            Nigeria → Ghana live · 4 more corridors opening soon
           </p>
           <h1 className="mt-5 max-w-3xl font-display text-5xl font-bold leading-[1.08] sm:text-6xl">
             Good goods. Stuck at the border?{" "}
@@ -125,6 +134,23 @@ export default function Home() {
             More than 70% of African exporters say bad paperwork is a main
             reason their goods are delayed (ITC, 2022).
           </p>
+        </div>
+      </section>
+
+      {/* Honest live status */}
+      <section className="border-b border-slate-200 bg-slate-50">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-4 text-sm font-medium text-slate-700">
+          <span>
+            <span className="font-bold text-emerald-700">● Rules check: live.</span>
+          </span>
+          <span>
+            <span className="font-bold text-gold-700">● AI check: off</span> until
+            keys are set.
+          </span>
+          <span>
+            <span className="font-bold text-gold-700">● Waitlist: email only</span>{" "}
+            until the database is connected.
+          </span>
         </div>
       </section>
 
@@ -195,41 +221,91 @@ export default function Home() {
             </div>
           ))}
         </div>
-        <div className="mt-10">
+        <div className="mt-10 flex flex-wrap items-center gap-4">
           <Link
             href="/check"
             className="inline-block rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
           >
             Try the free demo check →
           </Link>
+          <a
+            href="/api/sample-report"
+            className="inline-block rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
+          >
+            See a sample report — PDF ↓
+          </a>
         </div>
       </section>
 
-      {/* Who pays */}
+      {/* Video — coming soon */}
       <section className="bg-slate-50">
         <div className="mx-auto max-w-6xl px-4 py-20">
           <div className="gold-rule" />
-          <h2 className="mt-4 font-display text-4xl font-bold text-navy-900">
-            Who pays
+          <p className="mt-4 text-sm font-bold uppercase tracking-[0.2em] text-gold-600">
+            Watch
+          </p>
+          <h2 className="mt-3 font-display text-4xl font-bold leading-tight text-navy-900 sm:text-5xl">
+            See a stuck file get fixed
           </h2>
+          <div className="mt-10 flex min-h-64 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-card">
+            <p className="font-display text-2xl font-bold text-navy-900">
+              Watch: how a stuck file gets fixed — 60 seconds
+            </p>
+            <p className="mt-3 max-w-md text-lg text-slate-600">
+              A short video is coming soon. Until then, try the free demo check
+              — it takes about two minutes.
+            </p>
+            <Link
+              href="/check"
+              className="mt-6 inline-block rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+            >
+              Try the demo check
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Two doors — broker and exporter */}
+      <section className="bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-20">
+          <div className="gold-rule" />
+          <h2 className="mt-4 font-display text-4xl font-bold text-navy-900">
+            Which door are you?
+          </h2>
+          <p className="mt-4 max-w-2xl text-lg text-slate-600">
+            Both doors lead to the same free demo check. Pick the one that
+            sounds like you.
+          </p>
           <div className="mt-10 grid gap-6 md:grid-cols-2">
             <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
-              <h3 className="text-xl font-bold text-navy-900">
-                Brokers and freight forwarders
-              </h3>
+              <h3 className="text-xl font-bold text-navy-900">I am a broker</h3>
               <p className="mt-3 leading-relaxed text-slate-600">
-                You pay per cleared shipment. Fewer rejected files means faster
-                clearance, happier clients, and more shipments through your
-                hands.
+                Check a file before you file it. Fewer rejected packs means
+                faster clearance, happier clients, and more shipments through
+                your hands. You pay per cleared shipment.
               </p>
+              <Link
+                href="/check"
+                className="mt-6 inline-block rounded-full bg-navy-900 px-6 py-3 font-semibold text-white shadow-card transition hover:bg-navy-800"
+              >
+                Check a file as a broker →
+              </Link>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
-              <h3 className="text-xl font-bold text-navy-900">Exporters</h3>
+              <h3 className="text-xl font-bold text-navy-900">
+                I am an exporter
+              </h3>
               <p className="mt-3 leading-relaxed text-slate-600">
-                You pay per shipment after that. One clean check before the
-                goods move can save you days at the port — and a rejected
-                shipment costs far more than a check.
+                Check your pack before your broker files it. One clean check
+                before the goods move can save you days at the port. You pay
+                per shipment after that.
               </p>
+              <Link
+                href="/check"
+                className="mt-6 inline-block rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+              >
+                Check my pack as an exporter →
+              </Link>
             </div>
           </div>
         </div>
@@ -242,33 +318,24 @@ export default function Home() {
           Corridors
         </p>
         <h2 className="mt-3 font-display text-4xl font-bold leading-tight text-navy-900 sm:text-5xl">
-          First corridor: Nigeria → Ghana
+          Five corridors. One live today.
         </h2>
         <p className="mt-4 max-w-2xl text-lg text-slate-600">
-          We start where we can do the best job: one route, one kind of goods.
-          {` ${NIGERIA_GHANA.goodsFocus}.`}
+          We start where we can do the best job: one route live, four more
+          opening soon. Every corridor covers food and farm goods, and every
+          card below shows the documents you need — print the list and tick
+          each one off with your broker.
         </p>
 
-        <div className="mt-10 rounded-2xl border border-slate-200 p-7 shadow-card">
-          <h3 className="text-xl font-bold text-navy-900">
-            Documents you need on this route
-          </h3>
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-            {NIGERIA_GHANA.requiredDocuments.map((doc) => (
-              <li key={doc} className="flex items-start gap-2.5 text-slate-700">
-                <span className="mt-0.5 font-bold text-gold-600">✓</span>
-                {doc}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-7 rounded-xl border border-gold-200 bg-gold-100/60 px-5 py-4 text-slate-700">
-            {NIGERIA_GHANA.originRulePlain}
-          </p>
+        <div className="mt-10 grid gap-6">
+          {CORRIDORS.map((corridor) => (
+            <CorridorCard key={corridor.id} corridor={corridor} />
+          ))}
         </div>
 
         <div className="mt-10 rounded-2xl border border-slate-200 p-7 shadow-card">
           <h3 className="text-xl font-bold text-navy-900">
-            Common farm-goods codes on this route
+            All farm-goods codes we know
           </h3>
           <p className="mt-2 text-slate-600">
             The check knows these codes. Use the full 6-digit code from your

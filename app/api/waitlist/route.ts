@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { isKnownCorridor } from "@/lib/corridors";
 import { getServiceClient, supabaseIsConfigured } from "@/lib/supabase";
 
 const ROLES = ["broker", "exporter", "other"] as const;
@@ -63,8 +64,11 @@ export async function POST(req: NextRequest) {
   const company = typeof body.company === "string" ? body.company.trim() : "";
   const email = typeof body.email === "string" ? body.email.trim() : "";
   const role = typeof body.role === "string" ? body.role.trim() : "";
-  const corridor =
-    typeof body.corridor === "string" ? body.corridor.trim() : "ng-gh";
+  // Tag the signup with the corridor they want. Unknown values fall back
+  // to the live corridor, Nigeria -> Ghana.
+  const rawCorridor =
+    typeof body.corridor === "string" ? body.corridor.trim() : "";
+  const corridor = isKnownCorridor(rawCorridor) ? rawCorridor : "ng-gh";
 
   if (!name || !email) {
     return NextResponse.json(

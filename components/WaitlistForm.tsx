@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { CORRIDORS, corridorLabel } from "@/lib/corridors";
 
 export default function WaitlistForm() {
   const [name, setName] = useState("");
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("broker");
+  const [corridor, setCorridor] = useState("ng-gh");
   const [status, setStatus] = useState<"idle" | "sending" | "done" | "error">(
     "idle",
   );
@@ -20,7 +22,7 @@ export default function WaitlistForm() {
       const res = await fetch("/api/waitlist", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name, company, email, role, corridor: "ng-gh" }),
+        body: JSON.stringify({ name, company, email, role, corridor }),
       });
       const data = (await res.json()) as { ok?: boolean; message?: string; error?: string };
       if (res.ok && data.ok) {
@@ -101,6 +103,24 @@ export default function WaitlistForm() {
           <option value="broker">Licensed broker / freight forwarder</option>
           <option value="exporter">Exporter (I sell goods abroad)</option>
           <option value="other">Other</option>
+        </select>
+      </div>
+      <div>
+        <label htmlFor="wl-corridor" className="block text-sm font-semibold text-navy-900">
+          Corridor I want
+        </label>
+        <select
+          id="wl-corridor"
+          value={corridor}
+          onChange={(e) => setCorridor(e.target.value)}
+          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 bg-white"
+        >
+          {CORRIDORS.map((c) => (
+            <option key={c.id} value={c.id}>
+              {corridorLabel(c)}
+              {c.status === "live" ? " — live now" : " — opening soon"}
+            </option>
+          ))}
         </select>
       </div>
       {status === "error" && (

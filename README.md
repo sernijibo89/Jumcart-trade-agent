@@ -10,7 +10,9 @@ for each check.
 
 It **never auto-submits anything**. The licensed broker always files the pack.
 
-First corridor: **Nigeria → Ghana**, food and farm goods first.
+First corridor: **Nigeria → Ghana**, food and farm goods first. Four more
+corridors are opening soon: Nigeria → Kenya, Nigeria → South Africa,
+Ghana → Nigeria, and Kenya → Uganda.
 
 ## Why this matters
 
@@ -24,23 +26,27 @@ First corridor: **Nigeria → Ghana**, food and farm goods first.
 - **Licensed customs brokers and freight forwarders** — per cleared shipment.
 - **Exporters** — per shipment after that.
 
-## What is in this repo (v0.2)
+## What is in this repo (v0.3)
 
 | Path | What it does |
 | --- | --- |
-| `app/page.tsx` | Landing page: hero, the pain, numbers, 3 steps, who pays, corridors, pricing, trust, FAQ, contact, waitlist |
-| `app/check/page.tsx` | Demo check form (invoice + packing list), with clean and broken examples; results scroll into view |
+| `app/page.tsx` | Landing page: hero, honest status line, the pain, numbers, 3 steps, sample report link, video slot (coming soon), broker/exporter doors, corridors, pricing, trust, FAQ, contact, waitlist |
+| `app/check/page.tsx` | Demo check form with a corridor dropdown (5 corridors); results scroll into view |
 | `app/terms/page.tsx` | Terms of Service in plain English |
 | `app/privacy/page.tsx` | Privacy note in plain English |
 | `components/SiteHeader.tsx` | Header menu on every page (mobile-friendly) |
 | `components/SiteFooter.tsx` | Footer: menu, legal links, "Jumcart is part of P. Gonze Consultancy", enquiry@jumcart.com |
-| `app/api/check/route.ts` | Runs the checks and returns the report |
+| `components/CorridorCard.tsx` | Per-corridor card: status, common goods, documents tick list, print button |
+| `components/WaitlistForm.tsx` | Waitlist form with a corridor dropdown |
+| `app/api/check/route.ts` | Runs the checks using the selected corridor's pack; logs that corridor |
 | `app/api/waitlist/route.ts` | Broker waitlist signup — emails every signup to enquiry@jumcart.com via FormSubmit, and saves to Supabase when keys are set |
-| `lib/checks.ts` | Deterministic rules: HS code, origin rule, name match, value maths |
+| `app/api/sample-report/route.ts` | Serves the 1-page sample check report PDF |
+| `lib/sample-report.ts` | The sample PDF, base64-encoded (the GitHub push tool is text-only) |
+| `lib/checks.ts` | Deterministic rules: HS code, origin rule, name match, value maths — takes a corridor pack |
 | `lib/ai-check.ts` | Groq AI check (strict JSON, temperature 0, 4-second timeout) |
-| `lib/corridors.ts` | Seeded Nigeria → Ghana rules pack: documents, agro HS codes, AfCFTA list |
+| `lib/corridors.ts` | Five corridor packs: Nigeria → Ghana (live), Nigeria → Kenya, Nigeria → South Africa, Ghana → Nigeria, Kenya → Uganda (opening soon); documents, agro HS codes, AfCFTA list |
 | `lib/supabase.ts` | Supabase clients (service role) |
-| `supabase/schema.sql` | `waitlist` and `checks` tables |
+| `supabase/schema.sql` | `waitlist` and `checks` tables (both have a `corridor` column) |
 
 ## Waitlist notifications — read this first
 
@@ -55,7 +61,15 @@ enquiry@jumcart.com on the first submission. Somebody must open that email and
 click the confirmation link before notifications flow. Until then, signups are
 not emailed. Check the enquiry@jumcart.com inbox after the first test signup.
 
-## Run locally
+## Sample report
+
+The home page links "See a sample report — PDF" to `/api/sample-report`.
+It is a 1-page PDF built from the real broken-file demo output (groundnuts,
+HS 999999, mismatched names, USD 20,000 vs USD 12,500): what was wrong, what
+to fix, broker files the pack. The PDF source script is
+`/tmp/build-sample-report.py` (regenerate it from a fresh API response if the
+checker changes); the PDF itself is embedded as base64 in
+`lib/sample-report.ts` because the GitHub push tool carries text files only.
 
 ```bash
 npm install

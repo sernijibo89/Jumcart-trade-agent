@@ -6,6 +6,7 @@ import {
   findHsCode,
   isAgroChapter,
   NIGERIA_GHANA,
+  type Corridor,
 } from "./corridors";
 
 export type CheckResult = "pass" | "flag" | "fix";
@@ -53,7 +54,10 @@ function toNumber(value: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-export function runDeterministicChecks(input: ShipmentInput): Finding[] {
+export function runDeterministicChecks(
+  input: ShipmentInput,
+  corridor: Corridor = NIGERIA_GHANA,
+): Finding[] {
   const findings: Finding[] = [];
 
   // 1. Missing fields — the basics must be there.
@@ -105,13 +109,23 @@ export function runDeterministicChecks(input: ShipmentInput): Finding[] {
       source: "rules",
     });
   } else {
-    const known = findHsCode(hs);
-    if (known) {
+    const chapter = hs.slice(0, 4);
+    const knownOnCorridor = corridor.commonGoods.includes(chapter);
+    if (knownOnCorridor) {
+      const known = findHsCode(hs);
       findings.push({
         check: "HS code",
         result: "pass",
-        explanation: `HS code ${known.code} matches "${known.description}" — a common food and farm good on this corridor.`,
+        explanation: `HS code ${known?.code ?? chapter} matches "${known?.description ?? "a common food and farm good"}" — a common food and farm good on this corridor.`,
         confidence: "high",
+        source: "rules",
+      });
+    } else if (findHsCode(hs)) {
+      findings.push({
+        check: "HS code",
+        result: "flag",
+        explanation: `HS code ${hs} is a farm-goods code, but it is not in our common list for this corridor. Ask your broker to confirm it is the right code for these goods.`,
+        confidence: "medium",
         source: "rules",
       });
     } else if (isAgroChapter(hs)) {
@@ -133,7 +147,7 @@ export function runDeterministicChecks(input: ShipmentInput): Finding[] {
     }
   }
 
-  // 3. AfCFTA origin rule for Nigeria -> Ghana.
+  // 3. AfCFTA origin rule for the selected corridor.
   const origin = clean(input.originCountry);
   const destination = clean(input.destinationCountry);
   if (origin && destination) {
@@ -144,7 +158,7 @@ export function runDeterministicChecks(input: ShipmentInput): Finding[] {
       (p) => p.toLowerCase() === destination.toLowerCase(),
     );
     if (originOk && destOk) {
-      if (findHsCode(hs)) {
+      if (corridor.commonGoods.includes(hs.slice(0, 4))) {
         findings.push({
           check: "AfCFTA rules of origin",
           result: "pass",
@@ -248,10 +262,10 @@ export function runDeterministicChecks(input: ShipmentInput): Finding[] {
     });
   }
 
-  // 6. Currency must be one we expect on this corridor.
+  // 6. Currency must be one we expect on these corridors.
   const currency = clean(input.currency).toUpperCase();
   if (currency) {
-    const knownCurrencies = ["NGN", "GHS", "USD", "EUR", "GBP"];
+    const knownCurrencies = ["NGN", "GHS", "USD", "EUR", "GBP", "KES", "ZAR", "UGX"];
     if (knownCurrencies.includes(currency)) {
       findings.push({
         check: "Currency",
@@ -273,9 +287,9 @@ export function runDeterministicChecks(input: ShipmentInput): Finding[] {
 
   // 7. Documents list for the corridor.
   findings.push({
-    check: "Documents for Nigeria to Ghana",
+    check: `Documents for ${corridor.origin} to ${corridor.destination}`,
     result: "flag",
-    explanation: `For this corridor you need: ${NIGERIA_GHANA.requiredDocuments.join(", ")}. This check cannot see your documents, so your broker must tick each one off before filing.`,
+    explanation: `For this corridor you need: ${corridor.requiredDocuments.join(", ")}. This check cannot see your documents, so your broker must tick each one off before filing.`,
     confidence: "low",
     source: "rules",
   });
