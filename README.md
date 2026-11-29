@@ -285,3 +285,32 @@ curl -X POST http://localhost:3000/api/waitlist \
 - The dashboard "View report" view groups the findings the same way:
   "What to fix" (red) first, then "Needs a look" (gold), then "Passed"
   (green) — each item keeps its badge + check name + explanation.
+
+## v0.8.4 — Dropdowns on the check form, and two PDF fixes
+
+- Check form (app/check/page.tsx): dropdowns only where the answer
+  comes from a fixed list. NEW "Goods on this corridor" dropdown above
+  the goods description — it lists the picked corridor's common goods
+  ("Groundnuts (peanuts) — HS 1202" and so on) plus "Other goods —
+  type it below"; picking a good fills the goods description in plain
+  words and the 4-digit HS code (still editable to 6 digits). Changing
+  the corridor rebuilds the goods list, and a good that is not on the
+  new corridor is dropped (never kept stale). Currency is now a
+  dropdown (USD, NGN, GHS, KES, ZAR) and Unit is a dropdown (kg,
+  tonnes, bags, cartons, pieces, litres). Origin and destination are
+  no longer typed — a plain line under the corridor dropdown shows
+  "Origin: … · Destination: … — set by your corridor." Names, invoice
+  number, packing list ref, quantity, declared value and unit price
+  stay as free inputs: they change every shipment. The submit button
+  now says "Run all 7 checks →" — one tap runs everything at once.
+  The clean/broken example buttons still fill the form, including the
+  goods dropdown (broken example HS 999999 maps to "Other goods").
+- PDF fixes (lib/check-report-pdf.ts): the "Shipment at a glance"
+  table header now reads "Item | Details" (it wrongly read "Item |
+  What it means / what to fix"). When a check has no saved findings,
+  the broker steps now say "1. Run the check again to get the full
+  findings. 2. Review them with your broker, then file the pack with
+  the clean report attached." — they no longer point at a "Needs a
+  look" section that does not exist in that PDF. The grouped sections
+  (What to fix / Needs a look / Already passed) are unchanged for
+  checks with findings.

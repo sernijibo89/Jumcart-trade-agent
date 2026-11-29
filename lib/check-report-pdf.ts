@@ -160,20 +160,22 @@ function paragraph(
 }
 
 /**
- * Two-column table: Item | What it means / what to fix.
+ * Two-column table. Default head is "Item | What it means / what to fix"
+ * (findings tables); the "Shipment at a glance" table passes its own
+ * head, "Item | Details" — the findings header was wrong there.
  * Returns the y below the table.
  */
 function findingTable(
   doc: jsPDF,
   rows: Array<[string, string]>,
   startY: number,
-  opts?: { boldFirstColumn?: boolean },
+  opts?: { boldFirstColumn?: boolean; head?: [string, string] },
 ): number {
   const pageWidth = doc.internal.pageSize.getWidth();
   autoTable(doc, {
     startY,
     margin: { left: MARGIN, right: MARGIN },
-    head: [["Item", "What it means / what to fix"]],
+    head: [opts?.head ?? ["Item", "What it means / what to fix"]],
     body: rows.map(([item, meaning]) => [safeText(item), safeText(meaning)]),
     columnStyles: {
       0: { cellWidth: 150 },
@@ -284,7 +286,10 @@ export function buildCheckReportPdf(check: SavedCheck): jsPDF {
     ["Invoice no.", valueOrDash(check.invoiceNumber)],
     ["Packing list ref.", valueOrDash(check.packingListRef)],
   ];
-  y = findingTable(doc, glanceRows, y, { boldFirstColumn: true });
+  y = findingTable(doc, glanceRows, y, {
+    boldFirstColumn: true,
+    head: ["Item", "Details"],
+  });
   y += 22;
 
   // --- 2. Where you stand ---
@@ -371,17 +376,24 @@ export function buildCheckReportPdf(check: SavedCheck): jsPDF {
 
   // --- 6. What your broker should do next ---
   y = sectionHeading(doc, "What your broker should do next", y);
+  // When no findings were saved there is no "Needs a look" section
+  // in this report, so the steps must not point at it.
   const steps =
-    check.fixCount > 0
+    findings.length === 0
       ? [
-          "1. Fix the items in 'What to fix' above.",
-          "2. Run the check again for a clean report.",
-          "3. File the pack with the clean report attached.",
+          "1. Run the check again to get the full findings.",
+          "2. Review them with your broker, then file the pack with the clean report attached.",
         ]
-      : [
-          "1. Review the items in 'Needs a look'.",
-          "2. File the pack with this report attached.",
-        ];
+      : check.fixCount > 0
+        ? [
+            "1. Fix the items in 'What to fix' above.",
+            "2. Run the check again for a clean report.",
+            "3. File the pack with the clean report attached.",
+          ]
+        : [
+            "1. Review the items in 'Needs a look'.",
+            "2. File the pack with this report attached.",
+          ];
   for (const step of steps) {
     y = paragraph(doc, step, y, { size: 11 });
   }

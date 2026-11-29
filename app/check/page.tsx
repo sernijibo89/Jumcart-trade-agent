@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { CheckSummary, Finding } from "@/lib/checks";
-import { CORRIDORS, corridorLabel, findCorridor } from "@/lib/corridors";
+import { AGRO_HS_CODES, CORRIDORS, corridorLabel, findCorridor } from "@/lib/corridors";
 import { saveCheck } from "@/lib/saved-checks";
 import {
   FREE_CHECKS,
@@ -121,8 +121,51 @@ function Field({
   );
 }
 
+function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+  id,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: Array<{ value: string; label: string }>;
+  id: string;
+}) {
+  return (
+    <div>
+      <label
+        htmlFor={id}
+        className="block text-sm font-semibold text-navy-900"
+      >
+        {label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+const CURRENCIES = ["USD", "NGN", "GHS", "KES", "ZAR"];
+const UNITS = ["kg", "tonnes", "bags", "cartons", "pieces", "litres"];
+
 export default function CheckPage() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  // Goods picked from the dropdown: a 4-digit HS code on this corridor,
+  // "other" when the user types their own goods, "" when nothing is picked.
+  const [goodsPick, setGoodsPick] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [summary, setSummary] = useState<CheckSummary | null>(null);
@@ -156,13 +199,53 @@ export default function CheckPage() {
   }
 
   // Picking a corridor sets the origin and destination to match it.
+  // The user never types them — a corridor and a different origin
+  // cannot both be true, and that contradiction is what left the
+  // report full of dashes.
   function setCorridor(id: string) {
     const c = findCorridor(id);
+    const stale =
+      goodsPick !== "" &&
+      goodsPick !== "other" &&
+      !c.commonGoods.includes(goodsPick);
     setForm((f) => ({
       ...f,
       corridor: c.id,
       originCountry: c.origin,
       destinationCountry: c.destination,
+      // A good that is not on the new corridor must not stay behind.
+      ...(stale ? { goodsDescription: "", hsCode: "" } : {}),
+    }));
+    if (stale) setGoodsPick("other");
+  }
+
+  // Which dropdown value an example (or any filled form) maps to:
+  // the 4-digit HS code when it is on that corridor's list, else "other".
+  function goodsPickFor(f: FormState): string {
+    const code4 = f.hsCode.replace(/[^0-9]/g, "").slice(0, 4);
+    if (code4 && findCorridor(f.corridor).commonGoods.includes(code4)) {
+      return code4;
+    }
+    return "other";
+  }
+
+  function loadExample(example: FormState) {
+    setForm(example);
+    setGoodsPick(goodsPickFor(example));
+  }
+
+  // Picking a good from the dropdown fills the goods description in
+  // plain words and the 4-digit HS code. The user can still extend the
+  // code to 6 digits in the HS field, or pick "Other goods" and type.
+  function pickGoods(code: string) {
+    setGoodsPick(code);
+    if (code === "" || code === "other") return;
+    const entry = AGRO_HS_CODES.find((e) => e.code === code);
+    if (!entry) return;
+    setForm((f) => ({
+      ...f,
+      goodsDescription: entry.description,
+      hsCode: entry.code,
     }));
   }
 
@@ -253,6 +336,7 @@ export default function CheckPage() {
     setError("");
     setCopied(false);
     setForm(EMPTY_FORM);
+    setGoodsPick("");
     requestAnimationFrame(() => {
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
@@ -333,21 +417,24 @@ export default function CheckPage() {
         <div className="mt-8 flex flex-wrap gap-3">
           <button
             type="button"
-            onClick={() => setForm(CLEAN_EXAMPLE)}
+            onClick={() => loadExample(CLEAN_EXAMPLE)}
             className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-navy-900 transition hover:border-gold-500 hover:bg-gold-100/50"
           >
             Fill a clean example
           </button>
           <button
             type="button"
-            onClick={() => setForm(BROKEN_EXAMPLE)}
+            onClick={() => loadExample(BROKEN_EXAMPLE)}
             className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-navy-900 transition hover:border-gold-500 hover:bg-gold-100/50"
           >
             Fill a broken example
           </button>
           <button
             type="button"
-            onClick={() => setForm(EMPTY_FORM)}
+            onClick={() => {
+              setForm(EMPTY_FORM);
+              setGoodsPick("");
+            }}
             className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
           >
             Clear the form
@@ -369,14 +456,48 @@ export default function CheckPage() {
             <Field label="Exporter name (invoice)" value={form.exporterName} onChange={(v) => set("exporterName", v)} placeholder="e.g. Green Harvest Agro Ltd" />
             <Field label="Importer name" value={form.importerName} onChange={(v) => set("importerName", v)} placeholder="e.g. Accra Foods Ltd" />
             <Field label="Invoice number" value={form.invoiceNumber} onChange={(v) => set("invoiceNumber", v)} placeholder="e.g. INV-2026-014" />
+            <SelectField
+              label="Goods on this corridor"
+              id="goods-pick"
+              value={goodsPick}
+              onChange={pickGoods}
+              options={[
+                { value: "", label: "Choose goods…" },
+                ...findCorridor(form.corridor)
+                  .commonGoods.map((code) =>
+                    AGRO_HS_CODES.find((e) => e.code === code),
+                  )
+                  .filter(
+                    (e): e is { code: string; description: string } =>
+                      Boolean(e),
+                  )
+                  .map((e) => ({
+                    value: e.code,
+                    label: `${e.description} — HS ${e.code}`,
+                  })),
+                { value: "other", label: "Other goods — type it below" },
+              ]}
+            />
             <Field label="Goods description" value={form.goodsDescription} onChange={(v) => set("goodsDescription", v)} placeholder="e.g. Dried groundnuts, 50kg bags" />
             <div className="grid grid-cols-2 gap-4">
               <Field label="HS code (6 digits)" value={form.hsCode} onChange={(v) => set("hsCode", v)} placeholder="e.g. 120242" />
-              <Field label="Currency" value={form.currency} onChange={(v) => set("currency", v)} placeholder="NGN, GHS, USD" />
+              <SelectField
+                label="Currency"
+                id="currency"
+                value={form.currency}
+                onChange={(v) => set("currency", v)}
+                options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+              />
             </div>
             <div className="grid grid-cols-3 gap-4">
               <Field label="Quantity" value={form.quantity} onChange={(v) => set("quantity", v)} placeholder="25000" />
-              <Field label="Unit" value={form.unit} onChange={(v) => set("unit", v)} placeholder="kg" />
+              <SelectField
+                label="Unit"
+                id="unit"
+                value={form.unit}
+                onChange={(v) => set("unit", v)}
+                options={UNITS.map((u) => ({ value: u, label: u }))}
+              />
               <Field label="Unit price" value={form.unitPrice} onChange={(v) => set("unitPrice", v)} placeholder="0.50" />
             </div>
             <Field label="Declared value" value={form.declaredValue} onChange={(v) => set("declaredValue", v)} placeholder="e.g. 12500" />
@@ -402,17 +523,20 @@ export default function CheckPage() {
                   </option>
                 ))}
               </select>
+              <p className="mt-2 text-sm text-slate-600">
+                Origin: {findCorridor(form.corridor).origin} · Destination:{" "}
+                {findCorridor(form.corridor).destination} — set by your
+                corridor.
+              </p>
             </div>
             <Field label="Exporter name (packing list)" value={form.packingExporterName} onChange={(v) => set("packingExporterName", v)} placeholder="Must match the invoice name" />
             <Field label="Packing list ref" value={form.packingListRef} onChange={(v) => set("packingListRef", v)} placeholder="e.g. PL-2026-014" />
-            <Field label="Country of origin" value={form.originCountry} onChange={(v) => set("originCountry", v)} placeholder="Nigeria" />
-            <Field label="Destination country" value={form.destinationCountry} onChange={(v) => set("destinationCountry", v)} placeholder="Ghana" />
             <button
               type="submit"
               disabled={loading}
               className="w-full rounded-full bg-gold-500 px-6 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400 disabled:opacity-60"
             >
-              {loading ? "Checking your paperwork…" : "Check my paperwork"}
+              {loading ? "Checking your paperwork…" : "Run all 7 checks →"}
             </button>
             {loading && (
               <p className="text-center text-sm font-medium text-gold-700">
