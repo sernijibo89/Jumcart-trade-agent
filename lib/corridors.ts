@@ -8,24 +8,37 @@ export interface HsCodeEntry {
 }
 
 export const AGRO_HS_CODES: HsCodeEntry[] = [
+  { code: "0305", description: "Fish, dried, salted or smoked" },
+  { code: "0409", description: "Natural honey" },
   { code: "0701", description: "Potatoes, fresh or chilled" },
+  { code: "0702", description: "Tomatoes, fresh or chilled" },
+  { code: "0703", description: "Onions, shallots and garlic" },
   { code: "0708", description: "Beans and other legumes, fresh or chilled" },
   { code: "0713", description: "Dried beans, peas and lentils" },
   { code: "0801", description: "Coconuts and cashew nuts" },
+  { code: "0802", description: "Other nuts, such as kola nuts" },
   { code: "0803", description: "Bananas and plantains" },
   { code: "0804", description: "Dates, figs and pineapples" },
   { code: "0805", description: "Oranges, lemons and other citrus" },
+  { code: "0807", description: "Melons and pawpaws" },
   { code: "0901", description: "Coffee" },
   { code: "0902", description: "Tea" },
   { code: "0904", description: "Pepper and dried chillies" },
+  { code: "0905", description: "Vanilla" },
   { code: "0907", description: "Cloves" },
+  { code: "0910", description: "Ginger, turmeric and other spices" },
   { code: "1001", description: "Wheat" },
   { code: "1005", description: "Maize (corn)" },
   { code: "1006", description: "Rice" },
+  { code: "1007", description: "Grain sorghum" },
+  { code: "1008", description: "Millet and other cereals" },
   { code: "1201", description: "Soya beans" },
   { code: "1202", description: "Groundnuts (peanuts)" },
+  { code: "1206", description: "Sunflower seeds" },
   { code: "1207", description: "Other oil seeds, such as sesame" },
+  { code: "1211", description: "Plants for medicine and perfume, such as hibiscus" },
   { code: "1511", description: "Palm oil" },
+  { code: "1515", description: "Other vegetable oils, such as shea butter" },
   { code: "1701", description: "Cane or beet sugar" },
   { code: "1801", description: "Cocoa beans, whole or broken" },
 ];
@@ -155,6 +168,10 @@ export const NIGERIA_KENYA: Corridor = {
     "1006", // Rice
     "1701", // Cane or beet sugar
     "0901", // Coffee
+    "0910", // Ginger, turmeric and other spices
+    "1007", // Grain sorghum
+    "1008", // Millet and other cereals
+    "1515", // Other vegetable oils, such as shea butter
   ],
   requiredDocuments: corridorDocuments("Nigeria", "Kenya"),
   originRulePlain: originRule("Nigeria", "Nigerian"),
@@ -177,6 +194,10 @@ export const NIGERIA_SOUTH_AFRICA: Corridor = {
     "0901", // Coffee
     "0902", // Tea
     "1701", // Cane or beet sugar
+    "0910", // Ginger, turmeric and other spices
+    "1007", // Grain sorghum
+    "1008", // Millet and other cereals
+    "1211", // Plants for medicine and perfume, such as hibiscus
   ],
   requiredDocuments: corridorDocuments("Nigeria", "South Africa"),
   originRulePlain: originRule("Nigeria", "Nigerian"),
@@ -199,6 +220,11 @@ export const GHANA_NIGERIA: Corridor = {
     "1701", // Cane or beet sugar
     "1202", // Groundnuts (peanuts)
     "0901", // Coffee
+    "0702", // Tomatoes, fresh or chilled
+    "0703", // Onions, shallots and garlic
+    "0807", // Melons and pawpaws
+    "0802", // Other nuts, such as kola nuts
+    "1515", // Other vegetable oils, such as shea butter
   ],
   requiredDocuments: corridorDocuments("Ghana", "Nigeria"),
   originRulePlain: originRule("Ghana", "Ghanaian"),
@@ -221,6 +247,11 @@ export const KENYA_UGANDA: Corridor = {
     "1006", // Rice
     "0803", // Bananas and plantains
     "0805", // Oranges, lemons and other citrus
+    "0305", // Fish, dried, salted or smoked
+    "0409", // Natural honey
+    "1007", // Grain sorghum
+    "1008", // Millet and other cereals
+    "1206", // Sunflower seeds
   ],
   requiredDocuments: corridorDocuments("Kenya", "Uganda"),
   originRulePlain: originRule("Kenya", "Kenyan"),
