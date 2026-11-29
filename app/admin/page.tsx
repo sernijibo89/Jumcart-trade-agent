@@ -16,8 +16,11 @@ import {
   type Usage,
 } from "@/lib/usage";
 import {
+  clearAllAnnouncements,
   clearAnnouncement,
+  deleteAnnouncement,
   loadAnnouncement,
+  loadAnnouncements,
   saveAnnouncement,
   type Announcement,
 } from "@/lib/announcement";
@@ -92,9 +95,11 @@ export default function AdminPage() {
   const [checks, setChecks] = useState<SavedCheck[] | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [announcement, setAnnouncement] = useState<Announcement | null>(null);
+  const [history, setHistory] = useState<Announcement[]>([]);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [announcementSent, setAnnouncementSent] = useState(false);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
 
   const [voucherPlan, setVoucherPlan] = useState<Plan>("pack");
   const [voucherCode, setVoucherCode] = useState("");
@@ -103,10 +108,16 @@ export default function AdminPage() {
   const [voucherCopied, setVoucherCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
 
+  function refreshAnnouncements() {
+    setAnnouncement(loadAnnouncement());
+    setHistory(loadAnnouncements());
+  }
+
   useEffect(() => {
     setChecks(loadSavedChecks());
     setUsage(loadUsage());
     setAnnouncement(loadAnnouncement());
+    setHistory(loadAnnouncements());
   }, []);
 
   const list = checks ?? [];
@@ -208,8 +219,8 @@ export default function AdminPage() {
   function sendAnnouncement(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim() || !message.trim()) return;
-    const saved = saveAnnouncement(title, message);
-    setAnnouncement(saved);
+    saveAnnouncement(title, message);
+    refreshAnnouncements();
     setTitle("");
     setMessage("");
     setAnnouncementSent(true);
@@ -217,8 +228,24 @@ export default function AdminPage() {
 
   function clear() {
     clearAnnouncement();
-    setAnnouncement(null);
+    refreshAnnouncements();
     setAnnouncementSent(false);
+  }
+
+  function deleteOne(id: string) {
+    deleteAnnouncement(id);
+    refreshAnnouncements();
+  }
+
+  function clearAll() {
+    if (!confirmClearAll) {
+      setConfirmClearAll(true);
+      return;
+    }
+    clearAllAnnouncements();
+    refreshAnnouncements();
+    setAnnouncementSent(false);
+    setConfirmClearAll(false);
   }
 
   async function generateVoucher() {
@@ -511,6 +538,33 @@ export default function AdminPage() {
                   {latest ? `${latest.verdict} · ${formatDate(latest.date)}` : "Run the first check to see it here."}
                 </p>
               </div>
+            </div>
+            <div className="mt-4 rounded-xl bg-navy-800 p-5">
+              <p className="text-sm font-semibold text-slate-400">
+                Latest message to users
+              </p>
+              {history.length > 0 ? (
+                <>
+                  <p className="mt-1 text-lg font-bold">
+                    {history[0].title}
+                  </p>
+                  <p className="mt-1 text-sm text-slate-300">
+                    {history[0].message} · {formatDate(history[0].at)}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-1 text-sm text-slate-300">
+                  No message sent yet — send one in Messages below.
+                </p>
+              )}
+              <p className="mt-3">
+                <a
+                  href="#messages"
+                  className="text-sm font-semibold text-gold-400 underline"
+                >
+                  Go to Messages ↓
+                </a>
+              </p>
             </div>
             <div className="mt-6 flex flex-wrap gap-4">
               <Link
@@ -845,8 +899,10 @@ export default function AdminPage() {
             </h2>
             <p className="mt-2 leading-relaxed text-slate-700">
               Send a short message that shows at the top of every page for
-              anyone on the site. Use it to tell users what to do, or to warn
-              them about a problem.
+              anyone on the site, and in the Notifications tab of their
+              dashboard. Use it to tell users what to do, or to warn them
+              about a problem. Messages you send here appear in the
+              user&apos;s Notifications tab on this device.
             </p>
             {announcement && (
               <div className="mt-5 rounded-xl border border-gold-300 bg-white px-5 py-4">
@@ -909,10 +965,67 @@ export default function AdminPage() {
                   role="status"
                   className="text-sm font-medium text-emerald-700"
                 >
-                  Sent — it shows at the top of every page until you clear it.
+                  Sent — it shows at the top of every page and in the
+                  user&apos;s Notifications tab until you clear it.
                 </p>
               )}
             </form>
+            <div className="mt-8">
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
+                <h3 className="font-display text-xl font-bold text-navy-900">
+                  Messages you sent
+                </h3>
+                {history.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearAll}
+                    className="text-sm font-semibold text-red-700 underline"
+                  >
+                    {confirmClearAll
+                      ? "Tap again to clear all messages"
+                      : "Clear all messages"}
+                  </button>
+                )}
+              </div>
+              {history.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-600">
+                  No messages sent yet. The last 10 messages you send show
+                  up here.
+                </p>
+              ) : (
+                <ul className="mt-4 space-y-3">
+                  {history.map((item) => (
+                    <li
+                      key={item.id}
+                      className="rounded-xl border border-slate-200 bg-white px-5 py-4"
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <p className="font-bold text-navy-900">
+                          {item.title}
+                        </p>
+                        <span className="text-sm text-slate-500">
+                          {formatDate(item.at)}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                        {item.message}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => deleteOne(item.id)}
+                        className="mt-2 text-sm font-semibold text-gold-700 underline"
+                      >
+                        Delete this message
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="mt-3 text-sm text-slate-600">
+                The newest 10 messages are kept. Deleting one takes it off
+                the site and out of the user&apos;s Notifications tab.
+              </p>
+            </div>
           </section>
 
           {/* Quick actions */}
