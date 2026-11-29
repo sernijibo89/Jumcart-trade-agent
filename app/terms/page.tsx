@@ -9,7 +9,7 @@ export const metadata = {
 const SECTIONS = [
   {
     title: "1. What Jumcart Trade is",
-    body: "Jumcart Trade is a paperwork checker. You paste the key lines from an invoice and a packing list, and we check the HS code, the AfCFTA rules of origin, and whether the two documents agree. We give you a plain-word report that says pass, flag, or fix for each check. The demo on this site is free.",
+    body: "Jumcart Trade is a paperwork checker. You paste the key lines from an invoice and a packing list, and we check the HS code, the origin rules for your route (AfCFTA, ECOWAS ETLS or EAC), and whether the two documents agree. We give you a plain-word report that says pass, flag, or fix for each check. The demo on this site is free.",
   },
   {
     title: "2. We do not file your goods",

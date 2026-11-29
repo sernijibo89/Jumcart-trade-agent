@@ -12,8 +12,8 @@ const CHECKS = [
     text: "The code must be a real code for food or farm goods, and it must fit the goods and the route.",
   },
   {
-    title: "AfCFTA rules of origin",
-    text: "The goods must come from a country in the trade deal. If not, they do not get the low duty.",
+    title: "Origin rules (AfCFTA, ECOWAS ETLS or EAC)",
+    text: "The goods must come from a country in the trade deal for your route. If not, they do not get the low duty.",
   },
   {
     title: "Names match on both documents",

@@ -13,8 +13,9 @@ export default function CorridorsPage() {
         <p className="mt-4 max-w-2xl text-lg text-slate-600">
           Five corridors. All live now. All five routes are open at once, so
           we can see where traders and brokers use it most. Every card shows
-          the documents you need — print the list and tick each one off with
-          your broker.
+          the documents you need — tap any paper to see who issues it, what
+          you need, and the official site to get it. Print the list and tick
+          each one off with your broker.
         </p>
 
         <div className="mt-10 grid gap-6">

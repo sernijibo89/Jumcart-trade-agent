@@ -163,7 +163,17 @@ export function runDeterministicChecks(
     }
   }
 
-  // 3. AfCFTA origin rule for the selected corridor.
+  // 3. Origin rule for the selected corridor — AfCFTA, ECOWAS ETLS or
+  // the EAC, whichever decides origin on this route (checked 29 Nov 2026).
+  const scheme = corridor.originScheme ?? "afcfta";
+  const schemeName =
+    scheme === "etls" ? "ECOWAS ETLS" : scheme === "eac" ? "EAC" : "AfCFTA";
+  const schemeMembers =
+    scheme === "etls"
+      ? "ECOWAS members"
+      : scheme === "eac"
+        ? "EAC members"
+        : "AfCFTA members";
   const origin = clean(input.originCountry);
   const destination = clean(input.destinationCountry);
   if (origin && destination) {
@@ -175,18 +185,24 @@ export function runDeterministicChecks(
     );
     if (originOk && destOk) {
       if (corridor.commonGoods.includes(hs.slice(0, 4))) {
+        const passLine =
+          scheme === "etls"
+            ? `${origin} and ${destination} are both ECOWAS members, and these goods are farm goods grown or harvested in the origin country. They should count as ${origin} goods under ETLS. Fresh, unprocessed farm goods need no origin certificate on this route — just a plant-health certificate. Your broker still confirms the exact rule before filing.`
+            : scheme === "eac"
+              ? `${origin} and ${destination} are both EAC members, and these goods are farm goods grown or harvested in the origin country. They should count as ${origin} goods under the EAC. Small loads of US$2,000 or less can use the free Simplified Certificate at the border. Your broker still confirms the exact rule before filing.`
+              : `${origin} and ${destination} are both AfCFTA members, and these goods are farm goods grown or harvested in the origin country. They should count as ${origin} goods. Your broker still confirms the exact rule before filing.`;
         findings.push({
-          check: "AfCFTA rules of origin",
+          check: `${schemeName} rules of origin`,
           result: "pass",
-          explanation: `${origin} and ${destination} are both AfCFTA members, and these goods are farm goods grown or harvested in the origin country. They should count as ${origin} goods. Your broker still confirms the exact rule before filing.`,
+          explanation: passLine,
           confidence: "medium",
           source: "rules",
         });
       } else {
         findings.push({
-          check: "AfCFTA rules of origin",
+          check: `${schemeName} rules of origin`,
           result: "flag",
-          explanation: `${origin} and ${destination} are both AfCFTA members, but we could not confirm the origin rule for these goods from the HS code given. Your broker must check the exact rule for this product.`,
+          explanation: `${origin} and ${destination} are both ${schemeMembers}, but we could not confirm the origin rule for these goods from the HS code given. Your broker must check the exact rule for this product.`,
           confidence: "medium",
           source: "rules",
         });
@@ -196,9 +212,9 @@ export function runDeterministicChecks(
         .filter(Boolean)
         .join(" and ");
       findings.push({
-        check: "AfCFTA rules of origin",
+        check: `${schemeName} rules of origin`,
         result: "flag",
-        explanation: `${outside} is not on our AfCFTA member list, so AfCFTA trade terms may not apply to this shipment. Check with your broker.`,
+        explanation: `${outside} is not on our ${schemeName} member list, so ${schemeName} trade terms may not apply to this shipment. Check with your broker.`,
         confidence: "medium",
         source: "rules",
       });
@@ -313,11 +329,12 @@ export function runDeterministicChecks(
     }
   }
 
-  // 7. Documents list for the corridor.
+  // 7. Documents list for the corridor — the verified list from
+  // lib/corridor-documents.ts (checked 29 Nov 2026).
   findings.push({
     check: `Documents for ${corridor.origin} to ${corridor.destination}`,
     result: "flag",
-    explanation: `For this corridor you need: ${corridor.requiredDocuments.join(", ")}. This check cannot see your documents, so your broker must tick each one off before filing.`,
+    explanation: `For this corridor you need: ${corridor.requiredDocuments.join("; ")}. This check cannot see your documents — answer the paper questions below the results, and for each paper you do not have we show the official site where to get it. Your broker must tick each one off before filing.`,
     confidence: "low",
     source: "rules",
   });

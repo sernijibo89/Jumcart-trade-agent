@@ -19,6 +19,7 @@ import {
 } from "@/lib/usage";
 import SubscribePanel from "@/components/SubscribePanel";
 import UploadDocuments from "@/components/UploadDocuments";
+import PapersChecklist from "@/components/PapersChecklist";
 import { loadBrokerProfile } from "@/lib/broker-profile";
 
 type FormState = {
@@ -846,6 +847,8 @@ export default function CheckPage() {
                 Copied — paste it into WhatsApp or email for your broker.
               </p>
             )}
+
+            <PapersChecklist corridorId={form.corridor} />
           </section>
         )}
       </main>

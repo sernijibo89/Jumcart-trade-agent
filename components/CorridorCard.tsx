@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AGRO_HS_CODES, corridorLabel, type Corridor } from "@/lib/corridors";
+import { documentsForCorridor } from "@/lib/corridor-documents";
+import DocumentDetail from "@/components/DocumentDetail";
 import { productsForCorridor } from "@/lib/products";
 
 function StatusBadge() {
@@ -14,6 +16,7 @@ function StatusBadge() {
 }
 
 function printChecklist(corridor: Corridor) {
+  const docs = documentsForCorridor(corridor.id);
   const goods = corridor.commonGoods
     .map((code) => AGRO_HS_CODES.find((entry) => entry.code === code))
     .filter((entry): entry is { code: string; description: string } => Boolean(entry));
@@ -44,7 +47,7 @@ function printChecklist(corridor: Corridor) {
     <h2>Common goods on this route</h2>
     <ul>${goods.map((g) => `<li><code>${g.code}</code> — ${g.description}</li>`).join("")}</ul>
     <h2>Documents you need — tick each one off</h2>
-    <ul>${corridor.requiredDocuments.map((d) => `<li><span class="box"></span>${d}</li>`).join("")}</ul>
+    <ul>${docs.map((d) => `<li><span class="box"></span>${d.name}${d.officialUrl ? ` — official site: ${d.officialLabel || d.officialUrl} (${d.officialUrl})` : d.officialNote ? ` — ${d.officialNote}` : ""}${d.appliesTo ? ` [${d.appliesTo}]` : ""}</li>`).join("")}</ul>
     <h2>AfCFTA origin rule, in plain words</h2>
     <p class="rule">${corridor.originRulePlain}</p>
     <footer>Jumcart Trade — paperwork, checked. Jumcart is part of P. Gonze Consultancy. Questions? Write to enquiry@jumcart.com. Printed ${today}. Check your pack free at jumcart-tade-agent.vercel.app/check — your broker makes the final call on every pack.</footer>
@@ -67,6 +70,8 @@ function printChecklist(corridor: Corridor) {
 
 export default function CorridorCard({ corridor }: { corridor: Corridor }) {
   const [printBlocked, setPrintBlocked] = useState(false);
+  const [openDoc, setOpenDoc] = useState<string | null>(null);
+  const docs = documentsForCorridor(corridor.id);
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
@@ -89,13 +94,42 @@ export default function CorridorCard({ corridor }: { corridor: Corridor }) {
       </p>
 
       <h4 className="mt-6 font-bold text-navy-900">Documents you need</h4>
-      <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-        {corridor.requiredDocuments.map((doc) => (
-          <li key={doc} className="flex items-start gap-2.5 text-slate-700">
-            <span className="mt-0.5 font-bold text-gold-600">✓</span>
-            {doc}
-          </li>
-        ))}
+      <p className="mt-1 text-sm text-slate-500">
+        Tap any paper to see who issues it, what you need, and the official
+        site to get it. Checked 29 Nov 2026.
+      </p>
+      <ul className="mt-3 space-y-2">
+        {docs.map((doc) => {
+          const open = openDoc === doc.id;
+          return (
+            <li key={doc.id} className="rounded-xl border border-slate-200">
+              <button
+                type="button"
+                onClick={() => setOpenDoc(open ? null : doc.id)}
+                aria-expanded={open}
+                className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left"
+              >
+                <span className="text-slate-700">
+                  <span className="mr-2 font-bold text-gold-600">✓</span>
+                  {doc.name}
+                  {doc.appliesTo && (
+                    <span className="ml-2 text-xs font-bold uppercase tracking-wide text-gold-700">
+                      {doc.appliesTo}
+                    </span>
+                  )}
+                </span>
+                <span className="shrink-0 font-bold text-gold-600">
+                  {open ? "−" : "+"}
+                </span>
+              </button>
+              {open && (
+                <div className="px-4 pb-4">
+                  <DocumentDetail doc={doc} />
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
 
       <p className="mt-5 rounded-xl border border-gold-200 bg-gold-100/60 px-5 py-4 text-slate-700">

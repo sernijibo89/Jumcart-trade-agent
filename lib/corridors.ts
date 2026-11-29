@@ -3,6 +3,7 @@
 // and farm goods. A licensed broker always makes the final call.
 
 import { corridorHsCodes } from "./products";
+import { documentsForCorridor } from "./corridor-documents";
 
 export interface HsCodeEntry {
   code: string;
@@ -170,6 +171,9 @@ export interface Corridor {
   /** "live" = you can check it today. "soon" = not open yet. */
   status: "live" | "soon";
   goodsFocus: string;
+  /** Which trade deal decides origin on this route: ECOWAS ETLS,
+   *  AfCFTA, or the EAC. Checked 29 Nov 2026. */
+  originScheme: "etls" | "afcfta" | "eac";
   /** 4-digit HS codes from AGRO_HS_CODES that are common on this corridor.
    *  Derived from the product catalogue (lib/products.ts): the unique codes
    *  of the corridor's products. */
@@ -178,19 +182,30 @@ export interface Corridor {
   originRulePlain: string;
 }
 
-function corridorDocuments(origin: string, destination: string): string[] {
-  return [
-    "Commercial invoice",
-    "Packing list",
-    "AfCFTA certificate of origin",
-    "Phytosanitary certificate (for plant goods)",
-    "Bill of lading or airwaybill",
-    `${origin} export declaration form`,
-    `${destination} import declaration form`,
-  ];
+/** Document names for a corridor, from the verified data in
+ *  lib/corridor-documents.ts (checked 29 Nov 2026). The names there
+ *  are the source of truth — this list only mirrors them. */
+function corridorDocuments(id: string): string[] {
+  return documentsForCorridor(id).map((d) => d.name);
 }
 
-function originRule(origin: string, adjective: string): string {
+function originRule(origin: string, adjective: string, scheme: "etls" | "afcfta" | "eac"): string {
+  if (scheme === "etls") {
+    return (
+      "Under ECOWAS ETLS, farm goods grown or harvested in " +
+      origin +
+      " count as community goods. Fresh, unprocessed farm goods need no origin certificate — just a plant-health certificate. Processed goods need the ETLS certificate. " +
+      "Your broker checks the exact rule for your goods before filing."
+    );
+  }
+  if (scheme === "eac") {
+    return (
+      "Under the EAC, farm goods grown or harvested in " +
+      origin +
+      " count as EAC goods. Small loads of US$2,000 or less can use the free Simplified Certificate at the border. " +
+      "Your broker checks the exact rule for your goods before filing."
+    );
+  }
   return (
     "Under AfCFTA, farm goods grown or harvested in " +
     origin +
@@ -207,9 +222,10 @@ export const NIGERIA_GHANA: Corridor = {
   destination: "Ghana",
   status: "live",
   goodsFocus: "Food and farm goods first",
+  originScheme: "etls",
   commonGoods: corridorHsCodes("ng-gh"),
-  requiredDocuments: corridorDocuments("Nigeria", "Ghana"),
-  originRulePlain: originRule("Nigeria", "Nigerian"),
+  requiredDocuments: corridorDocuments("ng-gh"),
+  originRulePlain: originRule("Nigeria", "Nigerian", "etls"),
 };
 
 export const NIGERIA_KENYA: Corridor = {
@@ -218,9 +234,10 @@ export const NIGERIA_KENYA: Corridor = {
   destination: "Kenya",
   status: "live",
   goodsFocus: "Food and farm goods first",
+  originScheme: "afcfta",
   commonGoods: corridorHsCodes("ng-ke"),
-  requiredDocuments: corridorDocuments("Nigeria", "Kenya"),
-  originRulePlain: originRule("Nigeria", "Nigerian"),
+  requiredDocuments: corridorDocuments("ng-ke"),
+  originRulePlain: originRule("Nigeria", "Nigerian", "afcfta"),
 };
 
 export const NIGERIA_SOUTH_AFRICA: Corridor = {
@@ -229,9 +246,10 @@ export const NIGERIA_SOUTH_AFRICA: Corridor = {
   destination: "South Africa",
   status: "live",
   goodsFocus: "Food and farm goods first",
+  originScheme: "afcfta",
   commonGoods: corridorHsCodes("ng-za"),
-  requiredDocuments: corridorDocuments("Nigeria", "South Africa"),
-  originRulePlain: originRule("Nigeria", "Nigerian"),
+  requiredDocuments: corridorDocuments("ng-za"),
+  originRulePlain: originRule("Nigeria", "Nigerian", "afcfta"),
 };
 
 export const GHANA_NIGERIA: Corridor = {
@@ -240,9 +258,10 @@ export const GHANA_NIGERIA: Corridor = {
   destination: "Nigeria",
   status: "live",
   goodsFocus: "Food and farm goods first",
+  originScheme: "etls",
   commonGoods: corridorHsCodes("gh-ng"),
-  requiredDocuments: corridorDocuments("Ghana", "Nigeria"),
-  originRulePlain: originRule("Ghana", "Ghanaian"),
+  requiredDocuments: corridorDocuments("gh-ng"),
+  originRulePlain: originRule("Ghana", "Ghanaian", "etls"),
 };
 
 export const KENYA_UGANDA: Corridor = {
@@ -251,9 +270,10 @@ export const KENYA_UGANDA: Corridor = {
   destination: "Uganda",
   status: "live",
   goodsFocus: "Food and farm goods first",
+  originScheme: "eac",
   commonGoods: corridorHsCodes("ke-ug"),
-  requiredDocuments: corridorDocuments("Kenya", "Uganda"),
-  originRulePlain: originRule("Kenya", "Kenyan"),
+  requiredDocuments: corridorDocuments("ke-ug"),
+  originRulePlain: originRule("Kenya", "Kenyan", "eac"),
 };
 
 export const CORRIDORS: Corridor[] = [
