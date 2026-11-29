@@ -137,9 +137,17 @@ export default function AdminPage() {
     <div className="min-h-screen bg-white">
       <main className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
         <div className="gold-rule" />
-        <h1 className="mt-4 font-display text-4xl font-bold leading-tight text-navy-900 sm:text-5xl">
-          Admin
-        </h1>
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          <h1 className="font-display text-4xl font-bold leading-tight text-navy-900 sm:text-5xl">
+            Admin
+          </h1>
+          <a
+            href="/api/auth/signout"
+            className="ml-auto text-sm font-semibold text-slate-500 underline transition hover:text-navy-900"
+          >
+            Sign out
+          </a>
+        </div>
         <p className="mt-4 max-w-2xl text-lg text-slate-600">
           What is happening on the site, your voucher codes, and messages to
           users.

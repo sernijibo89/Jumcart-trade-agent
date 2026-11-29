@@ -100,6 +100,8 @@ without any of them: the rules check always runs.
 | `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` | Paystack inline checkout public key. The subscribe panel shows the Paystack button only when this is set. NOTE: this account is Naira-only — do not set it unless USD is enabled, or buyers will hit a currency error. |
 | `NEXT_PUBLIC_NOMBA_CHECKOUT_URL` | Your full Nomba checkout link. The subscribe panel shows the Nomba button only when this is set. |
 | `NEXT_PUBLIC_FLUTTERWAVE_CHECKOUT_URL` | Your full Flutterwave USD payment link. The subscribe panel shows the Flutterwave button only when this is set. This is the USD route. |
+| `ADMIN_PASSWORD` | Password that opens /admin (server only, Secret type). The admin dashboard stays locked until this is set. |
+| `DASHBOARD_PASSWORD` | Password that opens /dashboard (server only, Secret type). My dashboard stays locked until this is set. |
 | `VOUCHER_SECRET` | Server-only secret for voucher codes (pick a long random string). Without it, `/api/voucher` returns 503. |
 
 ## Database
@@ -326,6 +328,12 @@ curl -X POST http://localhost:3000/api/check \
   the "All farm-goods codes we know" section and the checker all read
   the same lists, so they show the new codes with no other change.
   Nothing else changed.
+
+## v0.8.15 — Password sign-in for both dashboards
+
+- /admin and /dashboard now ask you to sign in first (new /signin page, navy + gold). Two server-only passwords, set in Vercel as Secrets: ADMIN_PASSWORD opens /admin, DASHBOARD_PASSWORD opens /dashboard (the admin password opens both). The session is a 7-day cookie holding a SHA-256 of "role:password" — no database, no extra secret; changing a password ends old sessions. Middleware (middleware.ts, Edge) checks the cookie; signed-out visitors are sent to /signin with ?next=.
+- Buyers are not blocked: redeeming a valid voucher code signs the buyer in as a user for 7 days (POST /api/voucher/redeem sets the cookie), so they land on My dashboard after paying. The voucher-make endpoint (POST /api/voucher) now needs the admin session (401 otherwise). Sign-out links sit on both dashboards.
+- IMPORTANT: both dashboards stay locked until Jibo sets the two passwords in Vercel and redeploys — the sign-in page says "not set up yet" until then. The dashboard password must be set before a buyer can reach My dashboard after redeeming a code.
 
 ## v0.8.14 — Footer menu removed, dashboards re-homed
 

@@ -156,6 +156,12 @@ export default function DashboardPage() {
               {planLabel(usage.plan)}
             </span>
           )}
+          <a
+            href="/api/auth/signout"
+            className="ml-auto text-sm font-semibold text-slate-500 underline transition hover:text-navy-900"
+          >
+            Sign out
+          </a>
         </div>
         <p className="mt-4 max-w-2xl text-lg text-slate-600">
           Your plan, your checks left, and every check you ran — in one place.
