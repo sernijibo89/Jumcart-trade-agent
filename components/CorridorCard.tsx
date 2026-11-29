@@ -80,7 +80,7 @@ export default function CorridorCard({ corridor }: { corridor: Corridor }) {
 
       <p className="mt-5">
         <Link
-          href="/#where-its-loved"
+          href={`/#${corridor.id}`}
           className="font-semibold text-gold-700 underline"
         >
           See all {productsForCorridor(corridor.id).length} products on this

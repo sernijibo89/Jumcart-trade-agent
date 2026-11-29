@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
   // 2. AI check second — only when the AI service is set up. Never blocks the answer.
   let aiUsed = false;
   let aiNote =
-    "The AI double-check did not run this time. The rules check above still stands.";
+    "AI double-check is off for now. The 7 rules checks above are the full result.";
   if (aiIsConfigured()) {
     const aiFindings = await runAiCheck(input);
     if (aiFindings && aiFindings.length > 0) {
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
       aiNote = "AI check ran on the same details you pasted.";
     } else {
       aiNote =
-        "The AI double-check could not run this time. The rules check above still stands.";
+        "The AI double-check could not run this time. The 7 rules checks above are the full result.";
     }
   }
 

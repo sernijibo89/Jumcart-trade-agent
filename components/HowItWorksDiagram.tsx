@@ -32,18 +32,18 @@ const STEPS = [
 
 export default function HowItWorksDiagram() {
   return (
-    <div className="rounded-3xl bg-navy-950 px-6 py-10 shadow-lift sm:px-10">
-      <div className="flex flex-col items-stretch gap-2 md:flex-row md:items-stretch md:gap-0">
+    <div className="rounded-3xl bg-navy-950 px-4 py-6 shadow-lift sm:px-8 sm:py-8">
+      <div className="flex flex-col items-stretch gap-1.5 md:flex-row md:items-stretch md:gap-0">
         {STEPS.map((step, i) => (
           <div key={step.n} className="flex flex-1 flex-col md:flex-row md:items-stretch">
-            <div className="flex flex-1 flex-col items-center rounded-2xl border border-white/10 bg-white/5 px-4 py-6 text-center">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gold-500 font-display text-lg font-bold text-navy-950">
+            <div className="flex flex-1 flex-col items-center rounded-2xl border border-white/10 bg-white/5 px-3 py-4 text-center sm:py-5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gold-500 font-display text-base font-bold text-navy-950">
                 {step.n}
               </span>
-              <p className="mt-4 font-display text-lg font-bold leading-snug text-white">
+              <p className="mt-3 font-display text-base font-bold leading-snug text-white">
                 {step.label}
               </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
+              <p className="mt-1 text-sm leading-relaxed text-slate-300">
                 {step.line}
               </p>
             </div>
@@ -57,7 +57,7 @@ export default function HowItWorksDiagram() {
                 </span>
                 <span
                   aria-hidden
-                  className="flex items-center justify-center py-1 text-2xl font-bold text-gold-400 md:hidden"
+                  className="flex items-center justify-center py-0.5 text-xl font-bold text-gold-400 md:hidden"
                 >
                   ↓
                 </span>
@@ -66,7 +66,7 @@ export default function HowItWorksDiagram() {
           </div>
         ))}
       </div>
-      <p className="mt-8 text-center text-sm text-slate-400">
+      <p className="mt-5 text-center text-sm text-slate-400">
         Nothing is filed by us. Your licensed broker files every pack.
       </p>
     </div>

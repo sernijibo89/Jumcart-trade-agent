@@ -105,7 +105,7 @@ export default function HsLookupTool() {
               This is a farm good. The checker covers it.
             </p>
             <Link
-              href="/check"
+              href={`/check?hs=${result.code}`}
               className="mt-4 inline-block rounded-full bg-navy-900 px-6 py-3 text-sm font-semibold text-white shadow-card transition hover:bg-navy-800"
             >
               Check a file with this code →
@@ -124,7 +124,7 @@ export default function HsLookupTool() {
               is a farm good.
             </p>
             <Link
-              href="/check"
+              href={`/check?hs=${result.code}`}
               className="mt-4 inline-block rounded-full bg-navy-900 px-6 py-3 text-sm font-semibold text-white shadow-card transition hover:bg-navy-800"
             >
               Try it in the checker →

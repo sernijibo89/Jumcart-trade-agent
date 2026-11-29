@@ -2,7 +2,7 @@
 // The link opens WhatsApp with a plain-words summary already typed —
 // the user picks the broker. WhatsApp links cannot attach files, so
 // the text never claims the PDF is attached: it tells the user to
-// download the PDF from the dashboard and attach it in the chat.
+// download the PDF from the results page and attach it in the chat.
 
 import { reportRef } from "./check-report-pdf";
 import type { SavedCheck } from "./saved-checks";
@@ -44,7 +44,7 @@ export function whatsappReportText(check: SavedCheck): string {
 
   lines.push("");
   lines.push(
-    "Full PDF report: download it from the dashboard and attach it in this chat.",
+    "Full PDF report: download it on the results page and attach it in this chat.",
   );
   lines.push(SITE_URL);
   return lines.join("\n");

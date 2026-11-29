@@ -19,6 +19,10 @@ export default function LovedSection() {
 
   useEffect(() => {
     setStats(loadLovedStats());
+    // A link from the corridors page carries the corridor in the address
+    // (#ng-gh) — open that dropdown when the visitor arrives.
+    const hash = window.location.hash.replace("#", "");
+    if (CORRIDORS.some((c) => c.id === hash)) setOpenId(hash);
   }, []);
 
   return (
@@ -72,6 +76,7 @@ export default function LovedSection() {
             return (
               <div
                 key={corridor.id}
+                id={corridor.id}
                 className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card"
               >
                 <button

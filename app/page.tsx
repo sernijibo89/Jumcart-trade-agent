@@ -176,43 +176,14 @@ export default function Home() {
       </section>
 
       {/* How it works — one picture */}
-      <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-20">
+      <section id="how" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-12">
         <div className="gold-rule" />
         <p className="mt-4 text-sm font-bold uppercase tracking-[0.2em] text-gold-600">
           How it works
         </p>
-        <h2 className="mt-3 font-display text-4xl font-bold leading-tight text-navy-900 sm:text-5xl">
-          Five steps. One picture.
-        </h2>
-        <p className="mt-4 max-w-2xl text-lg text-slate-600">
-          From a stuck file to a pack your broker can file — in about two
-          minutes.
-        </p>
-        <div className="mt-10">
+        <div className="mt-6">
           <HowItWorksDiagram />
         </div>
-        <div className="mt-10 flex flex-wrap items-center gap-4">
-          <Link
-            href="/check"
-            className="inline-block rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
-          >
-            Try the free demo check →
-          </Link>
-          <a
-            href="/api/sample-report"
-            className="inline-block rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
-          >
-            See a sample report — PDF ↓
-          </a>
-        </div>
-        <p className="mt-6">
-          <Link
-            href="/how-it-works"
-            className="font-semibold text-gold-700 underline"
-          >
-            See the full picture, with a real example →
-          </Link>
-        </p>
       </section>
 
       {/* Video */}

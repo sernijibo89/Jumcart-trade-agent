@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { CheckSummary, Finding } from "@/lib/checks";
 import { CORRIDORS, corridorLabel, findCorridor, isKnownCorridor } from "@/lib/corridors";
+import { buildCheckReportPdf, checkReportPdfFilename } from "@/lib/check-report-pdf";
 import { findProduct, productsForCorridor } from "@/lib/products";
 import { saveCheck, type SavedCheck } from "@/lib/saved-checks";
 import { whatsappReportUrl } from "@/lib/share";
@@ -194,7 +195,8 @@ export default function CheckPage() {
     const params = new URLSearchParams(window.location.search);
     const corridorParam = params.get("corridor") ?? "";
     const goodsParam = params.get("goods") ?? "";
-    if (!corridorParam && !goodsParam) return;
+    const hsParam = (params.get("hs") ?? "").replace(/[^0-9]/g, "");
+    if (!corridorParam && !goodsParam && !hsParam) return;
     const product = goodsParam ? findProduct(goodsParam) : undefined;
     let corridorId = "";
     if (corridorParam && isKnownCorridor(corridorParam)) {
@@ -206,9 +208,26 @@ export default function CheckPage() {
           ? corridorId
           : product.corridors[0];
     }
+    if (!corridorId && hsParam) corridorId = "ng-gh";
     if (!corridorId) return;
     setCorridor(corridorId);
-    if (product) pickGoods(product.name);
+    if (product) {
+      pickGoods(product.name);
+    } else if (hsParam.length >= 4) {
+      // A code carried over from the HS lookup: fill the code, and pick
+      // the first product on this corridor with that code when there is one.
+      const code4 = hsParam.slice(0, 4);
+      const match = productsForCorridor(corridorId).find(
+        (p) => p.hs === code4,
+      );
+      if (match) {
+        pickGoods(match.name);
+        if (hsParam.length > 4) setForm((f) => ({ ...f, hsCode: hsParam }));
+      } else {
+        setForm((f) => ({ ...f, hsCode: hsParam }));
+        setGoodsPick("other");
+      }
+    }
   }, []);
 
   const outOfChecks = usage !== null && !canCheck(usage);
@@ -382,6 +401,19 @@ export default function CheckPage() {
       originCountry: form.originCountry,
       destinationCountry: form.destinationCountry,
     };
+  }
+
+  // The full broker report as a PDF, right here on the results —
+  // the visitor no longer has to open the dashboard to get it.
+  function downloadPdf() {
+    if (!summary) return;
+    const check = {
+      ...currentCheck(summary),
+      id: "current",
+      date: new Date().toISOString(),
+    };
+    const doc = buildCheckReportPdf(check);
+    doc.save(checkReportPdfFilename(check));
   }
 
   // Short plain-text summary for the broker: verdict, counts, and the
@@ -662,6 +694,13 @@ export default function CheckPage() {
               >
                 Send to my broker on WhatsApp →
               </a>
+              <button
+                type="button"
+                onClick={downloadPdf}
+                className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
+              >
+                Download PDF report ↓
+              </button>
               <Link
                 href="/dashboard"
                 className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
