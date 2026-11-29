@@ -340,6 +340,10 @@ curl -X POST http://localhost:3000/api/waitlist \
   the same lists, so they show the new codes with no other change.
   Nothing else changed.
 
+## v0.8.11 — Supabase library upgraded so the new secret keys work
+
+- `@supabase/supabase-js` upgraded 2.45.0 → 2.119.2. The old library predates Supabase's new `sb_secret_` keys and could not use them — the live waitlist returned 503 after the keys were set. The new library accepts the new-format secret key (`SUPABASE_SERVICE_ROLE_KEY`), so no key swap is needed. Build passes 19/19 pages.
+
 ## v0.8.10 — Naira checkout: ₦15,000 / ₦56,000 / ₦70,000 / ₦286,000
 
 - Paystack only offers Naira checkout on this account, so the site now charges in Naira: `currency: "NGN"` in SubscribePanel, amounts in kobo (lib/payments.ts `planAmountCents`), prices in lib/usage.ts (`SINGLE_PRICE` 15000, `PACK_PRICE` 56000, `BROKER_PRICE` 70000, `BROKER_MONTHLY_PRICE` 286000). New `formatNaira()` helper in lib/usage.ts — every price label on the site (pricing page, homepage FAQ/strip, terms, dashboard, admin voucher dropdown, subscribe panel) reads from the same constants. Rate used: 1 USD = ₦1,434.8 (29 Nov 2026). Anchor line: "3 days at Apapa burns about ₦538,000 in demurrage. One check is ₦15,000." The check form's declared-value currency dropdown is unchanged — that is the shipment's currency, not the checkout. Still needed before any payment works: set `NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY` in Vercel (Nomba link still not received).
