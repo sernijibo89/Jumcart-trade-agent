@@ -1,26 +1,13 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-import {
-  SESSION_COOKIE,
-  roleForToken,
-  sessionToken,
-} from "@/lib/auth";
 import { voucherCode, voucherSecret, type VoucherPlan } from "@/lib/voucher";
 
 // POST { plan: "single" | "pack" | "broker" | "broker-monthly" } → { ok: true, plan, code }.
-// Admin only in practice (the admin dashboard calls it). The code is
-// deterministic from the secret, so the same plan always gives the same
-// code until the secret changes.
+// The code is deterministic from the secret, so the same plan always
+// gives the same code until the secret changes.
+// Sign-in wall PAUSED 29 Nov 2026 — anyone can make a voucher code
+// while the wall is down. When the wall returns, restore the
+// admin-session check here (the old version is in git history).
 export async function POST(req: Request) {
-  // Only a signed-in admin can make voucher codes.
-  const token = cookies().get(SESSION_COOKIE)?.value ?? "";
-  if (roleForToken(token) !== "admin") {
-    return NextResponse.json(
-      { error: "Sign in as admin first." },
-      { status: 401 },
-    );
-  }
-
   const secret = voucherSecret();
   if (!secret) {
     return NextResponse.json(
