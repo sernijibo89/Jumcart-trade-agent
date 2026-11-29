@@ -220,6 +220,16 @@ export default function CheckPage() {
             result: f.result,
             explanation: f.explanation,
           })),
+          exporterName: form.exporterName,
+          importerName: form.importerName,
+          quantity: form.quantity,
+          unit: form.unit,
+          declaredValue: form.declaredValue,
+          currency: form.currency,
+          invoiceNumber: form.invoiceNumber,
+          packingListRef: form.packingListRef,
+          originCountry: form.originCountry,
+          destinationCountry: form.destinationCountry,
         });
       }
       // The results sit below the form — on a phone they are off screen,

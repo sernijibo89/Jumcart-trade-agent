@@ -1,12 +1,17 @@
-// One saved check as a branded PDF report — built with jsPDF +
-// jspdf-autotable, for the broker. Pure module: no window or document
-// here, so the same code runs in the browser (dashboard download) and
-// in plain Node (tests). Callers decide how to save the file — the
-// dashboard calls doc.save(filename).
+// One saved check as a professional broker report — built with jsPDF +
+// jspdf-autotable. Pure module: no window or document here, so the same
+// code runs in the browser (dashboard download) and in plain Node
+// (tests). Callers decide how to save the file — the dashboard calls
+// doc.save(filename).
+//
+// Sections, in order: Shipment at a glance · Where you stand ·
+// What to fix — do this first · Needs a look · Already passed ·
+// What your broker should do next · disclaimer. Missing shipment
+// values show "—"; nothing is ever invented.
 
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import type { SavedCheck } from "./saved-checks";
+import type { SavedCheck, SavedFinding } from "./saved-checks";
 
 // Brand colours, the same navy + gold as the site and lib/my-data-pdf.ts.
 const NAVY_950: [number, number, number] = [8, 20, 38];
@@ -53,16 +58,23 @@ function formatDateTime(iso: string): string {
   return `${formatLong(d)}, ${time}`;
 }
 
-function resultWord(result: "pass" | "flag" | "fix"): string {
-  if (result === "pass") return "Pass";
-  if (result === "flag") return "Needs a look";
-  return "Needs a fix";
+/** Report reference, e.g. JT-20261129-1302. */
+function reportRef(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "JT-unknown";
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `JT-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
 }
 
-function resultColor(result: "pass" | "flag" | "fix"): [number, number, number] {
-  if (result === "pass") return GREEN_700;
-  if (result === "flag") return GOLD_700;
-  return RED_700;
+// The built-in Helvetica font has no "→" glyph, so write corridors
+// with "->" in the PDF instead of dropping the arrow.
+function safeText(value: string): string {
+  return value.replace(/→/g, "->");
+}
+
+function valueOrDash(value: string | undefined): string {
+  const v = (value ?? "").trim();
+  return v ? safeText(v) : "—";
 }
 
 /**
@@ -101,14 +113,124 @@ function drawFooter(doc: jsPDF, pageNumber: number): void {
   );
 }
 
-/** Build the branded "Paperwork check report" PDF for one saved check. */
+function pageHeightOf(doc: jsPDF): number {
+  return doc.internal.pageSize.getHeight();
+}
+
+function contentWidth(doc: jsPDF): number {
+  return doc.internal.pageSize.getWidth() - MARGIN * 2;
+}
+
+/** If less than `needed` points are left on the page, start a new one. */
+function ensureSpace(doc: jsPDF, y: number, needed: number): number {
+  if (y + needed > pageHeightOf(doc) - 48) {
+    doc.addPage();
+    return 56;
+  }
+  return y;
+}
+
+/** Section heading with a short gold rule. Returns the y below it. */
+function sectionHeading(doc: jsPDF, text: string, y: number): number {
+  const next = ensureSpace(doc, y, 34);
+  doc.setTextColor(...NAVY_900);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.text(text, MARGIN, next);
+  doc.setFillColor(...GOLD_500);
+  doc.rect(MARGIN, next + 6, 34, 2, "F");
+  return next + 22;
+}
+
+/** Wrapped plain-words paragraph. Returns the y below it. */
+function paragraph(
+  doc: jsPDF,
+  text: string,
+  y: number,
+  opts?: { bold?: boolean; color?: [number, number, number]; size?: number },
+): number {
+  const size = opts?.size ?? 10.5;
+  const lines = doc.splitTextToSize(safeText(text), contentWidth(doc));
+  const next = ensureSpace(doc, y, lines.length * (size + 5) + 8);
+  doc.setFont("helvetica", opts?.bold ? "bold" : "normal");
+  doc.setFontSize(size);
+  doc.setTextColor(...(opts?.color ?? SLATE_700));
+  doc.text(lines, MARGIN, next);
+  return next + lines.length * (size + 5) + 6;
+}
+
+/**
+ * Two-column table: Item | What it means / what to fix.
+ * Returns the y below the table.
+ */
+function findingTable(
+  doc: jsPDF,
+  rows: Array<[string, string]>,
+  startY: number,
+  opts?: { boldFirstColumn?: boolean },
+): number {
+  const pageWidth = doc.internal.pageSize.getWidth();
+  autoTable(doc, {
+    startY,
+    margin: { left: MARGIN, right: MARGIN },
+    head: [["Item", "What it means / what to fix"]],
+    body: rows.map(([item, meaning]) => [safeText(item), safeText(meaning)]),
+    columnStyles: {
+      0: { cellWidth: 150 },
+      // No width on the last column: it takes the leftover space,
+      // so the table always fits the page exactly.
+    },
+    styles: {
+      font: "helvetica",
+      fontSize: 9.5,
+      cellPadding: 5,
+      valign: "top",
+      overflow: "linebreak",
+      textColor: SLATE_700,
+    },
+    headStyles: {
+      fillColor: NAVY_900,
+      textColor: [255, 255, 255],
+      fontStyle: "bold",
+      fontSize: 9.5,
+    },
+    alternateRowStyles: { fillColor: ROW_ALT },
+    didParseCell: (data) => {
+      if (
+        opts?.boldFirstColumn &&
+        data.section === "body" &&
+        data.column.index === 0
+      ) {
+        data.cell.styles.fontStyle = "bold";
+        data.cell.styles.textColor = NAVY_900;
+      }
+    },
+    // Gold line under the header row.
+    didDrawCell: (data) => {
+      if (data.cell.section === "head" && data.column.index === 0) {
+        doc.setDrawColor(...GOLD_500);
+        doc.setLineWidth(2);
+        doc.line(
+          MARGIN,
+          data.cell.y + data.cell.height,
+          pageWidth - MARGIN,
+          data.cell.y + data.cell.height,
+        );
+      }
+    },
+  });
+  return (doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable
+    .finalY;
+}
+
+/** Build the professional "Paperwork check report" PDF for one saved check. */
 export function buildCheckReportPdf(check: SavedCheck): jsPDF {
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
 
   // --- Header band (navy, full width) ---
   doc.setFillColor(...NAVY_950);
-  doc.rect(0, 0, pageWidth, 78, "F");
+  doc.rect(0, 0, pageWidth, 92, "F");
   doc.setTextColor(...GOLD_400);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
@@ -116,8 +238,10 @@ export function buildCheckReportPdf(check: SavedCheck): jsPDF {
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(20);
   doc.text("Paperwork check report", MARGIN, 52);
-  doc.setFontSize(9);
   doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(...GOLD_400);
+  doc.text(`Report ${reportRef(check.date)}`, MARGIN, 70);
   doc.setTextColor(220, 220, 220);
   doc.text(formatDateTime(check.date), pageWidth - MARGIN, 27, {
     align: "right",
@@ -131,144 +255,156 @@ export function buildCheckReportPdf(check: SavedCheck): jsPDF {
   );
   // Gold rule under the band.
   doc.setFillColor(...GOLD_500);
-  doc.rect(0, 78, pageWidth, 3, "F");
+  doc.rect(0, 92, pageWidth, 3, "F");
 
-  let y = 108;
+  let y = 124;
+  const findings = check.findings ?? [];
+  const fixes = findings.filter((f) => f.result === "fix");
+  const flags = findings.filter((f) => f.result === "flag");
+  const passes = findings.filter((f) => f.result === "pass");
 
-  // --- Details block ---
-  doc.setTextColor(...NAVY_900);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
-  doc.text("This shipment", MARGIN, y);
-  y += 10;
-
-  const details: Array<[string, string]> = [
-    ["Goods", check.goods || "Untitled shipment"],
-    ["Corridor", check.corridor],
-    ["HS code", check.hsCode ? `HS ${check.hsCode}` : "Not given"],
-    ["Date checked", formatDateTime(check.date)],
+  // --- 1. Shipment at a glance ---
+  y = sectionHeading(doc, "Shipment at a glance", y);
+  const quantity = (check.quantity ?? "").trim()
+    ? `${(check.quantity ?? "").trim()}${(check.unit ?? "").trim() ? ` ${(check.unit ?? "").trim()}` : ""}`
+    : "—";
+  const declaredValue = (check.declaredValue ?? "").trim()
+    ? `${(check.declaredValue ?? "").trim()}${(check.currency ?? "").trim() ? ` ${(check.currency ?? "").trim()}` : ""}`
+    : "—";
+  const glanceRows: Array<[string, string]> = [
+    ["Goods", valueOrDash(check.goods)],
+    ["HS code", check.hsCode ? `HS ${check.hsCode}` : "—"],
+    ["Corridor", valueOrDash(check.corridor)],
+    ["Origin", valueOrDash(check.originCountry)],
+    ["Destination", valueOrDash(check.destinationCountry)],
+    ["Exporter", valueOrDash(check.exporterName)],
+    ["Importer", valueOrDash(check.importerName)],
+    ["Quantity", quantity],
+    ["Declared value", declaredValue],
+    ["Invoice no.", valueOrDash(check.invoiceNumber)],
+    ["Packing list ref.", valueOrDash(check.packingListRef)],
   ];
-  const boxHeight = 14 + details.length * 18;
-  doc.setFillColor(...BOX_FILL);
-  doc.roundedRect(MARGIN, y, pageWidth - MARGIN * 2, boxHeight, 4, 4, "F");
-  let rowY = y + 20;
-  for (const [label, value] of details) {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(10);
-    doc.setTextColor(...NAVY_900);
-    doc.text(label, MARGIN + 14, rowY);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(...SLATE_700);
-    doc.text(value, MARGIN + 150, rowY);
-    rowY += 18;
-  }
-  y += boxHeight + 24;
+  y = findingTable(doc, glanceRows, y, { boldFirstColumn: true });
+  y += 22;
 
-  // --- Verdict box ---
+  // --- 2. Where you stand ---
+  y = sectionHeading(doc, "Where you stand", y);
   const verdictColor =
     check.fixCount > 0 ? RED_700 : check.flagCount > 0 ? GOLD_700 : GREEN_700;
-  doc.setTextColor(...NAVY_900);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
-  doc.text("Verdict", MARGIN, y);
-  y += 8;
+  y = ensureSpace(doc, y, 60);
   doc.setFillColor(...BOX_FILL);
-  doc.roundedRect(MARGIN, y, pageWidth - MARGIN * 2, 52, 4, 4, "F");
+  doc.roundedRect(MARGIN, y, contentWidth(doc), 66, 4, 4, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(12);
   doc.setTextColor(...verdictColor);
-  doc.text(check.verdict, MARGIN + 14, y + 22);
+  doc.text(safeText(check.verdict), MARGIN + 14, y + 22);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.setTextColor(...SLATE_700);
   doc.text(
     `${check.passCount} pass · ${check.flagCount} need a look · ${check.fixCount} need a fix`,
     MARGIN + 14,
-    y + 40,
+    y + 42,
   );
-  y += 52 + 26;
+  y += 66 + 14;
+  const statusText =
+    check.fixCount > 0
+      ? "Do not file this pack yet. Fix the items below first, then run the check again."
+      : check.flagCount > 0
+        ? "Close — a few things need a human look before filing."
+        : "Ready — everything passed. Take this report to your broker.";
+  y = paragraph(doc, statusText, y, { size: 11 });
+  y += 8;
 
-  // --- Findings ---
-  const findings = check.findings ?? [];
-  doc.setTextColor(...NAVY_900);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
-  doc.text("What the check found", MARGIN, y);
   if (findings.length === 0) {
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(11);
-    doc.setTextColor(...SLATE_700);
-    doc.text(
-      `${check.passCount} pass · ${check.flagCount} need a look · ${check.fixCount} need a fix.`,
-      MARGIN,
-      y + 22,
-    );
-    doc.text(
+    // Older check: findings were never saved. Say so plainly and
+    // skip sections 3–5; the broker steps below still follow the counts.
+    y = paragraph(
+      doc,
       "Full findings were not saved for this check — run it again to get the complete report.",
-      MARGIN,
-      y + 40,
+      y,
     );
-    // No table was drawn, so the footer hook never ran — draw it here.
-    drawFooter(doc, 1);
+    y += 8;
   } else {
-    autoTable(doc, {
-      startY: y + 10,
-      margin: { left: MARGIN, right: MARGIN },
-      head: [["Check", "Result", "What it means / what to fix"]],
-      body: findings.map((f) => [
-        f.check,
-        resultWord(f.result),
-        f.explanation,
-      ]),
-      columnStyles: {
-        0: { cellWidth: 140 },
-        1: { cellWidth: 78 },
-        // No width on the last column: it takes the leftover space,
-        // so the table always fits the page exactly.
-      },
-      styles: {
-        font: "helvetica",
-        fontSize: 9.5,
-        cellPadding: 5,
-        valign: "top",
-        overflow: "linebreak",
-        textColor: SLATE_700,
-      },
-      headStyles: {
-        fillColor: NAVY_900,
-        textColor: [255, 255, 255],
-        fontStyle: "bold",
-        fontSize: 9.5,
-      },
-      alternateRowStyles: { fillColor: ROW_ALT },
-      // Colour the Result cell: green Pass, gold Needs a look,
-      // red bold Needs a fix — fixes jump out at a glance.
-      didParseCell: (data) => {
-        if (data.section === "body" && data.column.index === 1) {
-          const finding = findings[data.row.index];
-          if (!finding) return;
-          data.cell.styles.textColor = resultColor(finding.result);
-          data.cell.styles.fontStyle = "bold";
-        }
-      },
-      // Gold line under the header row.
-      didDrawCell: (data) => {
-        if (data.cell.section === "head" && data.column.index === 0) {
-          doc.setDrawColor(...GOLD_500);
-          doc.setLineWidth(2);
-          doc.line(
-            MARGIN,
-            data.cell.y + data.cell.height,
-            pageWidth - MARGIN,
-            data.cell.y + data.cell.height,
-          );
-        }
-      },
-      // Footer on every page: brand line + email + page number.
-      didDrawPage: (data) => {
-        drawFooter(doc, data.pageNumber);
-      },
-    });
+    // --- 3. What to fix — do this first ---
+    y = sectionHeading(doc, "What to fix — do this first", y);
+    if (fixes.length === 0) {
+      y = paragraph(doc, "Nothing to fix.", y);
+      y += 8;
+    } else {
+      y = findingTable(
+        doc,
+        fixes.map((f, i) => [`${i + 1}. ${f.check}`, f.explanation]),
+        y,
+      );
+      y += 22;
+    }
+
+    // --- 4. Needs a look ---
+    y = sectionHeading(doc, "Needs a look", y);
+    if (flags.length === 0) {
+      y = paragraph(doc, "Nothing needs a look.", y);
+      y += 8;
+    } else {
+      y = findingTable(
+        doc,
+        flags.map((f, i) => [`${i + 1}. ${f.check}`, f.explanation]),
+        y,
+      );
+      y += 22;
+    }
+
+    // --- 5. Already passed ---
+    y = sectionHeading(doc, "Already passed", y);
+    if (passes.length === 0) {
+      y = paragraph(doc, "Nothing passed yet.", y);
+      y += 8;
+    } else {
+      y = findingTable(
+        doc,
+        passes.map((f, i) => [`${i + 1}. ${f.check}`, f.explanation]),
+        y,
+      );
+      y += 22;
+    }
+  }
+
+  // --- 6. What your broker should do next ---
+  y = sectionHeading(doc, "What your broker should do next", y);
+  const steps =
+    check.fixCount > 0
+      ? [
+          "1. Fix the items in 'What to fix' above.",
+          "2. Run the check again for a clean report.",
+          "3. File the pack with the clean report attached.",
+        ]
+      : [
+          "1. Review the items in 'Needs a look'.",
+          "2. File the pack with this report attached.",
+        ];
+  for (const step of steps) {
+    y = paragraph(doc, step, y, { size: 11 });
+  }
+  y += 10;
+
+  // --- 7. Disclaimer, near the footer of the last page ---
+  y = ensureSpace(doc, y, 40);
+  doc.setDrawColor(...GOLD_500);
+  doc.setLineWidth(1);
+  doc.line(MARGIN, y, MARGIN + 34, y);
+  y = paragraph(
+    doc,
+    "This report checks paperwork only. Your licensed broker makes the final call before filing.",
+    y + 8,
+    { size: 9, color: SLATE_500 },
+  );
+
+  // Footer on every page, drawn in one final pass so pages that only
+  // hold plain text (no table) still get one.
+  const totalPages = doc.getNumberOfPages();
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    drawFooter(doc, i);
   }
 
   doc.putTotalPages(TOTAL_PAGES);

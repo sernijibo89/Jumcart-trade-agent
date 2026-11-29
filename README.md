@@ -259,3 +259,29 @@ curl -X POST http://localhost:3000/api/waitlist \
   "Page X of Y". File name:
   Jumcart-Trade-Check-Report-<goods-slug>-<YYYYMMDD-HHMM>.pdf. The PDF
   is made to send to a broker.
+
+## v0.8.3 — The broker report: shipment at a glance, what to fix, next steps
+
+- Every check now also saves the shipment details with it
+  (lib/saved-checks.ts: optional exporterName, importerName, quantity,
+  unit, declaredValue, currency, invoiceNumber, packingListRef,
+  originCountry, destinationCountry — old checks without them still
+  load, and the report shows "—" for anything missing; nothing is
+  ever invented).
+- The per-check PDF (lib/check-report-pdf.ts) is rebuilt as a
+  professional broker report: report reference "Report JT-YYYYMMDD-HHMM"
+  under the title; then "Shipment at a glance" (Goods, HS code,
+  Corridor, Origin, Destination, Exporter, Importer, Quantity,
+  Declared value, Invoice no., Packing list ref.); "Where you stand"
+  (verdict + one plain-words status line from the counts + the counts);
+  "What to fix — do this first" (numbered fix findings only, or
+  "Nothing to fix."); "Needs a look"; "Already passed"; "What your
+  broker should do next" (numbered steps that change with the verdict);
+  and the disclaimer "This report checks paperwork only. Your licensed
+  broker makes the final call before filing." Footer on every page.
+  A check saved before findings existed shows the counts and "Full
+  findings were not saved for this check — run it again to get the
+  complete report." and skips the findings sections.
+- The dashboard "View report" view groups the findings the same way:
+  "What to fix" (red) first, then "Needs a look" (gold), then "Passed"
+  (green) — each item keeps its badge + check name + explanation.

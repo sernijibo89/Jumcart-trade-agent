@@ -21,6 +21,18 @@ export interface SavedCheck {
   // Findings are saved from v0.8.2. Older checks have no findings —
   // they still load, and the report says so plainly.
   findings?: SavedFinding[];
+  // Shipment details, saved from v0.8.3. Older checks have none —
+  // they still load, and the report shows "—" for missing values.
+  exporterName?: string;
+  importerName?: string;
+  quantity?: string;
+  unit?: string;
+  declaredValue?: string;
+  currency?: string;
+  invoiceNumber?: string;
+  packingListRef?: string;
+  originCountry?: string;
+  destinationCountry?: string;
 }
 
 export const SAVED_CHECKS_KEY = "jumcart-trade-checks";
@@ -34,6 +46,10 @@ function isSavedFinding(value: unknown): value is SavedFinding {
     (v.result === "pass" || v.result === "flag" || v.result === "fix") &&
     typeof v.explanation === "string"
   );
+}
+
+function isOptionalString(value: Record<string, unknown>, key: string): boolean {
+  return value[key] === undefined || typeof value[key] === "string";
 }
 
 function isSavedCheck(value: unknown): value is SavedCheck {
@@ -51,7 +67,17 @@ function isSavedCheck(value: unknown): value is SavedCheck {
     typeof v.fixCount === "number" &&
     (v.findings === undefined ||
       (Array.isArray(v.findings) &&
-        v.findings.every(isSavedFinding)))
+        v.findings.every(isSavedFinding))) &&
+    isOptionalString(v, "exporterName") &&
+    isOptionalString(v, "importerName") &&
+    isOptionalString(v, "quantity") &&
+    isOptionalString(v, "unit") &&
+    isOptionalString(v, "declaredValue") &&
+    isOptionalString(v, "currency") &&
+    isOptionalString(v, "invoiceNumber") &&
+    isOptionalString(v, "packingListRef") &&
+    isOptionalString(v, "originCountry") &&
+    isOptionalString(v, "destinationCountry")
   );
 }
 

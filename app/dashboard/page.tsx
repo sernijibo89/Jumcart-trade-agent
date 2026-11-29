@@ -417,26 +417,69 @@ export default function DashboardPage() {
                           What the check found
                         </h4>
                         {check.findings && check.findings.length > 0 ? (
-                          <ul className="mt-4 space-y-4">
-                            {check.findings.map((finding, i) => {
-                              const badge = resultBadge(finding.result);
-                              return (
-                                <li key={i}>
-                                  <span
-                                    className={`inline-block rounded-full px-3 py-1 text-xs font-bold uppercase ${badge.className}`}
-                                  >
-                                    {badge.label}
-                                  </span>
-                                  <p className="mt-2 font-semibold text-navy-900">
-                                    {finding.check}
-                                  </p>
-                                  <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                                    {finding.explanation}
-                                  </p>
-                                </li>
-                              );
-                            })}
-                          </ul>
+                          <div className="mt-4 space-y-6">
+                            {(
+                              [
+                                {
+                                  key: "fix",
+                                  title: "What to fix",
+                                  titleClass: "text-red-700",
+                                  items: check.findings.filter(
+                                    (f) => f.result === "fix",
+                                  ),
+                                },
+                                {
+                                  key: "flag",
+                                  title: "Needs a look",
+                                  titleClass: "text-gold-700",
+                                  items: check.findings.filter(
+                                    (f) => f.result === "flag",
+                                  ),
+                                },
+                                {
+                                  key: "pass",
+                                  title: "Passed",
+                                  titleClass: "text-emerald-700",
+                                  items: check.findings.filter(
+                                    (f) => f.result === "pass",
+                                  ),
+                                },
+                              ] as const
+                            ).map(
+                              (group) =>
+                                group.items.length > 0 && (
+                                  <div key={group.key}>
+                                    <h5
+                                      className={`font-bold ${group.titleClass}`}
+                                    >
+                                      {group.title} ({group.items.length})
+                                    </h5>
+                                    <ul className="mt-3 space-y-4">
+                                      {group.items.map((finding, i) => {
+                                        const badge = resultBadge(
+                                          finding.result,
+                                        );
+                                        return (
+                                          <li key={i}>
+                                            <span
+                                              className={`inline-block rounded-full px-3 py-1 text-xs font-bold uppercase ${badge.className}`}
+                                            >
+                                              {badge.label}
+                                            </span>
+                                            <p className="mt-2 font-semibold text-navy-900">
+                                              {finding.check}
+                                            </p>
+                                            <p className="mt-1 text-sm leading-relaxed text-slate-600">
+                                              {finding.explanation}
+                                            </p>
+                                          </li>
+                                        );
+                                      })}
+                                    </ul>
+                                  </div>
+                                ),
+                            )}
+                          </div>
                         ) : (
                           <p className="mt-3 text-sm leading-relaxed text-slate-600">
                             {check.passCount} pass · {check.flagCount} need a
