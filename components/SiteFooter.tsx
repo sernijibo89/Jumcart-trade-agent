@@ -1,17 +1,5 @@
 import Link from "next/link";
 
-const MENU_LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/check", label: "Check paperwork" },
-  { href: "/how-it-works", label: "How it works" },
-  { href: "/corridors", label: "Corridors" },
-  { href: "/hs-lookup", label: "HS codes" },
-  { href: "/pricing", label: "Pricing" },
-  { href: "/contact", label: "Contact" },
-  { href: "/dashboard", label: "My dashboard" },
-  { href: "/admin", label: "Admin" },
-];
-
 const LEGAL_LINKS = [
   { href: "/terms", label: "Terms of Service" },
   { href: "/privacy", label: "Privacy" },
@@ -21,7 +9,7 @@ export default function SiteFooter() {
   const year = new Date().getFullYear();
   return (
     <footer className="bg-navy-950 text-slate-300">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-3">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-2">
         <div>
           <p className="font-display text-2xl font-bold text-white">
             Jumcart Trade
@@ -34,21 +22,6 @@ export default function SiteFooter() {
           <p className="mt-4 text-sm font-semibold text-gold-400">
             Jumcart is part of P. Gonze Consultancy.
           </p>
-        </div>
-
-        <div>
-          <p className="text-sm font-bold uppercase tracking-widest text-white">
-            Menu
-          </p>
-          <ul className="mt-4 space-y-2.5 text-sm">
-            {MENU_LINKS.map((link) => (
-              <li key={link.href + link.label}>
-                <Link href={link.href} className="transition hover:text-gold-300">
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
         </div>
 
         <div>
@@ -82,7 +55,15 @@ export default function SiteFooter() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} Jumcart Trade, part of P. Gonze Consultancy.</p>
-          <p>All 5 corridors live now.</p>
+          <p>
+            All 5 corridors live now.{" "}
+            <Link
+              href="/admin"
+              className="transition hover:text-gold-300"
+            >
+              Admin
+            </Link>
+          </p>
         </div>
       </div>
     </footer>

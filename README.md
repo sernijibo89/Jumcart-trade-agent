@@ -327,6 +327,11 @@ curl -X POST http://localhost:3000/api/check \
   the same lists, so they show the new codes with no other change.
   Nothing else changed.
 
+## v0.8.14 — Footer menu removed, dashboards re-homed
+
+- The footer's "Menu" column is gone — the footer is now two columns (brand blurb + Legal & contact) with the copyright bar below. Every page the menu linked to is already in the header, so no navigation is lost.
+- The two dashboards that lived in that menu have new homes: "My dashboard" (/dashboard) was already in the header (desktop + mobile) — nothing to move. "Admin" (/admin) now sits as a small link in the footer bottom bar, next to "All 5 corridors live now." — discreet on purpose, because /admin still has no password gate (that fix is parked for later, per Jibo).
+
 ## v0.8.13 — USD pricing returns, Flutterwave USD payment link slot
 
 - Prices are back in US dollars ($10 / $39 / $49 / $199, anchor $375 demurrage) — the customers are across Africa and USD is the common currency. The Naira prices (₦15,000 / ₦56,000 / ₦70,000 / ₦286,000) lasted one version (v0.8.10–v0.8.12) and are gone.
