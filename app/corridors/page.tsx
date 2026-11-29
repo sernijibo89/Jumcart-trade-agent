@@ -58,7 +58,7 @@ export default function CorridorsPage() {
             Check my paperwork →
           </Link>
           <Link
-            href="/contact"
+            href="/request-corridor"
             className="inline-block rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
           >
             Ask for a new corridor →

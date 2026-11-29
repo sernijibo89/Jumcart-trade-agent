@@ -28,6 +28,7 @@ import {
 } from "@/lib/usage";
 import SubscribePanel from "@/components/SubscribePanel";
 import VoucherRedeem from "@/components/VoucherRedeem";
+import BrokerProfile from "@/components/BrokerProfile";
 import { buildMyDataPdf, myDataPdfFilename } from "@/lib/my-data-pdf";
 import {
   buildCheckReportPdf,
@@ -830,6 +831,8 @@ export default function DashboardPage() {
             </p>
           )}
         </section>
+
+        <BrokerProfile />
 
         <p className="mt-10 text-sm text-slate-500">
           Your checks are saved in your dashboard.

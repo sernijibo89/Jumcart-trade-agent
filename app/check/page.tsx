@@ -18,6 +18,8 @@ import {
   type Usage,
 } from "@/lib/usage";
 import SubscribePanel from "@/components/SubscribePanel";
+import UploadDocuments from "@/components/UploadDocuments";
+import { loadBrokerProfile } from "@/lib/broker-profile";
 
 type FormState = {
   corridor: string;
@@ -228,6 +230,29 @@ export default function CheckPage() {
         setForm((f) => ({ ...f, hsCode: hsParam }));
         setGoodsPick("other");
       }
+    }
+  }, []);
+
+  // A saved broker profile fills the broker's name and usual route,
+  // so a broker stops typing the same details on every check.
+  // A link that pre-fills the checker (product, HS code) wins instead.
+  const profileApplied = useRef(false);
+  useEffect(() => {
+    if (profileApplied.current) return;
+    profileApplied.current = true;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("corridor") || params.get("goods") || params.get("hs")) return;
+    const profile = loadBrokerProfile();
+    if (!profile) return;
+    if (profile.usualCorridor && isKnownCorridor(profile.usualCorridor)) {
+      setCorridor(profile.usualCorridor);
+    }
+    if (profile.name) {
+      setForm((f) => ({
+        ...f,
+        exporterName: f.exporterName || profile.name,
+        packingExporterName: f.packingExporterName || profile.name,
+      }));
     }
   }, []);
 
@@ -501,6 +526,14 @@ export default function CheckPage() {
     copyTimer.current = setTimeout(() => setLinkCopied(false), 2500);
   }
 
+  // A document the reader understood fills the form with what it found.
+  // Fields it could not read stay as the user typed them.
+  function handleExtracted(fields: Partial<FormState>) {
+    const next = { ...form, ...fields };
+    setForm(next);
+    setGoodsPick(goodsPickFor(next));
+  }
+
   return (
     <div className="min-h-screen bg-white">
       <main className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
@@ -558,6 +591,10 @@ export default function CheckPage() {
           >
             Clear the form
           </button>
+        </div>
+
+        <div className="mt-10">
+          <UploadDocuments onExtracted={handleExtracted} />
         </div>
 
         {outOfChecks && !summary ? (
