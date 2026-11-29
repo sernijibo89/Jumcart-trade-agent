@@ -340,6 +340,10 @@ curl -X POST http://localhost:3000/api/waitlist \
   the same lists, so they show the new codes with no other change.
   Nothing else changed.
 
+## v0.8.9 — Homepage video swapped to the remake, pricing removed
+
+- The homepage video slot now plays the remade 42-second explainer (YouTube embed, Unlisted: https://youtu.be/LbTog0bAyuw). Bold headlines, clear what-we-do description, soft piano ("Gymnopedie No 1" by Kevin MacLeod, CC BY 4.0), logo end card, closes with www.jumcart.com. The pricing scene is cut completely — no prices in the video. Replaces the 40-second Clear Air cut (still on YouTube as Unlisted: https://youtu.be/2iAz0mhkdDQ).
+
 ## v0.8.8 — Value-led pricing: $10 single, $39 pack, $49 broker, $199 monthly pass
 
 - New pricing (suggested prices): Free demo stays 5 free checks, no signup.

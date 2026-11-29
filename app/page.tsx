@@ -235,14 +235,14 @@ export default function Home() {
           <div className="mt-10 overflow-hidden rounded-2xl shadow-card">
             <iframe
               className="aspect-video w-full"
-              src="https://www.youtube.com/embed/2iAz0mhkdDQ"
+              src="https://www.youtube.com/embed/LbTog0bAyuw"
               title="Jumcart Trade — Paperwork, checked."
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
               allowFullScreen
             />
           </div>
           <p className="mt-4 text-lg text-slate-600">
-            Watch: how a stuck file gets fixed — 40 seconds. Then try it
+            Watch: how a stuck file gets fixed — 42 seconds. Then try it
             yourself — the free demo check takes about two minutes.
           </p>
           <Link
