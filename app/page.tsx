@@ -222,7 +222,7 @@ export default function Home() {
         </p>
       </section>
 
-      {/* Video — coming soon */}
+      {/* Video */}
       <section className="bg-slate-50">
         <div className="mx-auto max-w-6xl px-4 py-20">
           <div className="gold-rule" />
@@ -232,21 +232,25 @@ export default function Home() {
           <h2 className="mt-3 font-display text-4xl font-bold leading-tight text-navy-900 sm:text-5xl">
             See a stuck file get fixed
           </h2>
-          <div className="mt-10 flex min-h-64 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-card">
-            <p className="font-display text-2xl font-bold text-navy-900">
-              Watch: how a stuck file gets fixed — 60 seconds
-            </p>
-            <p className="mt-3 max-w-md text-lg text-slate-600">
-              A short video is coming soon. Until then, try the free demo check
-              — it takes about two minutes.
-            </p>
-            <Link
-              href="/check"
-              className="mt-6 inline-block rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
-            >
-              Try the demo check
-            </Link>
+          <div className="mt-10 overflow-hidden rounded-2xl shadow-card">
+            <iframe
+              className="aspect-video w-full"
+              src="https://www.youtube.com/embed/2iAz0mhkdDQ"
+              title="Jumcart Trade — Paperwork, checked."
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
           </div>
+          <p className="mt-4 text-lg text-slate-600">
+            Watch: how a stuck file gets fixed — 40 seconds. Then try it
+            yourself — the free demo check takes about two minutes.
+          </p>
+          <Link
+            href="/check"
+            className="mt-6 inline-block rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+          >
+            Try the demo check
+          </Link>
         </div>
       </section>
 

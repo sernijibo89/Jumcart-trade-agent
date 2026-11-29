@@ -336,6 +336,10 @@ curl -X POST http://localhost:3000/api/waitlist \
   the same lists, so they show the new codes with no other change.
   Nothing else changed.
 
+## v0.8.7 — Homepage video is live
+
+- The homepage video slot now plays the 40-second Jumcart Trade explainer (YouTube embed, Unlisted: https://youtu.be/2iAz0mhkdDQ). Flat illustration, navy + gold, music-only ("Clear Air" by Kevin MacLeod, CC BY 4.0), logo on the end card, closes with www.jumcart.com. Replaces the "coming soon" placeholder.
+
 ## v0.8.6 — WhatsApp share, HS code lookup, "Where it's loved"
 
 - Send the report to your broker on WhatsApp (lib/share.ts): a new
