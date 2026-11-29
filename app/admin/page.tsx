@@ -59,6 +59,7 @@ import {
   VerdictDonut,
   WeekBars,
 } from "@/components/admin/AdminCharts";
+import OwnerCheck from "@/components/OwnerCheck";
 
 const SITE_URL = "https://jumcart-tade-agent.vercel.app/";
 
@@ -111,6 +112,7 @@ function formatDay(date: Date): string {
 
 const NAV = [
   { id: "overview", label: "Overview" },
+  { id: "owner-checks", label: "Owner checks" },
   { id: "money", label: "Money" },
   { id: "users", label: "What users see" },
   { id: "checks", label: "Recent checks" },
@@ -736,6 +738,18 @@ export default function AdminPage() {
                   />
                 )}
               </div>
+            </div>
+          </section>
+
+          {/* Owner checks — the owner's own test bench: unlimited
+              checks on any corridor, no plan, no payment, never
+              counted in the business numbers. */}
+          <section id="owner-checks" className="mt-10 scroll-mt-24">
+            <h2 className="font-display text-2xl font-bold text-navy-900">
+              Owner checks
+            </h2>
+            <div className="mt-4">
+              <OwnerCheck />
             </div>
           </section>
 

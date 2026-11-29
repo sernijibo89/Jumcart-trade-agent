@@ -25,6 +25,16 @@ export {
 };
 export type { Plan };
 
+// BUYING_ENABLED — one switch for every buy button on the site.
+// Buying is OFF until the payment backend is wired (Supabase +
+// a live checkout link). While this is false, every plan buy
+// button is disabled and the site says plainly "Buying opens when
+// the payment backend is ready." Flip this to true the day
+// payments are wired — no other code change is needed. The free
+// demo check and the voucher box are not buy buttons, so this
+// switch never touches them.
+export const BUYING_ENABLED = false;
+
 export function paystackPublicKey(): string {
   return process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY ?? "";
 }

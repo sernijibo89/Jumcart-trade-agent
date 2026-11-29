@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BUYING_ENABLED } from "@/lib/payments";
 
 const TIERS = [
   {
@@ -14,6 +15,7 @@ const TIERS = [
     cta: "Try the free demo check",
     href: "/check",
     dark: false,
+    free: true,
   },
   {
     name: "Single check",
@@ -28,6 +30,7 @@ const TIERS = [
     cta: "Get 1 check — $10",
     href: "/check",
     dark: false,
+    free: false,
   },
   {
     name: "5-check pack",
@@ -42,6 +45,7 @@ const TIERS = [
     cta: "Get 5 checks — $39",
     href: "/dashboard",
     dark: false,
+    free: false,
   },
   {
     name: "Broker",
@@ -57,6 +61,7 @@ const TIERS = [
     cta: "Broker plan — $49",
     href: "/dashboard",
     dark: true,
+    free: false,
   },
   {
     name: "Broker monthly",
@@ -71,6 +76,7 @@ const TIERS = [
     cta: "Broker monthly — $199",
     href: "/dashboard",
     dark: true,
+    free: false,
   },
 ];
 
@@ -166,19 +172,40 @@ export default function PricingPage() {
                   </li>
                 ))}
               </ul>
-              <Link
-                href={tier.href}
-                className={`mt-8 inline-block rounded-full px-6 py-3 text-center font-semibold transition ${
-                  tier.dark
-                    ? "bg-gold-500 text-navy-950 hover:bg-gold-400"
-                    : "bg-navy-900 text-white hover:bg-navy-800"
-                }`}
-              >
-                {tier.cta} →
-              </Link>
+              {/* Paid plans are unclickable until the payment backend
+                  is wired (BUYING_ENABLED in lib/payments.ts). The
+                  free demo is not a buy button, so it stays a link. */}
+              {tier.free || BUYING_ENABLED ? (
+                <Link
+                  href={tier.href}
+                  className={`mt-8 inline-block rounded-full px-6 py-3 text-center font-semibold transition ${
+                    tier.dark
+                      ? "bg-gold-500 text-navy-950 hover:bg-gold-400"
+                      : "bg-navy-900 text-white hover:bg-navy-800"
+                  }`}
+                >
+                  {tier.cta} →
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  title="Buying opens when the payment backend is ready."
+                  className="mt-8 inline-block cursor-not-allowed rounded-full bg-slate-200 px-6 py-3 text-center font-semibold text-slate-500"
+                >
+                  {tier.cta}
+                </button>
+              )}
             </div>
           ))}
         </div>
+
+        {!BUYING_ENABLED && (
+          <p className="mt-6 rounded-xl border border-gold-200 bg-gold-100/60 px-5 py-4 font-semibold text-navy-900">
+            Buying opens when the payment backend is ready.
+          </p>
+        )}
 
         <p className="mt-10 text-sm text-slate-500">
           These are suggested starting prices. Brokers moving many shipments

@@ -18,6 +18,7 @@ import {
   type Plan,
 } from "@/lib/usage";
 import {
+  BUYING_ENABLED,
   flutterwaveCheckoutUrl,
   flutterwaveConfigured,
   nombaCheckoutUrl,
@@ -230,7 +231,7 @@ export default function SubscribePanel({
         )}
 
         <div className="mt-5 space-y-3">
-          {paystackOn && (
+          {BUYING_ENABLED && paystackOn && (
             <>
               {payingPlan === plan ? (
                 <div>
@@ -294,7 +295,7 @@ export default function SubscribePanel({
             </>
           )}
 
-          {nombaOn && (
+          {BUYING_ENABLED && nombaOn && (
             <button
               type="button"
               onClick={() => payWithNomba(plan)}
@@ -308,7 +309,7 @@ export default function SubscribePanel({
             </button>
           )}
 
-          {flutterwaveOn && (
+          {BUYING_ENABLED && flutterwaveOn && (
             <button
               type="button"
               onClick={() => payWithFlutterwave(plan)}
@@ -322,11 +323,28 @@ export default function SubscribePanel({
             </button>
           )}
 
-          {!anyPayment && (
+          {BUYING_ENABLED && !anyPayment && (
             <button
               type="button"
               onClick={() => pickPending(plan)}
               className="w-full rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+            >
+              {pendingLabel(plan)}
+            </button>
+          )}
+
+          {/* Buying is off until the payment backend is wired
+              (BUYING_ENABLED in lib/payments.ts). The button stays
+              visible but does nothing — the plan is still there to
+              read, and the note below says plainly why it cannot be
+              bought yet. */}
+          {!BUYING_ENABLED && (
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              title="Buying opens when the payment backend is ready."
+              className="w-full cursor-not-allowed rounded-full bg-slate-200 px-6 py-3 font-semibold text-slate-500"
             >
               {pendingLabel(plan)}
             </button>
@@ -345,8 +363,10 @@ export default function SubscribePanel({
       )}
       <p className="mt-3 leading-relaxed text-slate-700">
         Pick a plan to keep checking. The first 5 demo checks were free — after
-        that, you pay only for what you use. Secure checkout: Paystack,
-        Flutterwave or Nomba.
+        that, you pay only for what you use.{" "}
+        {BUYING_ENABLED
+          ? "Secure checkout: Paystack, Flutterwave or Nomba."
+          : "Buying opens when the payment backend is ready."}
       </p>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">

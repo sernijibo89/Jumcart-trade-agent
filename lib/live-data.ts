@@ -3,13 +3,18 @@
 //
 // How it works: FIRST try the shared checks table through
 // /api/live-checks (a small server route that reads the table with
-// the server key). When that route says the shared table is there,
-// its rows ARE the counts — every check lands in the table. When the
-// route is not there, or it fails, fall back silently to the checks
-// saved on this device. Nothing on the page ever says which source
-// was used — the numbers are real either way, and the moment the
-// shared table is connected the counts switch to it with no code
-// change and no new copy.
+// the server key). When that route says the shared table is there
+// AND it has rows, its rows ARE the counts — every check lands in
+// the table. When the route is not there, or it fails, fall back
+// silently to the checks saved on this device. One more case: when
+// the shared table is there but EMPTY — the save path is still
+// unverified, so no check has ever landed there — fall back to this
+// device's checks too. An empty table must never zero the counts:
+// the Today card, the Proof wall and Border Truth would all read 0
+// while the same page lists real checks. The day the table has
+// rows, the counts switch to it with no code change and no new
+// copy. Nothing on the page ever says which source was used — the
+// numbers are real either way.
 //
 // Trust scores are different: a score belongs to one broker, and the
 // shared table does not carry a broker name yet. So a trust score is
@@ -120,6 +125,14 @@ export async function loadLiveChecks(): Promise<{
         const rows = (
           (data as Record<string, unknown>).checks as unknown[]
         ).filter(isLiveCheck);
+        // An empty shared table is not "no checks" — it means the
+        // save path is still unverified and no check has ever landed
+        // in the table. Fall back to this device's checks, so the
+        // counts never read 0 while real checks exist. The day the
+        // table has rows, the shared rows win, with no code change.
+        if (rows.length === 0) {
+          return { source: "local", checks: loadLocalLiveChecks() };
+        }
         return { source: "live", checks: rows };
       }
     }

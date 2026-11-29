@@ -3,8 +3,10 @@
 // key, which never leaves the server. When the shared table is not
 // set up, it answers configured: false and the site falls back to
 // the checks saved on the device. A missing table never breaks the
-// page: any failure answers configured: true with no rows, so the
-// counts simply show what is in the table (nothing yet).
+// page: any failure answers configured: true with no rows, and
+// the reader (lib/live-data.ts) falls back to the checks on the
+// device when the shared list is empty — so the counts never read
+// 0 while real checks exist.
 
 import { NextResponse } from "next/server";
 import { findCorridor, corridorLabel } from "@/lib/corridors";

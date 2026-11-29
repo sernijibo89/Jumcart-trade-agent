@@ -262,6 +262,22 @@ export function clearPendingPlan(): Usage {
   return usage;
 }
 
+/**
+ * Restore the 5 free checks — freeUsed back to 0, plan stays free.
+ * A testing aid while the sign-in wall is paused: anyone can tap it
+ * on this device, so it can be gated or removed before launch. It
+ * only restores the checks on the device/browser it is tapped on —
+ * the counter lives in this browser's localStorage. Paid checks are
+ * never touched, and it works even when the counter is at 0 — that
+ * is the whole point, so a check can run again.
+ */
+export function restoreFreeChecks(): Usage {
+  const usage = loadUsage();
+  usage.freeUsed = 0;
+  storeUsage(usage);
+  return usage;
+}
+
 /** Read and clear the "just subscribed" flag (the dashboard shows it once). */
 export function takeJustSubscribed(): Plan | null {
   const usage = loadUsage();

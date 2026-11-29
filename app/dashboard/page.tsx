@@ -21,6 +21,7 @@ import {
   loadUsage,
   planLabel,
   planSummary,
+  restoreFreeChecks,
   takeJustSubscribed,
   USAGE_KEY,
   type Plan,
@@ -60,6 +61,9 @@ import {
 import { stuckDaysSince, stuckText } from "@/lib/stuck-clock";
 import { shareCheckUrl, whatsappReportUrl } from "@/lib/share";
 import MyBrokerCard from "@/components/MyBrokerCard";
+import { CORRIDORS, corridorLabel } from "@/lib/corridors";
+import { DASHBOARD_IMAGES } from "@/lib/dashboard-images";
+import PapersChecklist from "@/components/PapersChecklist";
 
 type Tab = "overview" | "checks" | "notifications" | "data";
 type CheckFilter = "all" | "passed" | "look" | "fix";
@@ -113,6 +117,45 @@ function formatDate(iso: string): string {
   }
 }
 
+// A picture that fails to load (for example, before its Dropbox link
+// is public) hides itself instead of showing a broken image.
+function DashImage({
+  src,
+  alt,
+  className,
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+}) {
+  const [hidden, setHidden] = useState(false);
+  if (hidden || !src) return null;
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className={className}
+      loading="lazy"
+      onError={() => setHidden(true)}
+    />
+  );
+}
+
+// Launch day — Tuesday 15 December 2026. Counts real days left
+// from today, in whole local days. Never a made-up number.
+function daysToLaunch(): number {
+  const today = new Date();
+  const startOfToday = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate(),
+  );
+  const launch = new Date(2026, 11, 15); // months are 0-based: 11 is December
+  return Math.round(
+    (launch.getTime() - startOfToday.getTime()) / 86400000,
+  );
+}
+
 export default function DashboardPage() {
   const [checks, setChecks] = useState<SavedCheck[] | null>(null);
   const [usage, setUsage] = useState<Usage | null>(null);
@@ -132,6 +175,8 @@ export default function DashboardPage() {
   // Tabs.
   const [tab, setTab] = useState<Tab>("overview");
   const [filter, setFilter] = useState<CheckFilter>("all");
+  // "Restore my 5 free checks" was just tapped.
+  const [restored, setRestored] = useState(false);
   // Notifications — messages the admin sends.
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [readAt, setReadAt] = useState<string | null>(null);
@@ -216,6 +261,13 @@ export default function DashboardPage() {
     setChecks([]);
     setOpenCheckId(null);
     setConfirmClear(false);
+  }
+
+  // "Restore my 5 free checks" — free checks back to 5, on this
+  // device only. Works even at 0, so a check can run again.
+  function handleRestoreFreeChecks() {
+    setUsage(restoreFreeChecks());
+    setRestored(true);
   }
 
   function handleDownload() {
@@ -446,6 +498,31 @@ export default function DashboardPage() {
     ? topFailReasons(liveList, latest.corridor, 3)
     : [];
 
+  // Your corridors — checks run and packs with nothing to fix, per
+  // route, from the user's own checks on this device. "Passed"
+  // means one thing everywhere: fixCount === 0.
+  const corridorRows = CORRIDORS.map((c) => {
+    const label = corridorLabel(c);
+    const rows = list.filter((x) => x.corridor === label);
+    return {
+      id: c.id,
+      label,
+      checks: rows.length,
+      passed: rows.filter((x) => x.fixCount === 0).length,
+      image: DASHBOARD_IMAGES[`corridor-${c.id}`] ?? "",
+    };
+  });
+
+  // The latest check stores the corridor as a label ("Nigeria →
+  // Ghana"), not an id — match it back to the corridor for the
+  // papers list.
+  const latestCorridorId = latest
+    ? (CORRIDORS.find((c) => corridorLabel(c) === latest.corridor)?.id ??
+      "ng-gh")
+    : "ng-gh";
+
+  const daysLeft = daysToLaunch();
+
   function handleDownloadFixedPapers(check: SavedCheck) {
     const data = fixedPapersDataFromSaved(check);
     const doc = buildFixedPapersPdf(data);
@@ -630,6 +707,14 @@ export default function DashboardPage() {
           {/* ============ OVERVIEW TAB ============ */}
           {tab === "overview" && (
             <>
+              {/* Dashboard banner — broker and exporter shaking hands
+                  over checked papers at the port. */}
+              <DashImage
+                src={DASHBOARD_IMAGES.banner}
+                alt="A broker and an exporter shaking hands over checked papers at a port"
+                className="mt-10 h-52 w-full rounded-2xl object-cover shadow-card sm:h-64"
+              />
+
               {/* KPI cards */}
               <section className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                 {kpis.map((kpi) => (
@@ -708,6 +793,20 @@ export default function DashboardPage() {
                           : ` · ${usage.paidChecks} paid check${usage.paidChecks === 1 ? "" : "s"} left in your pack`}
                         .
                       </p>
+                      <div className="mt-4">
+                        <button
+                          type="button"
+                          onClick={handleRestoreFreeChecks}
+                          className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-navy-900 transition hover:border-gold-500"
+                        >
+                          Restore my 5 free checks
+                        </button>
+                        {restored && (
+                          <p className="mt-2 text-sm font-semibold text-emerald-700">
+                            Your 5 free checks are back — run a check.
+                          </p>
+                        )}
+                      </div>
                     </>
                   )}
                   {isBroker && (
@@ -916,6 +1015,145 @@ export default function DashboardPage() {
                   </div>
                 </section>
               )}
+
+              {/* Your corridors — your own checks, per route */}
+              <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-8">
+                <h2 className="font-display text-xl font-bold text-navy-900">
+                  Your corridors
+                </h2>
+                <p className="mt-1 text-sm text-slate-500">
+                  Where your checks have been — your own numbers, per
+                  route.
+                </p>
+                <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {corridorRows.map((row) => (
+                    <div
+                      key={row.id}
+                      className="overflow-hidden rounded-2xl border border-slate-200"
+                    >
+                      <DashImage
+                        src={row.image}
+                        alt={row.label}
+                        className="h-28 w-full object-cover"
+                      />
+                      <div className="p-5">
+                        <p className="font-bold text-navy-900">
+                          {row.label}
+                        </p>
+                        <p className="mt-1 text-sm text-slate-600">
+                          {row.checks} check{row.checks === 1 ? "" : "s"} ·{" "}
+                          {row.passed} with nothing to fix
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Papers you still need — the Yes/No papers list for
+                  your latest check's corridor, with a link to run a
+                  new check. */}
+              {latest && (
+                <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-8">
+                  <DashImage
+                    src={DASHBOARD_IMAGES.papers}
+                    alt="A stack of stamped papers with a gold check mark"
+                    className="h-40 w-full rounded-xl object-cover"
+                  />
+                  <h2 className="mt-5 font-display text-xl font-bold text-navy-900">
+                    Papers you still need
+                  </h2>
+                  <p className="mt-1 text-sm text-slate-500">
+                    From your latest check — {latest.goods || "your pack"}{" "}
+                    · {latest.corridor}. Answer Yes or No for each paper.
+                  </p>
+                  <div key={latestCorridorId}>
+                    <PapersChecklist corridorId={latestCorridorId} />
+                  </div>
+                  <p className="mt-2">
+                    <Link
+                      href="/check"
+                      className="font-semibold text-gold-700 underline"
+                    >
+                      Run a new check →
+                    </Link>
+                  </p>
+                </section>
+              )}
+
+              {/* Launch countdown + your next step */}
+              <section className="mt-8 grid gap-4 lg:grid-cols-2">
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+                  <DashImage
+                    src={DASHBOARD_IMAGES.countdown}
+                    alt="A calendar with a gold star on the launch date"
+                    className="h-40 w-full object-cover"
+                  />
+                  <div className="p-7">
+                    <h2 className="font-display text-xl font-bold text-navy-900">
+                      Launch day
+                    </h2>
+                    <p className="mt-3 font-display text-5xl font-bold text-navy-900">
+                      {daysLeft > 0
+                        ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left`
+                        : daysLeft === 0
+                          ? "Today is launch day"
+                          : "Launch day has passed"}
+                    </p>
+                    <p className="mt-2 leading-relaxed text-slate-600">
+                      Jumcart Trade opens to everyone on Tuesday, 15
+                      December 2026.
+                    </p>
+                  </div>
+                </div>
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+                  <DashImage
+                    src={DASHBOARD_IMAGES.adminBanner}
+                    alt="An African port at sunrise"
+                    className="h-40 w-full object-cover"
+                  />
+                  <div className="p-7">
+                    <h2 className="font-display text-xl font-bold text-navy-900">
+                      Your next step
+                    </h2>
+                    <ol className="mt-3 space-y-2 leading-relaxed text-slate-700">
+                      <li>
+                        <span className="mr-2 font-display font-bold text-gold-700">
+                          1.
+                        </span>
+                        Run a check on your pack.
+                      </li>
+                      <li>
+                        <span className="mr-2 font-display font-bold text-gold-700">
+                          2.
+                        </span>
+                        Share the report with your broker.
+                      </li>
+                      <li>
+                        <span className="mr-2 font-display font-bold text-gold-700">
+                          3.
+                        </span>
+                        Fix what needs a fix — or get the fixed papers.
+                      </li>
+                      <li>
+                        <span className="mr-2 font-display font-bold text-gold-700">
+                          4.
+                        </span>
+                        When nothing needs a fix, download the
+                        certificate.
+                      </li>
+                    </ol>
+                    <p className="mt-5">
+                      <Link
+                        href="/check"
+                        className="font-semibold text-gold-700 underline"
+                      >
+                        Run a check →
+                      </Link>
+                    </p>
+                  </div>
+                </div>
+              </section>
 
               {/* Quick actions */}
               <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
