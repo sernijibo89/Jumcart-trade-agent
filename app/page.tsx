@@ -1,5 +1,4 @@
 import Link from "next/link";
-import WaitlistForm from "@/components/WaitlistForm";
 import CorridorCard from "@/components/CorridorCard";
 import HowItWorksDiagram from "@/components/HowItWorksDiagram";
 import LovedSection from "@/components/LovedSection";
@@ -110,12 +109,6 @@ export default function Home() {
               className="rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-lift transition hover:bg-gold-400"
             >
               Check my paperwork — 5 free checks
-            </Link>
-            <Link
-              href="#waitlist"
-              className="rounded-full border border-white/40 px-7 py-3.5 font-semibold text-white transition hover:bg-white/10"
-            >
-              Join the broker waitlist
             </Link>
           </div>
           <p className="mt-8 text-sm text-slate-400">
@@ -345,8 +338,8 @@ export default function Home() {
             ))}
           </ul>
           <p className="mt-5 text-sm text-slate-500">
-            Want a new route? Join the waitlist and tell us which corridor to
-            open next.
+            Want a new route? Write to us and tell us which corridor to open
+            next.
           </p>
           <Link
             href="/corridors"
@@ -481,8 +474,8 @@ export default function Home() {
             Talk to us
           </h2>
           <p className="mt-4 text-lg text-slate-600">
-            Questions about a check, a corridor, or the waitlist? Write to us —
-            a person reads every email.
+            Questions about a check or a corridor? Write to us — a person
+            reads every email.
           </p>
           <a
             href="mailto:enquiry@jumcart.com"
@@ -493,22 +486,6 @@ export default function Home() {
           <p className="mt-6 text-sm text-slate-500">
             Jumcart is part of P. Gonze Consultancy.
           </p>
-        </div>
-      </section>
-
-      {/* Waitlist */}
-      <section id="waitlist" className="bg-slate-50">
-        <div className="mx-auto max-w-2xl px-4 py-20">
-          <h2 className="text-center font-display text-4xl font-bold text-navy-900">
-            Join the broker waitlist
-          </h2>
-          <p className="mt-3 text-center text-lg text-slate-600">
-            All five corridors are live now. Want a new route? Leave your
-            details and we will write to you when it opens.
-          </p>
-          <div className="mt-10 rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
-            <WaitlistForm />
-          </div>
         </div>
       </section>
     </div>

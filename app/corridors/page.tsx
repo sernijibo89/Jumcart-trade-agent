@@ -45,8 +45,8 @@ export default function CorridorsPage() {
             ))}
           </ul>
           <p className="mt-5 text-sm text-slate-500">
-            Want a new route? Join the waitlist and tell us which corridor to
-            open next.
+            Want a new route? Write to us and tell us which corridor to open
+            next.
           </p>
         </div>
 
@@ -58,10 +58,10 @@ export default function CorridorsPage() {
             Check my paperwork →
           </Link>
           <Link
-            href="/#waitlist"
+            href="/contact"
             className="inline-block rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
           >
-            Join the waitlist for a new corridor
+            Ask for a new corridor →
           </Link>
         </div>
       </main>

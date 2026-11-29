@@ -21,7 +21,7 @@ const SECTIONS = [
   },
   {
     title: "4. The demo and your data",
-    body: "The demo check is used only to produce your report. We do not keep your shipment details longer than we need to run the check, and we never sell them. If you join the waitlist, we keep only your name, company, email, and role, and we use them only to tell you when your corridor opens. Read the Privacy page for the full note.",
+    body: "The demo check is used only to produce your report. We do not keep your shipment details longer than we need to run the check, and we never sell them. Read the Privacy page for the full note.",
   },
   {
     title: "5. Paying",

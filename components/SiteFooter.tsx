@@ -73,8 +73,8 @@ export default function SiteFooter() {
             </li>
           </ul>
           <p className="mt-4 text-sm leading-relaxed">
-            Questions about a check, a corridor, or the waitlist? Write to us —
-            a person reads every email.
+            Questions about a check or a corridor? Write to us — a person
+            reads every email.
           </p>
         </div>
       </div>

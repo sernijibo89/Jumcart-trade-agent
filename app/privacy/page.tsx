@@ -9,11 +9,11 @@ export const metadata = {
 const SECTIONS = [
   {
     title: "What we collect",
-    body: "Two things only. First, the demo check: the invoice and packing-list details you paste, which we use only to produce your report. Second, the waitlist: your name, company, email address, and role (broker, exporter, or other), which you give us yourself.",
+    body: "One thing only: the demo check — the invoice and packing-list details you paste, which we use only to produce your report.",
   },
   {
     title: "What we use it for",
-    body: "The demo details are used only to run your check and show you the report. The waitlist details are used only to tell you when your corridor opens. We send one email when your corridor opens — no spam, no weekly letters.",
+    body: "The demo details are used only to run your check and show you the report. We never send marketing emails — no spam, no weekly letters.",
   },
   {
     title: "What we never do",
@@ -21,7 +21,7 @@ const SECTIONS = [
   },
   {
     title: "How long we keep it",
-    body: "We do not keep your demo shipment details longer than we need to run the check. We keep your waitlist details until your corridor opens, or until you ask us to delete them.",
+    body: "We do not keep your demo shipment details longer than we need to run the check.",
   },
   {
     title: "How to ask for deletion",

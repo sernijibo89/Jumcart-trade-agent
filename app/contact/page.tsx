@@ -8,8 +8,8 @@ export default function ContactPage() {
             Talk to us
           </h1>
           <p className="mt-4 text-lg text-slate-600">
-            Questions about a check, a corridor, the price, or the waitlist?
-            Write to us — a person reads every email.
+            Questions about a check, a corridor, or the price? Write to us —
+            a person reads every email.
           </p>
           <a
             href="mailto:enquiry@jumcart.com"

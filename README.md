@@ -34,14 +34,13 @@ is ₦15,000. A lost buyer costs the whole shipment.
 
 | Path | What it does |
 | --- | --- |
-| `app/page.tsx` | Landing page: hero, honest status line, the pain, numbers, 3 steps, sample report link, video slot (coming soon), broker/exporter doors, corridors, pricing, trust, FAQ, contact, waitlist |
+| `app/page.tsx` | Landing page: hero, honest status line, the pain, numbers, 3 steps, sample report link, video slot (coming soon), broker/exporter doors, corridors, pricing, trust, FAQ, contact |
 | `app/check/page.tsx` | Demo check form with a corridor dropdown (5 corridors); results scroll into view |
 | `app/terms/page.tsx` | Terms of Service in plain English |
 | `app/privacy/page.tsx` | Privacy note in plain English |
 | `components/SiteHeader.tsx` | Header menu on every page (mobile-friendly) |
 | `components/SiteFooter.tsx` | Footer: menu, legal links, "Jumcart is part of P. Gonze Consultancy", enquiry@jumcart.com |
 | `components/CorridorCard.tsx` | Per-corridor card: status, common goods, documents tick list, print button |
-| `components/WaitlistForm.tsx` | Waitlist form with a corridor dropdown |
 | `app/api/check/route.ts` | Runs the checks using the selected corridor's pack; logs that corridor |
 | `app/dashboard/page.tsx` | User dashboard: plan card with checks left, quick actions, subscribe panel, "My checks" history, "Have a code?" voucher input, "My data" (download + delete all) |
 | `app/admin/page.tsx` | Admin dashboard: overview cards, checks by corridor, recent checks table, voucher generator, announcement composer ("ping users on the site") |
@@ -60,20 +59,15 @@ is ₦15,000. A lost buyer costs the whole shipment.
 | `lib/ai-check.ts` | Groq AI check (strict JSON, temperature 0, 4-second timeout) |
 | `lib/corridors.ts` | Five corridor packs, all live: Nigeria → Ghana, Nigeria → Kenya, Nigeria → South Africa, Ghana → Nigeria, Kenya → Uganda; documents, agro HS codes, AfCFTA list |
 | `lib/supabase.ts` | Supabase clients (service role) |
-| `supabase/schema.sql` | `waitlist` and `checks` tables (both have a `corridor` column) |
+| `supabase/schema.sql` | `checks` table, plus an unused `waitlist` table (the waitlist form was removed 29 Nov 2026) |
 
-## Waitlist notifications — read this first
+## Waitlist — removed 29 Nov 2026
 
-Every waitlist signup is emailed to **enquiry@jumcart.com** via FormSubmit
-(`https://formsubmit.co/ajax/enquiry@jumcart.com`) — no key needed, and it
-works even when Supabase is not connected. Signups are also saved to Supabase
-when the keys are set. If both fail, the form says so honestly and tells the
-person to write directly to enquiry@jumcart.com.
-
-**One-time activation:** FormSubmit sends a confirmation email to
-enquiry@jumcart.com on the first submission. Somebody must open that email and
-click the confirmation link before notifications flow. Until then, signups are
-not emailed. Check the enquiry@jumcart.com inbox after the first test signup.
+The join-the-waitlist form is gone from the site: the form, the `/api/waitlist`
+route and every link to it were removed because signups would not save (the
+email route was never activated and the database save kept failing). Anyone
+asking for a new corridor is now pointed to write to enquiry@jumcart.com. The
+`waitlist` table still exists in Supabase but nothing writes to it.
 
 ## Sample report
 
@@ -95,8 +89,7 @@ Open http://localhost:3000 — try the demo at `/check`.
 ## Environment variables
 
 Copy `.env.example` to `.env.local` and fill in what you have. The app works
-without any of them: the rules check always runs, and the waitlist form emails
-every signup to enquiry@jumcart.com via FormSubmit even with no database keys.
+without any of them: the rules check always runs.
 
 | Variable | Used for |
 | --- | --- |
@@ -112,8 +105,8 @@ every signup to enquiry@jumcart.com via FormSubmit even with no database keys.
 
 Run `supabase/schema.sql` in the Supabase SQL Editor. It creates:
 
-- `waitlist` (name, company, email, role broker/exporter/other, corridor, created_at)
 - `checks` (id, corridor, hs_code, result jsonb, created_at)
+- `waitlist` (name, company, email, role broker/exporter/other, corridor, created_at) — unused since the form was removed 29 Nov 2026
 
 ## Test the check API
 
@@ -131,15 +124,6 @@ Broken file — wrong HS code, mismatched names, wrong maths. Expect flags and f
 curl -X POST http://localhost:3000/api/check \
   -H 'content-type: application/json' \
   -d '{"exporterName":"Green Harvest Agro Ltd","importerName":"Accra Foods Ltd","packingExporterName":"Green Harvest Trading Co","goodsDescription":"Dried groundnuts, 50kg bags","hsCode":"999999","declaredValue":"12500","currency":"USD","quantity":"25000","unit":"kg","unitPrice":"0.80","originCountry":"Nigeria","destinationCountry":"Ghana","invoiceNumber":"INV-2026-014","packingListRef":"PL-2026-014"}'
-```
-
-Waitlist (emails enquiry@jumcart.com via FormSubmit even with no Supabase keys;
-also saves to Supabase when keys are set):
-
-```bash
-curl -X POST http://localhost:3000/api/waitlist \
-  -H 'content-type: application/json' \
-  -d '{"name":"Adaeze Okafor","company":"Okafor Freight Ltd","email":"ada@example.com","role":"broker","corridor":"ng-gh"}'
 ```
 
 ## Deploy to Vercel
@@ -194,7 +178,7 @@ curl -X POST http://localhost:3000/api/waitlist \
 - Nigeria → Kenya, Nigeria → South Africa, Ghana → Nigeria, and Kenya →
   Uganda are live now. Their goods, documents, and origin rules were already
   real (same agro HS codes), and the checker already ran on them. Home says
-  "All 5 corridors live now"; check and waitlist dropdowns list all five
+  "All 5 corridors live now"; check dropdown lists all five
   with no "opening soon" tags.
 
 ## v0.8 — final clean version: real checkout, user + admin dashboards
@@ -339,6 +323,10 @@ curl -X POST http://localhost:3000/api/waitlist \
   the "All farm-goods codes we know" section and the checker all read
   the same lists, so they show the new codes with no other change.
   Nothing else changed.
+
+## v0.8.12 — Waitlist removed completely
+
+- The join-the-waitlist form is gone from the site: the form component, the `/api/waitlist` route, the homepage section, the hero button and every link and mention (corridors page, contact, footer, privacy, terms) are removed. Anyone asking for a new corridor is pointed to write to enquiry@jumcart.com. The `waitlist` table still exists in Supabase but nothing writes to it. Reason: signups would not save — the FormSubmit email route was never activated and the database save kept returning 503 even after the keys were set and the Supabase library was upgraded.
 
 ## v0.8.11 — Supabase library upgraded so the new secret keys work
 
