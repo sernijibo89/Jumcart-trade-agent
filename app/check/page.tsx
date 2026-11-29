@@ -166,8 +166,6 @@ export default function CheckPage() {
     }));
   }
 
-  const selectedCorridor = findCorridor(form.corridor);
-
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (usage && !canCheck(usage)) {
@@ -384,16 +382,9 @@ export default function CheckPage() {
                 {CORRIDORS.map((c) => (
                   <option key={c.id} value={c.id}>
                     {corridorLabel(c)}
-                    {c.status === "live" ? " — live now" : " — opening soon"}
                   </option>
                 ))}
               </select>
-              {selectedCorridor.status === "soon" && (
-                <p className="mt-2 rounded-lg border border-gold-200 bg-gold-100/60 px-3 py-2 text-sm text-slate-700">
-                  This corridor opens soon — the check below uses the same
-                  rules as the live corridor.
-                </p>
-              )}
             </div>
             <Field label="Exporter name (packing list)" value={form.packingExporterName} onChange={(v) => set("packingExporterName", v)} placeholder="Must match the invoice name" />
             <Field label="Packing list ref" value={form.packingListRef} onChange={(v) => set("packingListRef", v)} placeholder="e.g. PL-2026-014" />

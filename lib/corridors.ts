@@ -142,7 +142,7 @@ export const NIGERIA_KENYA: Corridor = {
   id: "ng-ke",
   origin: "Nigeria",
   destination: "Kenya",
-  status: "soon",
+  status: "live",
   goodsFocus: "Food and farm goods first",
   commonGoods: [
     "1801", // Cocoa beans
@@ -164,7 +164,7 @@ export const NIGERIA_SOUTH_AFRICA: Corridor = {
   id: "ng-za",
   origin: "Nigeria",
   destination: "South Africa",
-  status: "soon",
+  status: "live",
   goodsFocus: "Food and farm goods first",
   commonGoods: [
     "1801", // Cocoa beans
@@ -186,7 +186,7 @@ export const GHANA_NIGERIA: Corridor = {
   id: "gh-ng",
   origin: "Ghana",
   destination: "Nigeria",
-  status: "soon",
+  status: "live",
   goodsFocus: "Food and farm goods first",
   commonGoods: [
     "1801", // Cocoa beans
@@ -208,7 +208,7 @@ export const KENYA_UGANDA: Corridor = {
   id: "ke-ug",
   origin: "Kenya",
   destination: "Uganda",
-  status: "soon",
+  status: "live",
   goodsFocus: "Food and farm goods first",
   commonGoods: [
     "0902", // Tea

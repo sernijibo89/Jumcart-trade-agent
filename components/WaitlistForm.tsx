@@ -118,7 +118,6 @@ export default function WaitlistForm() {
           {CORRIDORS.map((c) => (
             <option key={c.id} value={c.id}>
               {corridorLabel(c)}
-              {c.status === "live" ? " — live now" : " — opening soon"}
             </option>
           ))}
         </select>

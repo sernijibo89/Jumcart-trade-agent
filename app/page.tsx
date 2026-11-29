@@ -49,7 +49,7 @@ const FAQS = [
   },
   {
     q: "Which countries can I check today?",
-    a: "Nigeria to Ghana is live now. Nigeria to Kenya, Nigeria to South Africa, Ghana to Nigeria, and Kenya to Uganda are opening soon — you can already run a check on them, using the same rules, and join the waitlist for the corridor you want.",
+    a: "All five corridors are live now: Nigeria to Ghana, Nigeria to Kenya, Nigeria to South Africa, Ghana to Nigeria, and Kenya to Uganda. Food and farm goods first, checked with the same 7 rules.",
   },
   {
     q: "Do you keep my documents?",
@@ -57,7 +57,7 @@ const FAQS = [
   },
   {
     q: "Which countries first?",
-    a: "Nigeria to Ghana, for food and farm goods first. Nigeria to Kenya, Nigeria to South Africa, Ghana to Nigeria, and Kenya to Uganda open next, as brokers join the waitlist and ask for them.",
+    a: "All five are open now. We started with Nigeria to Ghana, and now all five run at once — so we can see where traders and brokers use it most.",
   },
   {
     q: "How many free checks do I get?",
@@ -92,7 +92,7 @@ export default function Home() {
         />
         <div className="relative mx-auto max-w-6xl px-4 py-20 sm:py-28">
           <p className="text-sm font-bold uppercase tracking-[0.2em] text-gold-400">
-            Nigeria → Ghana live · 4 more corridors opening soon
+            All 5 corridors live now
           </p>
           <h1 className="mt-5 max-w-3xl font-display text-5xl font-bold leading-[1.08] sm:text-6xl">
             Good goods. Stuck at the border?{" "}
@@ -303,13 +303,13 @@ export default function Home() {
           Corridors
         </p>
         <h2 className="mt-3 font-display text-4xl font-bold leading-tight text-navy-900 sm:text-5xl">
-          Five corridors. One live today.
+          Five corridors. All live now.
         </h2>
         <p className="mt-4 max-w-2xl text-lg text-slate-600">
-          We start where we can do the best job: one route live, four more
-          opening soon. Every corridor covers food and farm goods, and every
-          card below shows the documents you need — print the list and tick
-          each one off with your broker.
+          All five routes are open at once, so we can see where traders and
+          brokers use it most. Every corridor covers food and farm goods, and
+          every card below shows the documents you need — print the list and
+          tick each one off with your broker.
         </p>
 
         <div className="mt-10 grid gap-6">
