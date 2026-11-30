@@ -14,12 +14,23 @@ export const metadata: Metadata = {
       "Jumcart Trade checks export paperwork for African SMEs. Paste your invoice and packing list, get a plain-word report, and file with your broker. Five corridors live across Africa.",
     type: "website",
     siteName: "Jumcart Trade",
+    images: [
+      {
+        url: "https://dl.dropboxusercontent.com/scl/fi/oodo5j66rj9x23gfyyavu/jumcart-trade-og-image.jpg?rlkey=3bm0te8ur09melwraccv7tm5j",
+        width: 1200,
+        height: 630,
+        alt: "Jumcart Trade — Paperwork, checked.",
+      },
+    ],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Jumcart Trade — Good goods. Stuck at the border?",
     description:
       "Jumcart Trade checks export paperwork for African SMEs. Paste your invoice and packing list, get a plain-word report, and file with your broker. Five corridors live across Africa.",
+    images: [
+      "https://dl.dropboxusercontent.com/scl/fi/oodo5j66rj9x23gfyyavu/jumcart-trade-og-image.jpg?rlkey=3bm0te8ur09melwraccv7tm5j",
+    ],
   },
 };
 

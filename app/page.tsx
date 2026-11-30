@@ -3,6 +3,7 @@ import CorridorCard from "@/components/CorridorCard";
 import FeatureCards from "@/components/FeatureCards";
 import HowItWorksDiagram from "@/components/HowItWorksDiagram";
 import LovedSection from "@/components/LovedSection";
+import TrustStrip from "@/components/TrustStrip";
 import { CORRIDORS } from "@/lib/corridors";
 
 const PAINS = [
@@ -223,6 +224,9 @@ export default function Home() {
 
       {/* The five features */}
       <FeatureCards />
+
+      {/* Why trust it — a navy band after the features */}
+      <TrustStrip />
 
       {/* Two doors — broker and exporter */}
       <section className="bg-white">

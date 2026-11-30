@@ -65,6 +65,7 @@ import { CORRIDORS, corridorLabel } from "@/lib/corridors";
 import { DASHBOARD_IMAGES } from "@/lib/dashboard-images";
 import PapersChecklist from "@/components/PapersChecklist";
 import MorningBrief from "@/components/MorningBrief";
+import ChasePacks from "@/components/ChasePacks";
 
 type Tab = "overview" | "checks" | "notifications" | "data";
 type CheckFilter = "all" | "passed" | "look" | "fix";
@@ -736,6 +737,11 @@ export default function DashboardPage() {
                   fix, packs that passed, checks left. First thing on
                   the dashboard, every morning. */}
               <MorningBrief checks={checks} usage={usage} />
+
+              {/* Chase this pack — packs stuck 3 days or more, with
+                  the WhatsApp message that chases them. Shows nothing
+                  when no pack is stuck that long. */}
+              <ChasePacks checks={checks} />
 
               {/* Dashboard banner — broker and exporter shaking hands
                   over checked papers at the port. */}
