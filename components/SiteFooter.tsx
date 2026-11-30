@@ -51,6 +51,12 @@ const EXPLORE_CARDS = [
     line: "One check is $10.",
     href: "/pricing",
   },
+  {
+    number: "08",
+    title: "API and docs",
+    line: "Plug the checks into your own system.",
+    href: "/docs",
+  },
 ];
 
 export default function SiteFooter() {

@@ -794,7 +794,7 @@ export default function CheckPage() {
               </Link>
             </p>
             <div className="grid grid-cols-3 gap-4">
-              <Field label="Quantity" value={form.quantity} onChange={(v) => set("quantity", v)} placeholder="25000" />
+              <Field label="Quantity" value={form.quantity} onChange={(v) => set("quantity", v)} placeholder="e.g. 25000" />
               <SelectField
                 label="Unit"
                 id="unit"
@@ -802,7 +802,7 @@ export default function CheckPage() {
                 onChange={(v) => set("unit", v)}
                 options={UNITS.map((u) => ({ value: u, label: u }))}
               />
-              <Field label="Unit price" value={form.unitPrice} onChange={(v) => set("unitPrice", v)} placeholder="0.50" />
+              <Field label="Unit price" value={form.unitPrice} onChange={(v) => set("unitPrice", v)} placeholder="e.g. 0.50" />
             </div>
             <Field label="Declared value" value={form.declaredValue} onChange={(v) => set("declaredValue", v)} placeholder="e.g. 12500" />
           </div>

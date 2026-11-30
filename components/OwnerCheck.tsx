@@ -433,7 +433,7 @@ export default function OwnerCheck() {
                 label="Quantity"
                 value={form.quantity}
                 onChange={(v) => set("quantity", v)}
-                placeholder="25000"
+                placeholder="e.g. 25000"
               />
               <SelectField
                 label="Unit"
@@ -446,7 +446,7 @@ export default function OwnerCheck() {
                 label="Unit price"
                 value={form.unitPrice}
                 onChange={(v) => set("unitPrice", v)}
-                placeholder="0.50"
+                placeholder="e.g. 0.50"
               />
             </div>
             <Field

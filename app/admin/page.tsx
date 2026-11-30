@@ -126,6 +126,7 @@ const NAV = [
   { id: "brokers", label: "Top brokers" },
   { id: "proof", label: "Proof wall" },
   { id: "vouchers", label: "Vouchers" },
+  { id: "api-keys", label: "API keys" },
   { id: "messages", label: "Messages" },
 ];
 
@@ -144,6 +145,21 @@ export default function AdminPage() {
   const [voucherBusy, setVoucherBusy] = useState(false);
   const [voucherError, setVoucherError] = useState("");
   const [voucherCopied, setVoucherCopied] = useState(false);
+
+  // API keys — one key per plan, from /api/admin/api-keys.
+  interface ApiKeyInfo {
+    plan: string;
+    label: string;
+    limitLine: string;
+    key: string;
+    limit: number | null;
+    monthlyDays: number | null;
+    used: number | null;
+    firstSeen: string | null;
+  }
+  const [apiKeys, setApiKeys] = useState<ApiKeyInfo[] | null>(null);
+  const [apiKeysError, setApiKeysError] = useState("");
+  const [apiKeyCopied, setApiKeyCopied] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
 
   // Money
@@ -187,6 +203,23 @@ export default function AdminPage() {
     loadLiveChecks()
       .then((r) => setLiveChecks(r.checks))
       .catch(() => setLiveChecks(loadLocalLiveChecks()));
+    fetch("/api/admin/api-keys", { cache: "no-store" })
+      .then(async (res) => {
+        const data = (await res.json().catch(() => ({}))) as {
+          keys?: ApiKeyInfo[];
+          error?: string;
+        };
+        if (!res.ok) {
+          setApiKeysError(
+            data.error ?? "API keys are not set up yet.",
+          );
+          return;
+        }
+        setApiKeys(Array.isArray(data.keys) ? data.keys : []);
+      })
+      .catch(() =>
+        setApiKeysError("Could not reach the server. Please try again."),
+      );
   }, []);
 
   const list = checks ?? [];
@@ -1856,6 +1889,101 @@ export default function AdminPage() {
                 </button>
               </div>
             )}
+          </section>
+
+          {/* API keys */}
+          <section
+            id="api-keys"
+            className="mt-10 scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-8"
+          >
+            <h2 className="font-display text-2xl font-bold text-navy-900">
+              API keys
+            </h2>
+            <p className="mt-2 leading-relaxed text-slate-600">
+              An API key is your plan code. Send it to a broker who paid,
+              and they can run checks from their own system — no website
+              form needed. One key per plan, and anyone with the key can
+              use it. The free key gives 5 checks in total, shared by
+              everyone who has it.
+            </p>
+
+            {apiKeysError ? (
+              <div className="mt-5 rounded-xl border border-gold-300 bg-gold-100/60 px-5 py-4">
+                <p className="text-sm font-bold text-navy-900">
+                  API keys are not set up yet.
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-slate-700">
+                  {apiKeysError} In Vercel, add VOUCHER_SECRET as a Secret
+                  and redeploy — then keys work here.
+                </p>
+              </div>
+            ) : apiKeys === null ? (
+              <p className="mt-5 text-sm text-slate-500">
+                Loading keys…
+              </p>
+            ) : (
+              <>
+                <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4">
+                  <p className="text-sm font-bold text-navy-900">
+                    API keys are ready.
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-700">
+                    Copy a key and send it to the broker who paid for that
+                    plan. The docs at /docs show them how to use it.
+                  </p>
+                </div>
+                <div className="mt-5 grid gap-4 md:grid-cols-2">
+                  {apiKeys.map((k) => (
+                    <div
+                      key={k.plan}
+                      className="rounded-xl border border-slate-200 p-5"
+                    >
+                      <p className="font-bold text-navy-900">{k.label}</p>
+                      <p className="mt-0.5 text-sm text-slate-500">
+                        {k.limitLine}
+                      </p>
+                      <div className="mt-3 flex flex-wrap items-center gap-3">
+                        <span className="font-mono text-lg font-bold tracking-wider text-navy-900">
+                          {k.key}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyText(k.key, () => setApiKeyCopied(k.plan))
+                          }
+                          className="rounded-full bg-navy-900 px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-navy-800"
+                        >
+                          {apiKeyCopied === k.plan ? "Copied ✓" : "Copy key"}
+                        </button>
+                      </div>
+                      <p className="mt-3 text-sm text-slate-600">
+                        {k.used === null
+                          ? "Usage counting needs Supabase — not counted yet."
+                          : k.limit !== null
+                            ? `Used ${k.used} of ${k.limit} checks.`
+                            : k.monthlyDays !== null
+                              ? `Used ${k.used} checks so far.` +
+                                (k.firstSeen
+                                  ? ` Pass started ${new Date(
+                                      k.firstSeen,
+                                    ).toLocaleDateString("en-GB", {
+                                      day: "numeric",
+                                      month: "long",
+                                      year: "numeric",
+                                    })}.`
+                                  : "")
+                              : `Used ${k.used} checks so far.`}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+            <p className="mt-5 text-sm leading-relaxed text-slate-500">
+              Per-broker keys and switching one key off need accounts —
+              that comes with Supabase. For now, changing VOUCHER_SECRET
+              in Vercel changes every key at once.
+            </p>
           </section>
 
           {/* Messages */}
