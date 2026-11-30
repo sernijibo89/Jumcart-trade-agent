@@ -64,6 +64,7 @@ import MyBrokerCard from "@/components/MyBrokerCard";
 import { CORRIDORS, corridorLabel } from "@/lib/corridors";
 import { DASHBOARD_IMAGES } from "@/lib/dashboard-images";
 import PapersChecklist from "@/components/PapersChecklist";
+import MorningBrief from "@/components/MorningBrief";
 
 type Tab = "overview" | "checks" | "notifications" | "data";
 type CheckFilter = "all" | "passed" | "look" | "fix";
@@ -731,6 +732,11 @@ export default function DashboardPage() {
           {/* ============ OVERVIEW TAB ============ */}
           {tab === "overview" && (
             <>
+              {/* Your morning brief — stuck packs, packs that need a
+                  fix, packs that passed, checks left. First thing on
+                  the dashboard, every morning. */}
+              <MorningBrief checks={checks} usage={usage} />
+
               {/* Dashboard banner — broker and exporter shaking hands
                   over checked papers at the port. */}
               <DashImage
