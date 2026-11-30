@@ -60,6 +60,9 @@ import {
   WeekBars,
 } from "@/components/admin/AdminCharts";
 import OwnerCheck from "@/components/OwnerCheck";
+import LaunchChecklist from "@/components/admin/LaunchChecklist";
+import MoneyGoalBar from "@/components/admin/MoneyGoalBar";
+import YcProofCard from "@/components/admin/YcProofCard";
 
 const SITE_URL = "https://jumcart-tade-agent.vercel.app/";
 
@@ -112,6 +115,7 @@ function formatDay(date: Date): string {
 
 const NAV = [
   { id: "overview", label: "Overview" },
+  { id: "launch", label: "Launch" },
   { id: "owner-checks", label: "Owner checks" },
   { id: "money", label: "Money" },
   { id: "users", label: "What users see" },
@@ -307,6 +311,12 @@ export default function AdminPage() {
   const packsPassed = liveList.filter((c) => c.fixCount === 0).length;
   const corridorsServed = new Set(liveList.map((c) => c.corridor)).size;
   const liveChecksRun = liveList.length;
+
+  // Broker-plan payments — real payments only, from the
+  // transactions list. Broker plan + Broker monthly.
+  const brokerPayments = txList.filter(
+    (t) => t.plan === "broker" || t.plan === "broker-monthly",
+  ).length;
 
   // A plan picked but never paid for. Only one can exist at a time,
   // and the date it was picked was never saved.
@@ -663,6 +673,20 @@ export default function AdminPage() {
             )}
           </section>
 
+          {/* Before launch — the steps left before Tue 15 Dec 2026 */}
+          <section id="launch" className="mt-8 scroll-mt-24">
+            <h2 className="font-display text-3xl font-bold text-navy-900">
+              Before launch — Tue 15 Dec 2026
+            </h2>
+            <p className="mt-2 text-slate-600">
+              What is left before the site opens to everyone. Tick a step
+              when it is really done.
+            </p>
+            <div className="mt-6">
+              <LaunchChecklist />
+            </div>
+          </section>
+
           {/* KPI cards */}
           <section
             id="overview"
@@ -825,6 +849,8 @@ export default function AdminPage() {
                 ),
               )}
             </div>
+
+            <MoneyGoalBar moneyTotal={moneyTotal} />
 
             {txList.length === 0 && (
               <p className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 text-slate-600 shadow-card">
@@ -1742,6 +1768,16 @@ export default function AdminPage() {
             <p className="mt-3 text-sm text-slate-400">
               Counts come from the checks in Jumcart Trade.
             </p>
+          </section>
+
+          {/* Proof for YC — the numbers YC will ask for */}
+          <section className="mt-6">
+            <YcProofCard
+              brokerPayments={brokerPayments}
+              packsPassed={packsPassed}
+              moneyTotal={moneyTotal}
+              checksRun={liveChecksRun}
+            />
           </section>
 
           {/* Voucher codes */}

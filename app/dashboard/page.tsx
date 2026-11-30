@@ -58,7 +58,7 @@ import {
   trustScore,
   type LiveCheck,
 } from "@/lib/live-data";
-import { stuckDaysSince, stuckText } from "@/lib/stuck-clock";
+import { stuckCostUsd, stuckDaysSince, stuckText } from "@/lib/stuck-clock";
 import { shareCheckUrl, whatsappReportUrl } from "@/lib/share";
 import MyBrokerCard from "@/components/MyBrokerCard";
 import { CORRIDORS, corridorLabel } from "@/lib/corridors";
@@ -181,6 +181,8 @@ export default function DashboardPage() {
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [readAt, setReadAt] = useState<string | null>(null);
   const [copiedShareId, setCopiedShareId] = useState<string | null>(null);
+  // "Share your certificate" was just tapped.
+  const [certLinkCopied, setCertLinkCopied] = useState(false);
   // Live checks — the shared table when it is there, this device's
   // checks otherwise. Used for Border Truth and the proof counts.
   const [liveChecks, setLiveChecks] = useState<LiveCheck[] | null>(null);
@@ -331,6 +333,16 @@ export default function DashboardPage() {
     if (ok) {
       setCopiedShareId(check.id);
       window.setTimeout(() => setCopiedShareId(null), 2000);
+    }
+  }
+
+  // "Share your certificate" — copies the link to the full report
+  // behind the certificate, so a buyer or broker can open it.
+  async function handleCopyCertLink(check: SavedCheck) {
+    const ok = await copyText(shareCheckUrl(check));
+    if (ok) {
+      setCertLinkCopied(true);
+      window.setTimeout(() => setCertLinkCopied(false), 3000);
     }
   }
 
@@ -497,6 +509,18 @@ export default function DashboardPage() {
   const failReasons = latest
     ? topFailReasons(liveList, latest.corridor, 3)
     : [];
+
+  // Stuck at the border — total stuck days across the user's own
+  // checks, and what they burn at $125 a day. Only dates the user
+  // typed are ever used — a pack with no stuck date shows nothing.
+  const stuckList = list.filter(
+    (c) => stuckDaysSince(c.stuckSince) !== null,
+  );
+  const stuckDaysTotal = stuckList.reduce(
+    (n, c) => n + (stuckDaysSince(c.stuckSince) ?? 0),
+    0,
+  );
+  const stuckCostTotal = stuckCostUsd(stuckDaysTotal);
 
   // Your corridors — checks run and packs with nothing to fix, per
   // route, from the user's own checks on this device. "Passed"
@@ -715,6 +739,14 @@ export default function DashboardPage() {
                 className="mt-10 h-52 w-full rounded-2xl object-cover shadow-card sm:h-64"
               />
 
+              {/* One big button — run a new check */}
+              <Link
+                href="/check"
+                className="mt-8 block rounded-2xl bg-gold-500 px-8 py-5 text-center font-display text-2xl font-bold text-navy-950 shadow-card transition hover:bg-gold-400"
+              >
+                Run a new check →
+              </Link>
+
               {/* KPI cards */}
               <section className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                 {kpis.map((kpi) => (
@@ -932,6 +964,63 @@ export default function DashboardPage() {
                   </>
                 )}
               </section>
+
+              {/* Share your certificate — only when the latest pack passed */}
+              {latest && latest.fixCount === 0 && (
+                <section className="mt-8 rounded-2xl border border-gold-300 bg-gold-100/60 p-7 shadow-card sm:p-8">
+                  <h2 className="font-display text-xl font-bold text-navy-900">
+                    Your pack passed — share your certificate
+                  </h2>
+                  <p className="mt-2 leading-relaxed text-slate-700">
+                    This copies the link to the full report behind your
+                    certificate, so your buyer or broker can open it and
+                    check it for themselves.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyCertLink(latest)}
+                    className="mt-5 rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
+                  >
+                    {certLinkCopied
+                      ? "Certificate link copied ✓"
+                      : "Copy certificate link"}
+                  </button>
+                </section>
+              )}
+
+              {/* Stuck at the border — only when a pack has a stuck date */}
+              {stuckList.length > 0 && (
+                <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-8">
+                  <h2 className="font-display text-xl font-bold text-navy-900">
+                    Stuck at the border
+                  </h2>
+                  <p className="mt-2 leading-relaxed text-slate-600">
+                    Your packs have sat for {stuckDaysTotal} day
+                    {stuckDaysTotal === 1 ? "" : "s"} in total — about $
+                    {stuckCostTotal.toLocaleString("en-US")} burning at $125
+                    a day.
+                  </p>
+                  <ul className="mt-4 space-y-2">
+                    {stuckList.map((check) => {
+                      const days = stuckDaysSince(check.stuckSince) ?? 0;
+                      return (
+                        <li
+                          key={check.id}
+                          className="flex flex-wrap items-baseline justify-between gap-2 text-sm"
+                        >
+                          <span className="font-semibold text-navy-900">
+                            {check.goods || "Untitled shipment"} ·{" "}
+                            {check.corridor}
+                          </span>
+                          <span className="text-slate-600">
+                            {stuckText(days)}
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
 
               {/* My trust score */}
               <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-8">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import CorridorCard from "@/components/CorridorCard";
+import FeatureCards from "@/components/FeatureCards";
 import HowItWorksDiagram from "@/components/HowItWorksDiagram";
 import LovedSection from "@/components/LovedSection";
 import { CORRIDORS } from "@/lib/corridors";
@@ -219,6 +220,9 @@ export default function Home() {
           </Link>
         </div>
       </section>
+
+      {/* The five features */}
+      <FeatureCards />
 
       {/* Two doors — broker and exporter */}
       <section className="bg-white">
