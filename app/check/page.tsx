@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { CheckSuggestion, CheckSummary, Finding } from "@/lib/checks";
+import type { FixGuide } from "@/lib/ai-check";
 import { CORRIDORS, corridorLabel, findCorridor, isKnownCorridor } from "@/lib/corridors";
 import { buildCheckReportPdf, checkReportPdfFilename } from "@/lib/check-report-pdf";
 import {
@@ -31,6 +32,7 @@ import {
 import SubscribePanel from "@/components/SubscribePanel";
 import UploadDocuments from "@/components/UploadDocuments";
 import PapersChecklist from "@/components/PapersChecklist";
+import FormHelper from "@/components/FormHelper";
 import { loadBrokerProfile } from "@/lib/broker-profile";
 
 type FormState = {
@@ -187,6 +189,9 @@ export default function CheckPage() {
   const [error, setError] = useState("");
   const [summary, setSummary] = useState<CheckSummary | null>(null);
   const [findings, setFindings] = useState<Finding[]>([]);
+  // The AI "how to fix it" guide, one entry per fix finding.
+  // Empty when nothing needs a fix, or when the guide could not run.
+  const [fixGuide, setFixGuide] = useState<FixGuide[]>([]);
   const [aiNote, setAiNote] = useState("");
   const [copied, setCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -363,6 +368,7 @@ export default function CheckPage() {
     setError("");
     setSummary(null);
     setFindings([]);
+    setFixGuide([]);
     setAiNote("");
     try {
       const res = await fetch("/api/check", {
@@ -373,6 +379,7 @@ export default function CheckPage() {
       const data = (await res.json()) as {
         summary?: CheckSummary;
         findings?: Finding[];
+        fixGuide?: FixGuide[];
         aiNote?: string;
         error?: string;
       };
@@ -385,6 +392,7 @@ export default function CheckPage() {
       }
       setSummary(data.summary ?? null);
       setFindings(data.findings ?? []);
+      setFixGuide(data.fixGuide ?? []);
       setAiNote(data.aiNote ?? "");
       // A successful check uses one check: free checks first, then paid.
       setUsage(useOneCheck());
@@ -418,6 +426,7 @@ export default function CheckPage() {
   function checkAnother() {
     setSummary(null);
     setFindings([]);
+    setFixGuide([]);
     setAiNote("");
     setError("");
     setCopied(false);
@@ -653,6 +662,11 @@ export default function CheckPage() {
     await runCheck(next);
   }
 
+  // The "how to fix it" guide for one finding, when the AI wrote one.
+  function guideFor(check: string): FixGuide | undefined {
+    return fixGuide.find((g) => g.check === check);
+  }
+
   // A link to this exact report — the broker opens it, no PDF needed.
   async function copyShareLink() {
     if (!summary) return;
@@ -867,6 +881,11 @@ export default function CheckPage() {
               .
             </p>
           </div>
+
+          {/* Live helper — what is missing, the value maths, the names,
+              and the papers for this route. Guidance only: it never
+              stops the check from running. */}
+          <FormHelper form={form} />
           </form>
         )}
 
@@ -913,9 +932,27 @@ export default function CheckPage() {
                       Use {f.suggestion.label} →
                     </button>
                   )}
+                  {/* AI fix guide — plain steps for this fix, when the
+                      AI wrote one. Nothing appears when it could not run. */}
+                  {f.result === "fix" && guideFor(f.check) && (
+                    <div className="mt-4 rounded-xl border border-gold-300 bg-gold-100/50 p-4">
+                      <p className="font-bold text-navy-900">How to fix it</p>
+                      <ol className="mt-2 list-decimal space-y-1 pl-5 leading-relaxed text-slate-700">
+                        {guideFor(f.check)!.steps.map((step, j) => (
+                          <li key={j}>{step}</li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
+            {fixGuide.length > 0 && (
+              <p className="mt-4 text-sm font-semibold text-navy-900">
+                Your licensed broker files the corrected papers — Jumcart
+                Trade never files for you.
+              </p>
+            )}
             {/* Stuck clock — when did this pack get stuck? */}
             <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
               <h3 className="font-bold text-navy-900">

@@ -1910,7 +1910,7 @@ export default function AdminPage() {
             {apiKeysError ? (
               <div className="mt-5 rounded-xl border border-gold-300 bg-gold-100/60 px-5 py-4">
                 <p className="text-sm font-bold text-navy-900">
-                  API keys are not set up yet.
+                  One setup step is missing.
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-slate-700">
                   {apiKeysError} In Vercel, add VOUCHER_SECRET as a Secret

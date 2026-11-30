@@ -14,15 +14,18 @@
 // tucked into the saved result (apiKeyHash, apiPlan) so usage can be
 // counted from real rows. The website route is untouched.
 //
-// Response: { ok, verdict, checks, ref, shareUrl, plan, checksLeft, aiNote }.
+// Response: { ok, verdict, checks, fixGuide, ref, shareUrl, plan, checksLeft, aiNote }.
 // verdict is "passed", "needs a look" or "needs a fix". "Passed" on the
 // site means fixCount === 0 — that is also what earns a certificate —
 // so a "needs a look" verdict (flags only, nothing to fix) still earns
-// one. checksLeft is null for unlimited plans.
+// one. checksLeft is null for unlimited plans. fixGuide is the
+// how-to-fix guide: one entry per fix finding, each with plain steps.
+// It is empty when nothing needs a fix, or when the AI guide could
+// not run — the findings still stand on their own.
 
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { aiIsConfigured, runAiCheck } from "@/lib/ai-check";
+import { aiIsConfigured, runAiCheck, runFixGuide, type FixGuide } from "@/lib/ai-check";
 import {
   apiKeyHash,
   apiPlanForKey,
@@ -162,6 +165,16 @@ export async function POST(req: NextRequest) {
         ? "needs a look"
         : "passed";
 
+  // 6b. Fix guide — one extra AI call, only when something needs a
+  // fix. Fails soft: no guide, no error, findings still show.
+  // Returned as `fixGuide`, one entry per fix finding.
+  let fixGuide: FixGuide[] = [];
+  const fixFindings = findings.filter((f) => f.result === "fix");
+  if (fixFindings.length > 0) {
+    const guides = await runFixGuide(input, fixFindings);
+    if (guides) fixGuide = guides;
+  }
+
   // 7. Save it the same way the website does, so admin counts include
   // API checks. The key's hash and plan ride inside the saved result
   // so usage can be counted from real rows. A missing database never
@@ -217,6 +230,7 @@ export async function POST(req: NextRequest) {
     ok: true,
     verdict,
     checks: findings,
+    fixGuide,
     ref: reportRef(now),
     shareUrl: shareCheckUrl(shared),
     plan,

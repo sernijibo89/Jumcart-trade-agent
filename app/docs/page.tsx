@@ -280,7 +280,11 @@ export default function DocsPage() {
             <strong>plan</strong> is the plan your key belongs to.{" "}
             <strong>checksLeft</strong> is how many checks your key has
             left — or null when your plan is unlimited.{" "}
-            <strong>aiNote</strong> says whether the AI double-check ran.
+            <strong>aiNote</strong> says whether the AI double-check ran.{" "}
+            <strong>fixGuide</strong> is the how-to-fix guide — it only
+            appears when something needs a fix, with plain steps for each
+            fix. It is empty when the pack is clean, or when the guide
+            could not run.
           </p>
         </section>
 

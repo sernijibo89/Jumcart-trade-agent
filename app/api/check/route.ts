@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { aiIsConfigured, runAiCheck } from "@/lib/ai-check";
+import { aiIsConfigured, runAiCheck, runFixGuide, type FixGuide } from "@/lib/ai-check";
 import { runDeterministicChecks, summarise, type ShipmentInput } from "@/lib/checks";
 import { findCorridor } from "@/lib/corridors";
 import { getServiceClient, supabaseIsConfigured } from "@/lib/supabase";
@@ -61,7 +61,16 @@ export async function POST(req: NextRequest) {
 
   const summary = summarise(findings);
 
-  // 3. Best-effort log. A missing database never breaks the check.
+  // 3. Fix guide — one extra AI call, only when something needs a
+  // fix. It fails soft: no guide, no error, findings still show.
+  let fixGuide: FixGuide[] = [];
+  const fixFindings = findings.filter((f) => f.result === "fix");
+  if (fixFindings.length > 0) {
+    const guides = await runFixGuide(input, fixFindings);
+    if (guides) fixGuide = guides;
+  }
+
+  // 4. Best-effort log. A missing database never breaks the check.
   if (supabaseIsConfigured()) {
     try {
       const client = getServiceClient();
@@ -78,6 +87,7 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     summary,
     findings,
+    fixGuide,
     aiUsed,
     aiNote,
     corridor: corridor.id,
