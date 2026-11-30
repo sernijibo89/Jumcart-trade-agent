@@ -4,8 +4,9 @@
 // show on phone and on desktop: a full-screen navy overlay on a
 // phone, a dropdown panel on a wide screen. Tapping a card goes
 // there and closes the menu. Escape closes it too, and focus goes
-// back to the button that opened it. The logo, the sticky header,
-// and the gold "Try the demo check" button are unchanged.
+// back to the button that opened it. The logo is the official
+// artwork (SiteLogo, cropped with CSS); the sticky header and the
+// gold "Try the demo check" button are unchanged.
 
 "use client";
 
@@ -110,6 +111,34 @@ const MENU_CARDS: MenuCardItem[] = [
   },
 ];
 
+const LOGO_URL =
+  "https://dl.dropboxusercontent.com/scl/fi/oodo5j66rj9x23gfyyavu/jumcart-trade-og-image.jpg?rlkey=3bm0te8ur09melwraccv7tm5j";
+
+// The official logo is the artwork itself (the share picture, 1200×630),
+// shown cropped with CSS to the wordmark band. Measured on the file:
+// "Jumcart" runs rows 158–259, the gold "Trade", tagline and truck run
+// rows ~224–450, and the dotted frame sits at the very top and bottom
+// edges. The container is 160×44, so cover shows a 52% vertical slice;
+// object-position 45% puts that slice at image rows ~135–465 — the
+// whole wordmark and the truck, with a small margin, and the dotted
+// frame cropped out. The navy container shows a navy chip while the
+// image loads. No header text repeats the words — they are inside the
+// artwork itself.
+function SiteLogo() {
+  return (
+    <span className="flex h-11 w-[160px] items-center overflow-hidden rounded-lg bg-navy-900">
+      <img
+        src={LOGO_URL}
+        alt="Jumcart Trade — Paperwork, checked."
+        width={160}
+        height={44}
+        className="h-full w-full object-cover"
+        style={{ objectPosition: "center 45%" }}
+      />
+    </span>
+  );
+}
+
 const SMALL_LINKS = [
   { href: "/how-it-works", label: "How it works" },
   { href: "/hs-lookup", label: "HS codes" },
@@ -192,18 +221,12 @@ export default function SiteHeader() {
     <>
       <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-900 font-display text-xl font-bold text-gold-400">
-              J
-            </span>
-            <span className="leading-tight">
-              <span className="block text-lg font-bold text-navy-900">
-                Jumcart Trade
-              </span>
-              <span className="block text-[11px] font-semibold uppercase tracking-widest text-gold-600">
-                Paperwork, checked
-              </span>
-            </span>
+          <Link
+            href="/"
+            className="flex items-center gap-2.5"
+            aria-label="Jumcart Trade — home"
+          >
+            <SiteLogo />
           </Link>
 
           <nav className="relative hidden items-center gap-3 lg:flex">
@@ -296,17 +319,7 @@ export default function SiteHeader() {
               className="flex items-center gap-2.5"
               aria-label="Jumcart Trade — home"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold-500 font-display text-xl font-bold text-navy-950">
-                J
-              </span>
-              <span className="leading-tight">
-                <span className="block text-lg font-bold text-white">
-                  Jumcart Trade
-                </span>
-                <span className="block text-[11px] font-semibold uppercase tracking-widest text-gold-400">
-                  Paperwork, checked
-                </span>
-              </span>
+              <SiteLogo />
             </Link>
             <button
               type="button"
