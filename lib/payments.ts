@@ -33,7 +33,7 @@ export type { Plan };
 // payments are wired — no other code change is needed. The free
 // demo check and the voucher box are not buy buttons, so this
 // switch never touches them.
-export const BUYING_ENABLED = false;
+export const BUYING_ENABLED = true;
 
 export function paystackPublicKey(): string {
   return process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY ?? "";
