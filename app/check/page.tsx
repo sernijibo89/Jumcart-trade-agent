@@ -824,6 +824,25 @@ export default function CheckPage() {
               />
               <Field label="Unit price" value={form.unitPrice} onChange={(v) => set("unitPrice", v)} placeholder="e.g. 0.50" />
             </div>
+            {(() => {
+              const q = parseFloat(form.quantity.replace(/,/g, ""));
+              const price = parseFloat(form.unitPrice.replace(/,/g, ""));
+              const total = Number.isFinite(q) && Number.isFinite(price) ? q * price : null;
+              return (
+                <div className="rounded-xl bg-gold-100/60 px-4 py-3">
+                  <p className="text-sm font-bold text-navy-900">
+                    Total value: {total !== null ? `${form.currency} ${total.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : "—"}
+                  </p>
+                  <p className="text-xs text-slate-600">Quantity × unit price, counted as you type.</p>
+                  {total !== null && (
+                    <button type="button" onClick={() => set("declaredValue", String(Math.round(total * 100) / 100))}
+                      className="mt-2 rounded-full bg-navy-900 px-4 py-1.5 text-xs font-semibold text-white">
+                      Use as declared value
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
             <Field label="Declared value" value={form.declaredValue} onChange={(v) => set("declaredValue", v)} placeholder="e.g. 12500" />
           </div>
 
