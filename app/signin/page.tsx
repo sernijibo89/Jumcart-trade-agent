@@ -47,6 +47,20 @@ function SigninForm() {
   const tabCls = (m: Mode) =>
     `flex-1 rounded-full px-4 py-2.5 text-sm font-bold transition ${mode === m ? "bg-navy-900 text-white" : "text-navy-900 hover:bg-slate-100"}`;
 
+  async function signInWithGoogle() {
+    setError("");
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !anon) { setError("Google sign-in is not ready yet."); return; }
+    const { createClient } = await import("@supabase/supabase-js");
+    const supabase = createClient(url, anon);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: "https://www.jumcart.com/auth/callback" },
+    });
+    if (error) setError("Google sign-in could not start. Use email and password.");
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4 py-16">
       <main className="w-full max-w-md">
@@ -72,6 +86,12 @@ function SigninForm() {
                 : "Sign in to open your dashboard — your checks, your plan, your money."}
         </p>
 
+        {mode !== "admin" && (
+          <button type="button" onClick={signInWithGoogle}
+            className="mt-5 flex w-full items-center justify-center gap-3 rounded-full border border-slate-300 px-6 py-3 font-semibold text-navy-900 transition hover:border-gold-500">
+            <span className="font-display text-lg font-bold">G</span> Continue with Google
+          </button>
+        )}
         {mode !== "admin" && (
           <div className="mt-6 flex rounded-full border border-slate-200 p-1">
             <button type="button" className={tabCls("signin")} onClick={() => { setMode("signin"); setError(""); setNote(""); }}>Sign in</button>
