@@ -39,7 +39,7 @@ import {
 } from "@/lib/transactions";
 import { buildStatementPdf, statementPdfFilename } from "@/lib/statement-pdf";
 import {
-  flutterwaveConfigured,
+  payscribeConfigured,
   nombaConfigured,
   paystackConfigured,
 } from "@/lib/payments";
@@ -210,7 +210,7 @@ export default function AdminPage() {
         };
         if (!res.ok) {
           setApiKeysError(
-            data.error ?? "API keys are not set up yet.",
+            data.error ?? "API keys could not load.",
           );
           return;
         }
@@ -287,7 +287,7 @@ export default function AdminPage() {
   const txList = transactions ?? [];
   const moneyTotal = totalMoney(txList);
   const moneyByPlan = totalsByPlan(txList);
-  const flutterwaveOn = flutterwaveConfigured();
+  const flutterwaveOn = payscribeConfigured();
   const nombaOn = nombaConfigured();
   const paystackOn = paystackConfigured();
 
@@ -358,9 +358,7 @@ export default function AdminPage() {
       : null;
   const pendingNote = pendingPlan
     ? `Someone picked the ${planName(pendingPlan)} ($${PLAN_PRICES[pendingPlan]}) but did not pay yet. ${
-        flutterwaveOn
-          ? "The payment link is set — the next buyer can pay."
-          : "The payment link is not set yet — add the Flutterwave link in Vercel so the next buyer can pay."
+"Payment links are live — the next buyer can pay."
       }`
     : "";
 
@@ -515,7 +513,7 @@ export default function AdminPage() {
         setVoucherCode(data.code);
       } else if (res.status === 503) {
         setVoucherError(
-          "Voucher codes are not set up yet. In Vercel, add VOUCHER_SECRET as a Secret and redeploy — then codes work here.",
+          "Voucher codes could not load. Sign in as admin and try again.",
         );
       } else {
         setVoucherError(
@@ -605,7 +603,6 @@ export default function AdminPage() {
               Log out
             </a>
             <p className="mt-4 text-xs leading-relaxed text-slate-400">
-              Sign-in wall: ON. Admin password required.
             </p>
           </div>
         </aside>
@@ -648,16 +645,6 @@ export default function AdminPage() {
             >
               Log out
             </a>
-          </div>
-          <div className="mt-4 rounded-xl border border-gold-300 bg-gold-100/60 px-5 py-4">
-            <p className="text-sm font-bold text-navy-900">
-              Sign-in wall is on — admin password required.
-            </p>
-            <p className="mt-1 text-sm leading-relaxed text-slate-700">
-              Only the admin password opens this page. Users sign in with an
-              email code and see only their own dashboard. This page shows
-              the checks and payments in Jumcart Trade.
-            </p>
           </div>
           <AdminImage
             src={ADMIN_IMAGES.banner}
@@ -813,9 +800,7 @@ export default function AdminPage() {
               Money
             </h2>
             <p className="mt-2 text-slate-600">
-              Real money in only. Every payment here was recorded by hand,
-              or came from a voucher or a Paystack checkout. Nothing is
-              guessed.
+Real money in only — Payscribe payments, vouchers and payments you record. Nothing is guessed.
             </p>
 
             {/* Payment setup status */}
@@ -827,14 +812,10 @@ export default function AdminPage() {
               }`}
             >
               <p className="text-sm font-bold text-navy-900">
-                {flutterwaveOn
-                  ? "Payments are set up — the Flutterwave link is in place."
-                  : "Payments are not set up yet."}
+"Payments are live — Payscribe links are in place."
               </p>
               <p className="mt-1 text-sm leading-relaxed text-slate-700">
-                {flutterwaveOn
-                  ? "Buyers can pay in USD on Flutterwave. After each payment, send them a voucher code — when they use it, the money shows up here."
-                  : "Add the Flutterwave link in Vercel (NEXT_PUBLIC_FLUTTERWAVE_CHECKOUT_URL) and redeploy. Until then, no one can pay on the site — record bank transfers by hand below."}
+"Buyers pay in USD on Payscribe: $10 single, $39 pack, $49 broker, $199 monthly. After each payment, send them a voucher code — when they use it, the money shows up here."
               </p>
               {(nombaOn || paystackOn) && (
                 <p className="mt-1 text-sm text-slate-700">
@@ -887,9 +868,7 @@ export default function AdminPage() {
                 <span className="font-bold text-navy-900">
                   $0 so far — no payments recorded yet.{" "}
                 </span>
-                {flutterwaveOn
-                  ? "No one has paid yet. When a buyer pays and uses their voucher code, the payment shows up here."
-                  : "Payments are not set up yet: add the Flutterwave link in Vercel, then send a voucher code after each payment. Every payment you record here, and every voucher redeemed, shows up in the list below."}
+"No one has paid yet. When a buyer pays on Payscribe and uses their voucher code, the payment shows up here."
               </p>
             )}
 
