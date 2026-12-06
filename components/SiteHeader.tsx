@@ -202,6 +202,33 @@ function MenuRow({
   );
 }
 
+
+function ThemeToggle() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    setDark(document.documentElement.classList.contains("dark"));
+  }, []);
+  function flip() {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    try {
+      localStorage.setItem("jt-theme", next ? "dark" : "light");
+    } catch {}
+  }
+  return (
+    <button
+      type="button"
+      onClick={flip}
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-pressed={dark}
+      className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 text-lg text-navy-900 transition hover:border-gold-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+    >
+      {dark ? "☀" : "☾"}
+    </button>
+  );
+}
+
 export default function SiteHeader() {
   const [open, setOpen] = useState(false);
   const desktopButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -261,6 +288,7 @@ export default function SiteHeader() {
           </Link>
 
           <nav className="relative hidden items-center gap-3 lg:flex">
+            <ThemeToggle />
             <button
               type="button"
               ref={desktopButtonRef}
@@ -310,6 +338,8 @@ export default function SiteHeader() {
             )}
           </nav>
 
+          <span className="flex items-center gap-2 lg:hidden">
+            <ThemeToggle />
           <button
             type="button"
             ref={mobileButtonRef}
@@ -320,6 +350,7 @@ export default function SiteHeader() {
           >
             <span className="text-2xl leading-none">{open ? "×" : "☰"}</span>
           </button>
+          </span>
         </div>
       </header>
 
