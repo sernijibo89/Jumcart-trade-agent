@@ -97,20 +97,19 @@ export default function Home() {
             All 5 corridors live now
           </p>
           <h1 className="mt-5 max-w-3xl font-display text-5xl font-bold leading-[1.08] sm:text-6xl">
-            Good goods. Stuck at the border?{" "}
-            <span className="text-gold-400">We fix the paperwork.</span>
+            Paperwork checked.{" "}
+            <span className="text-gold-400">Goods cleared.</span>
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-slate-300">
-            Jumcart Trade reads your invoice and packing list, checks the codes
-            and the trade rules, and tells you in plain words what is right and
-            what to fix — before your goods reach the port.
+            We check your invoice, packing list, codes and trade rules in
+            plain words — before your goods reach the port.
           </p>
           <div className="mt-10 flex flex-wrap gap-4">
             <Link
               href="/check"
               className="rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-lift transition hover:bg-gold-400"
             >
-              Check my paperwork — 5 free checks
+              Check my paperwork — 5 free
             </Link>
           </div>
           <p className="mt-8 text-sm text-slate-400">

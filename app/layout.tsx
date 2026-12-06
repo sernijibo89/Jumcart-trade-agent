@@ -5,11 +5,11 @@ import SiteFooter from "@/components/SiteFooter";
 import AnnouncementBanner from "@/components/AnnouncementBanner";
 
 export const metadata: Metadata = {
-  title: "Jumcart Trade — Good goods. Stuck at the border?",
+  title: "Jumcart Trade — Paperwork checked. Goods cleared.",
   description:
     "Jumcart Trade checks export paperwork for African SMEs. Paste your invoice and packing list, get a plain-word report, and file with your broker. Five corridors live across Africa.",
   openGraph: {
-    title: "Jumcart Trade — Good goods. Stuck at the border?",
+    title: "Jumcart Trade — Paperwork checked. Goods cleared.",
     description:
       "Jumcart Trade checks export paperwork for African SMEs. Paste your invoice and packing list, get a plain-word report, and file with your broker. Five corridors live across Africa.",
     type: "website",
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Jumcart Trade — Good goods. Stuck at the border?",
+    title: "Jumcart Trade — Paperwork checked. Goods cleared.",
     description:
       "Jumcart Trade checks export paperwork for African SMEs. Paste your invoice and packing list, get a plain-word report, and file with your broker. Five corridors live across Africa.",
     images: [
