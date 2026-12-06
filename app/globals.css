@@ -8,7 +8,7 @@ html {
 
 body {
   background-color: #ffffff;
-  color: #0b1f3a;
+  color: #050b18;
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -16,7 +16,7 @@ body {
 
 ::selection {
   background-color: #c9a227;
-  color: #0b1f3a;
+  color: #050b18;
 }
 
 /* Thin gold rule used under section eyebrows. */
@@ -35,7 +35,7 @@ html.dark body {
 }
 html.dark .bg-white,
 html.dark .bg-white\/95 {
-  background-color: #0b1f3a;
+  background-color: #050b18;
 }
 html.dark .bg-slate-50,
 html.dark .bg-slate-100 {
