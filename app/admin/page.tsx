@@ -599,9 +599,14 @@ export default function AdminPage() {
             >
               Open user dashboard →
             </Link>
+            <a
+              href="/api/auth/signout"
+              className="mt-3 block rounded-full border border-white/30 px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-white/10"
+            >
+              Log out
+            </a>
             <p className="mt-4 text-xs leading-relaxed text-slate-400">
               Sign-in wall: ON. Admin password required.
-              The wall comes back later.
             </p>
           </div>
         </aside>
@@ -638,6 +643,12 @@ export default function AdminPage() {
             >
               Open user dashboard →
             </Link>
+            <a
+              href="/api/auth/signout"
+              className="rounded-full border border-slate-300 px-6 py-3 font-semibold text-navy-900 transition hover:border-gold-500"
+            >
+              Log out
+            </a>
           </div>
           <div className="mt-4 rounded-xl border border-gold-300 bg-gold-100/60 px-5 py-4">
             <p className="text-sm font-bold text-navy-900">

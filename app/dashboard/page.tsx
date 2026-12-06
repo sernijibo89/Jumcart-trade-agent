@@ -694,7 +694,7 @@ export default function DashboardPage() {
               href="/api/auth/signout"
               className="ml-auto text-sm font-semibold text-slate-500 underline transition hover:text-navy-900"
             >
-              Sign out
+              Log out
             </a>
           </div>
           <p className="mt-4 max-w-2xl text-lg text-slate-600">
