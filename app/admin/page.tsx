@@ -641,12 +641,12 @@ export default function AdminPage() {
           </div>
           <div className="mt-4 rounded-xl border border-gold-300 bg-gold-100/60 px-5 py-4">
             <p className="text-sm font-bold text-navy-900">
-              Direct access is on — the sign-in wall is paused.
+              Sign-in wall is on — admin password required.
             </p>
             <p className="mt-1 text-sm leading-relaxed text-slate-700">
-              Anyone with this link can open this page right now. We will
-              put the wall back later. This page shows the checks and
-              payments in Jumcart Trade.
+              Only the admin password opens this page. Users sign in with an
+              email code and see only their own dashboard. This page shows
+              the checks and payments in Jumcart Trade.
             </p>
           </div>
           <AdminImage
@@ -1958,7 +1958,7 @@ export default function AdminPage() {
                       </div>
                       <p className="mt-3 text-sm text-slate-600">
                         {k.used === null
-                          ? "Usage counting needs Supabase — not counted yet."
+                          ? "Usage counting is loading from Supabase."
                           : k.limit !== null
                             ? `Used ${k.used} of ${k.limit} checks.`
                             : k.monthlyDays !== null
@@ -1980,9 +1980,7 @@ export default function AdminPage() {
               </>
             )}
             <p className="mt-5 text-sm leading-relaxed text-slate-500">
-              Per-broker keys and switching one key off need accounts —
-              that comes with Supabase. For now, changing VOUCHER_SECRET
-              in Vercel changes every key at once.
+              Changing VOUCHER_SECRET in Vercel changes every key at once.
             </p>
           </section>
 
