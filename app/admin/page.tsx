@@ -600,7 +600,7 @@ export default function AdminPage() {
               Open user dashboard →
             </Link>
             <p className="mt-4 text-xs leading-relaxed text-slate-400">
-              Sign-in wall: OFF. Anyone with this link can open this page.
+              Sign-in wall: ON. Admin password required.
               The wall comes back later.
             </p>
           </div>
