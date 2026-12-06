@@ -50,7 +50,7 @@ function printChecklist(corridor: Corridor) {
     <ul>${docs.map((d) => `<li><span class="box"></span>${d.name}${d.officialUrl ? ` — official site: ${d.officialLabel || d.officialUrl} (${d.officialUrl})` : d.officialNote ? ` — ${d.officialNote}` : ""}${d.appliesTo ? ` [${d.appliesTo}]` : ""}</li>`).join("")}</ul>
     <h2>AfCFTA origin rule, in plain words</h2>
     <p class="rule">${corridor.originRulePlain}</p>
-    <footer>Jumcart Trade — paperwork, checked. Jumcart is part of P. Gonze Consultancy. Questions? Write to enquiry@jumcart.com. Printed ${today}. Check your pack free at jumcart-tade-agent.vercel.app/check — your broker makes the final call on every pack.</footer>
+    <footer>Jumcart Trade — paperwork, checked. Jumcart is part of P. Gonze Consultancy. Questions? Write to enquiry@jumcart.com. Printed ${today}. Check your pack free at www.jumcart.com/check — your broker makes the final call on every pack.</footer>
     <script>window.onload = function () { window.print(); };</script>
   </body></html>`;
   const win = window.open("", "_blank", "width=800,height=900");

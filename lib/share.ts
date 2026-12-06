@@ -7,7 +7,7 @@
 import { reportRef } from "./check-report-pdf";
 import type { SavedCheck } from "./saved-checks";
 
-const SITE_URL = "https://jumcart-tade-agent.vercel.app/";
+const SITE_URL = "https://www.jumcart.com/";
 
 export function whatsappReportText(check: SavedCheck): string {
   const lines: string[] = [

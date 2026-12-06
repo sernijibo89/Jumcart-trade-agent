@@ -65,7 +65,7 @@ import MessageUser from "@/components/admin/MessageUser";
 import MoneyGoalBar from "@/components/admin/MoneyGoalBar";
 import YcProofCard from "@/components/admin/YcProofCard";
 
-const SITE_URL = "https://jumcart-tade-agent.vercel.app/";
+const SITE_URL = "https://www.jumcart.com/";
 
 // A picture that fails to load (for example, before the Dropbox folder
 // link is public) hides itself instead of showing a broken image.
