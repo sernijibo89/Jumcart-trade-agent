@@ -61,6 +61,7 @@ import {
 } from "@/components/admin/AdminCharts";
 import OwnerCheck from "@/components/OwnerCheck";
 import UsersList from "@/components/admin/UsersList";
+import MessageUser from "@/components/admin/MessageUser";
 import MoneyGoalBar from "@/components/admin/MoneyGoalBar";
 import YcProofCard from "@/components/admin/YcProofCard";
 
@@ -799,6 +800,7 @@ export default function AdminPage() {
             <h2 className="font-display text-3xl font-bold text-navy-900">Users</h2>
             <p className="mt-2 text-slate-600">Every account, their plan and checks — live from the database.</p>
             <div className="mt-6"><UsersList /></div>
+            <div className="mt-6"><MessageUser /></div>
           </section>
 
           {/* Money */}
