@@ -47,3 +47,26 @@ export function roleForToken(token: string): DashboardRole | null {
 export function signinReady(): boolean {
   return adminPassword().length > 0 || dashboardPassword().length > 0;
 }
+
+/** Session token for an OTP-verified user: u.<email b64url>.<sig>.
+ *  Signed with the admin password as the server secret, so changing
+ *  that password ends user sessions too. */
+export function userSessionToken(email: string): string {
+  const body = Buffer.from(email.toLowerCase()).toString("base64url");
+  const sig = createHash("sha256")
+    .update(`user:${email.toLowerCase()}:${adminPassword()}`)
+    .digest("hex");
+  return `u.${body}.${sig}`;
+}
+
+export function emailForUserToken(token: string): string | null {
+  const parts = token.split(".");
+  if (parts.length !== 3 || parts[0] !== "u" || !adminPassword()) return null;
+  let email: string;
+  try {
+    email = Buffer.from(parts[1], "base64url").toString("utf8");
+  } catch {
+    return null;
+  }
+  return safeEqual(token, userSessionToken(email)) ? email : null;
+}

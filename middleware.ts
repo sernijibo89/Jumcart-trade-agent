@@ -27,6 +27,15 @@ async function roleForToken(token: string): Promise<"admin" | "user" | null> {
   if (admin && token === (await sha256Hex(`admin:${admin}`))) return "admin";
   const user = process.env.DASHBOARD_PASSWORD ?? "";
   if (user && token === (await sha256Hex(`user:${user}`))) return "user";
+  // OTP user token: u.<email b64url>.<sha256(user:email:adminPassword)>
+  const parts = token.split(".");
+  if (admin && parts.length === 3 && parts[0] === "u") {
+    try {
+      const email = atob(parts[1].replace(/-/g, "+").replace(/_/g, "/"));
+      if (token === `u.${parts[1]}.${await sha256Hex(`user:${email}:${admin}`)}`)
+        return "user";
+    } catch {}
+  }
   return null;
 }
 
