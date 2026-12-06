@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE, emailForUserToken, roleForToken } from "@/lib/auth";
-import { getOrCreateProfile, rowToUsage, saveProfile } from "@/lib/profile";
+import { getOrCreateProfile, referralCodeFor, rowToUsage, saveProfile } from "@/lib/profile";
 import { getServiceClient } from "@/lib/supabase";
 
 // GET /api/me — who is signed in and what their dashboard holds.
@@ -31,6 +31,7 @@ export async function GET() {
     email,
     usage: profile ? rowToUsage(profile) : null,
     apiKeyPrefix: profile?.api_key_prefix ?? null,
+    referralCode: email ? referralCodeFor(email) : null,
     checks,
   });
 }

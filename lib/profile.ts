@@ -1,6 +1,7 @@
 // Server-side user profile in Supabase — the source of truth for a
 // signed-in user's plan and checks. localStorage is only a mirror.
 import { getServiceClient } from "@/lib/supabase";
+import { createHash } from "node:crypto";
 import { FREE_CHECKS, type Plan, type Usage } from "@/lib/usage";
 
 export interface ProfileRow {
@@ -95,4 +96,8 @@ export async function creditPlan(email: string, plan: Plan): Promise<Usage | nul
   }
   const saved = await saveProfile(email, patch);
   return saved ? rowToUsage(saved) : null;
+}
+
+export function referralCodeFor(email: string): string {
+  return createHash("sha256").update(`ref:${email.toLowerCase()}`).digest("hex").slice(0, 8).toUpperCase();
 }

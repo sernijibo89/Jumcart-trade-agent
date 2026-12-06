@@ -32,7 +32,7 @@ function SigninForm() {
       const action = mode === "create" ? "signup" : mode === "reset" ? "reset" : "signin";
       const res = await fetch("/api/auth/password", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, email, password }),
+        body: JSON.stringify({ action, email, password, ref: params.get("ref") ?? "" }),
       });
       const data = (await res.json()) as { ok?: boolean; redirect?: string; message?: string; error?: string };
       if (!res.ok || !data.ok) { setError(data.error ?? "Something went wrong. Try again."); return; }

@@ -39,6 +39,7 @@ import {
 } from "@/lib/announcement";
 import SubscribePanel from "@/components/SubscribePanel";
 import ApiKeyCard from "@/components/ApiKeyCard";
+import ReferralCard from "@/components/ReferralCard";
 import VoucherRedeem from "@/components/VoucherRedeem";
 import BrokerProfile from "@/components/BrokerProfile";
 import { VerdictDonut } from "@/components/admin/AdminCharts";
@@ -1287,6 +1288,7 @@ export default function DashboardPage() {
               {usage !== null && (
                 <section id="subscribe" className="mt-8 scroll-mt-24">
                   <ApiKeyCard />
+                  <ReferralCard />
                   <SubscribePanel
                     heading={
                       lowChecks && usage.plan !== "free"

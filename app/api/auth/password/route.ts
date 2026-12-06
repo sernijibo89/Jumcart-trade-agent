@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { SESSION_COOKIE, userSessionToken } from "@/lib/auth";
-import { getOrCreateProfile } from "@/lib/profile";
+import { getOrCreateProfile, referralCodeFor, saveProfile } from "@/lib/profile";
+import { getServiceClient } from "@/lib/supabase";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
 
 // POST { action: "signup"|"signin"|"reset", email, password }
@@ -43,7 +44,19 @@ export async function POST(req: Request) {
       options: { emailRedirectTo: "https://www.jumcart.com/auth/callback" },
     });
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-    await getOrCreateProfile(email);
+    const newProfile = await getOrCreateProfile(email);
+    const ref = typeof body.ref === "string" ? body.ref.toUpperCase() : "";
+    if (ref && newProfile && newProfile.free_used === 0 && newProfile.paid_bought === 0) {
+      const client = getServiceClient();
+      if (client) {
+        const { data: all } = await client.from("profiles").select("email, paid_checks, paid_bought").limit(500);
+        const referrer = (all ?? []).find((r) => referralCodeFor(r.email) === ref && r.email !== email);
+        if (referrer) {
+          await saveProfile(email, { paid_checks: newProfile.paid_checks + 2, paid_bought: newProfile.paid_bought + 2 });
+          await saveProfile(referrer.email, { paid_checks: referrer.paid_checks + 2, paid_bought: referrer.paid_bought + 2 });
+        }
+      }
+    }
     if (data.session) {
       const res = NextResponse.json({ ok: true, redirect: "/dashboard" });
       res.cookies.set(SESSION_COOKIE, userSessionToken(email), {
