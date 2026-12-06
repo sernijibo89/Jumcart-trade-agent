@@ -27,6 +27,8 @@ import {
   paystackPublicKey,
   planAmountCents,
   planPriceLabel,
+  payscribeCheckoutUrl,
+  payscribeConfigured,
 } from "@/lib/payments";
 import VoucherRedeem from "@/components/VoucherRedeem";
 import {
@@ -89,7 +91,8 @@ export default function SubscribePanel({
   const paystackOn = paystackConfigured();
   const nombaOn = nombaConfigured();
   const flutterwaveOn = flutterwaveConfigured();
-  const anyPayment = paystackOn || nombaOn || flutterwaveOn;
+  const payscribeOn = payscribeConfigured();
+  const anyPayment = paystackOn || nombaOn || flutterwaveOn || payscribeOn;
 
   function finish(plan: Plan) {
     if (onSubscribed) {
@@ -139,6 +142,11 @@ export default function SubscribePanel({
     // here is Naira-only.
     savePendingPlan(plan);
     window.open(flutterwaveCheckoutUrl(), "_blank", "noopener,noreferrer");
+  }
+
+  function payWithPayscribe(plan: Plan) {
+    savePendingPlan(plan);
+    window.open(payscribeCheckoutUrl(plan), "_blank", "noopener,noreferrer");
   }
 
   async function payWithPaystack(plan: Plan) {
@@ -293,6 +301,16 @@ export default function SubscribePanel({
                 </button>
               )}
             </>
+          )}
+
+          {BUYING_ENABLED && payscribeOn && (
+            <button
+              type="button"
+              onClick={() => payWithPayscribe(plan)}
+              className="w-full rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+            >
+              Pay with Payscribe — {price}
+            </button>
           )}
 
           {BUYING_ENABLED && nombaOn && (

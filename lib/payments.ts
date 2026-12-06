@@ -85,3 +85,24 @@ export function planPriceLabel(plan: Plan): string {
     return `$${BROKER_MONTHLY_PRICE} for ${BROKER_MONTHLY_DAYS} days`;
   return "Free";
 }
+
+// Payscribe payment links (USD), one fixed link per plan — the route
+// Jibo chose 6 Dec 2026. Buyer pays on Payscribe, then redeems the
+// voucher code we send them.
+export function payscribeCheckoutUrl(plan: Plan): string {
+  if (plan === "single") return process.env.NEXT_PUBLIC_PAYSCRIBE_SINGLE_URL ?? "";
+  if (plan === "pack") return process.env.NEXT_PUBLIC_PAYSCRIBE_PACK_URL ?? "";
+  if (plan === "broker") return process.env.NEXT_PUBLIC_PAYSCRIBE_BROKER_URL ?? "";
+  if (plan === "broker-monthly")
+    return process.env.NEXT_PUBLIC_PAYSCRIBE_BROKER_MONTHLY_URL ?? "";
+  return "";
+}
+
+export function payscribeConfigured(): boolean {
+  return (
+    payscribeCheckoutUrl("single").length > 0 &&
+    payscribeCheckoutUrl("pack").length > 0 &&
+    payscribeCheckoutUrl("broker").length > 0 &&
+    payscribeCheckoutUrl("broker-monthly").length > 0
+  );
+}
