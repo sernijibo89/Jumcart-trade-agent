@@ -3,207 +3,123 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+type Mode = "signin" | "create" | "reset" | "admin";
+
 function SigninForm() {
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get("next") ?? "";
-  const where =
-    next === "/admin"
-      ? "the Admin dashboard"
-      : next === "/dashboard"
-        ? "My dashboard"
-        : "your dashboard";
-
+  const [mode, setMode] = useState<Mode>(next === "/admin" ? "admin" : "signin");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
-  const [codeSent, setCodeSent] = useState(false);
-  const [otpError, setOtpError] = useState("");
-  const [otpBusy, setOtpBusy] = useState(false);
 
-  async function otp(action: "send" | "verify") {
-    setOtpError("");
-    setOtpBusy(true);
-    try {
-      const res = await fetch("/api/auth/otp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, email, code }),
-      });
-      const data = (await res.json()) as { ok?: boolean; redirect?: string; error?: string };
-      if (!res.ok || !data.ok) {
-        setOtpError(data.error ?? "Something went wrong. Try again.");
-        return;
-      }
-      if (action === "send") setCodeSent(true);
-      else if (data.redirect) {
-        router.push(data.redirect);
-        router.refresh();
-      }
-    } catch {
-      setOtpError("Something went wrong. Check your connection and try again.");
-    } finally {
-      setOtpBusy(false);
-    }
-  }
-
-  async function signin(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setError("");
-    setBusy(true);
+    setError(""); setNote(""); setBusy(true);
     try {
-      const res = await fetch("/api/auth/signin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, next }),
-      });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        redirect?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.ok || !data.redirect) {
-        setError(data.error ?? "Something went wrong. Try again.");
-        return;
+      if (mode === "admin") {
+        const res = await fetch("/api/auth/signin", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password, next: "/admin" }),
+        });
+        const data = (await res.json()) as { ok?: boolean; redirect?: string; error?: string };
+        if (!res.ok || !data.ok || !data.redirect) { setError(data.error ?? "Wrong password."); return; }
+        router.push(data.redirect); router.refresh(); return;
       }
-      router.push(data.redirect);
-      router.refresh();
+      const action = mode === "create" ? "signup" : mode === "reset" ? "reset" : "signin";
+      const res = await fetch("/api/auth/password", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, email, password }),
+      });
+      const data = (await res.json()) as { ok?: boolean; redirect?: string; message?: string; error?: string };
+      if (!res.ok || !data.ok) { setError(data.error ?? "Something went wrong. Try again."); return; }
+      if (data.redirect) { router.push(data.redirect); router.refresh(); return; }
+      setNote(data.message ?? "Check your email.");
     } catch {
       setError("Something went wrong. Check your connection and try again.");
-    } finally {
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
   }
+
+  const inputCls = "mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-navy-900 outline-none transition focus:border-gold-500 focus:ring-2 focus:ring-gold-200";
+  const tabCls = (m: Mode) =>
+    `flex-1 rounded-full px-4 py-2.5 text-sm font-bold transition ${mode === m ? "bg-navy-900 text-white" : "text-navy-900 hover:bg-slate-100"}`;
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-white px-4 py-16">
       <main className="w-full max-w-md">
         <div className="gold-rule" />
         <div className="mt-6 flex items-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-navy-900 font-display text-2xl font-bold text-gold-400">
-            J
-          </span>
+          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-navy-900 font-display text-2xl font-bold text-gold-400">J</span>
           <span className="leading-tight">
-            <span className="block text-xl font-bold text-navy-900">
-              Jumcart Trade
-            </span>
-            <span className="block text-[11px] font-semibold uppercase tracking-widest text-gold-600">
-              Paperwork, checked
-            </span>
+            <span className="block text-xl font-bold text-navy-900">Jumcart Trade</span>
+            <span className="block text-[11px] font-semibold uppercase tracking-widest text-gold-600">Paperwork, checked</span>
           </span>
         </div>
 
         <h1 className="mt-8 font-display text-3xl font-bold text-navy-900 sm:text-4xl">
-          Sign in
+          {mode === "create" ? "Create account" : mode === "reset" ? "Reset password" : mode === "admin" ? "Admin sign in" : "Sign in"}
         </h1>
         <p className="mt-3 text-lg text-slate-600">
-          Sign in to open {where}.
-        </p>
-        <p className="mt-2 text-sm text-slate-500">
-          Users sign in with a code sent to their email — no password to
-          remember. The admin uses the admin password below.
+          {mode === "create"
+            ? "Create your account. We email you a verify link — tap it and you land in your dashboard."
+            : mode === "reset"
+              ? "Enter your email. We send a link to set a new password."
+              : mode === "admin"
+                ? "Admin password only."
+                : "Sign in to open your dashboard — your checks, your plan, your money."}
         </p>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            otp(codeSent ? "verify" : "send");
-          }}
-          className="mt-8"
-        >
-          <label htmlFor="email" className="block text-sm font-bold text-navy-900">
-            Your email
-          </label>
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-            placeholder="you@example.com"
-            className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-navy-900 outline-none transition focus:border-gold-500 focus:ring-2 focus:ring-gold-200"
-          />
-          {codeSent && (
+        {mode !== "admin" && (
+          <div className="mt-6 flex rounded-full border border-slate-200 p-1">
+            <button type="button" className={tabCls("signin")} onClick={() => { setMode("signin"); setError(""); setNote(""); }}>Sign in</button>
+            <button type="button" className={tabCls("create")} onClick={() => { setMode("create"); setError(""); setNote(""); }}>Create account</button>
+          </div>
+        )}
+
+        <form onSubmit={submit} className="mt-6">
+          {mode !== "admin" && (
             <>
-              <label htmlFor="code" className="mt-4 block text-sm font-bold text-navy-900">
-                Code from your email
-              </label>
-              <input
-                id="code"
-                inputMode="numeric"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="6-digit code"
-                className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-navy-900 outline-none transition focus:border-gold-500 focus:ring-2 focus:ring-gold-200"
-              />
+              <label htmlFor="email" className="block text-sm font-bold text-navy-900">Your email</label>
+              <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email" placeholder="you@example.com" className={inputCls} />
             </>
           )}
-          {otpError && (
-            <p role="alert" className="mt-3 text-sm font-semibold text-red-700">
-              {otpError}
-            </p>
+          {mode !== "reset" && (
+            <>
+              <label htmlFor="password" className="mt-4 block text-sm font-bold text-navy-900">
+                {mode === "create" ? "Choose a password" : "Password"}
+              </label>
+              <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                autoComplete={mode === "create" ? "new-password" : "current-password"}
+                placeholder={mode === "create" ? "At least 8 characters" : "Enter your password"} className={inputCls} />
+            </>
           )}
-          {codeSent && !otpError && (
-            <p className="mt-3 text-sm font-semibold text-emerald-700">
-              Code sent. Check your email, then enter it here.
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={otpBusy}
-            className="mt-6 w-full rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400 disabled:opacity-60"
-          >
-            {otpBusy ? "Please wait…" : codeSent ? "Sign in with code" : "Email me a code"}
+          {error && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{error}</p>}
+          {note && <p className="mt-3 text-sm font-semibold text-emerald-700">{note}</p>}
+          <button type="submit" disabled={busy}
+            className="mt-6 w-full rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400 disabled:opacity-60">
+            {busy ? "Please wait…" : mode === "create" ? "Create account" : mode === "reset" ? "Email me a reset link" : "Sign in"}
           </button>
         </form>
 
-        <div className="mt-10 border-t border-slate-200 pt-6">
-          <p className="text-sm font-bold uppercase tracking-widest text-slate-500">
-            Admin only
-          </p>
-        </div>
-
-        <form onSubmit={signin} className="mt-4">
-          <label
-            htmlFor="password"
-            className="block text-sm font-bold text-navy-900"
-          >
-            Password
-          </label>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            placeholder="Enter your password"
-            className="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 text-navy-900 outline-none transition focus:border-gold-500 focus:ring-2 focus:ring-gold-200"
-          />
-          {error && (
-            <p role="alert" className="mt-3 text-sm font-semibold text-red-700">
-              {error}
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={busy}
-            className="mt-6 w-full rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400 disabled:opacity-60"
-          >
-            {busy ? "Signing in…" : "Sign in"}
+        {mode === "signin" && (
+          <button type="button" onClick={() => { setMode("reset"); setError(""); setNote(""); }}
+            className="mt-4 text-sm font-semibold text-gold-700 underline">
+            Forgot password? Reset it
           </button>
-        </form>
-
-        <p className="mt-6 text-sm text-slate-500">
-          No password yet? Write to{" "}
-          <a
-            href="mailto:enquiry@jumcart.com"
-            className="font-semibold text-gold-700 underline"
-          >
-            enquiry@jumcart.com
-          </a>
-          .
+        )}
+        {mode === "reset" && (
+          <button type="button" onClick={() => setMode("signin")}
+            className="mt-4 text-sm font-semibold text-gold-700 underline">
+            Back to sign in
+          </button>
+        )}
+        <p className="mt-8 text-sm text-slate-500">
+          Need help? Write to{" "}
+          <a href="mailto:enquiry@jumcart.com" className="font-semibold text-gold-700 underline">enquiry@jumcart.com</a>.
         </p>
       </main>
     </div>
@@ -212,13 +128,7 @@ function SigninForm() {
 
 export default function SigninPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-white px-4">
-          <p className="text-slate-500">Loading…</p>
-        </div>
-      }
-    >
+    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-white px-4"><p className="text-slate-500">Loading…</p></div>}>
       <SigninForm />
     </Suspense>
   );

@@ -97,8 +97,8 @@ const MENU_CARDS: MenuCardItem[] = [
     ),
   },
   {
-    href: "/dashboard",
-    title: "Dashboard",
+    href: "/signin",
+    title: "Sign in",
     line: "Your checks, your plan, your money.",
     icon: menuIcon(
       <>

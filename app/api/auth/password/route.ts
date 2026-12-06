@@ -1,0 +1,73 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import { SESSION_COOKIE, userSessionToken } from "@/lib/auth";
+import { getOrCreateProfile } from "@/lib/profile";
+import { clientIp, rateLimited } from "@/lib/rate-limit";
+
+// POST { action: "signup"|"signin"|"reset", email, password }
+// Accounts live in Supabase Auth. Signup sends a verification email;
+// signin sets our session cookie; reset emails a reset link.
+function anon() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key, { auth: { persistSession: false } });
+}
+
+export async function POST(req: Request) {
+  if (rateLimited(`pw:${clientIp(req)}`, 20, 15 * 60 * 1000))
+    return NextResponse.json({ error: "Too many tries. Wait 15 minutes." }, { status: 429 });
+  let body: Record<string, unknown>;
+  try { body = (await req.json()) as Record<string, unknown>; }
+  catch { return NextResponse.json({ error: "Bad request." }, { status: 400 }); }
+  const action = body.action;
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!/.+@.+\..+/.test(email))
+    return NextResponse.json({ error: "Enter a correct email." }, { status: 400 });
+  const supabase = anon();
+  if (!supabase) return NextResponse.json({ error: "Accounts are not set up yet." }, { status: 503 });
+
+  if (action === "reset") {
+    await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: "https://www.jumcart.com/auth/reset",
+    });
+    return NextResponse.json({ ok: true, message: "If that email has an account, a reset link is on its way." });
+  }
+  if (password.length < 8)
+    return NextResponse.json({ error: "Password must be at least 8 characters." }, { status: 400 });
+
+  if (action === "signup") {
+    const { data, error } = await supabase.auth.signUp({
+      email, password,
+      options: { emailRedirectTo: "https://www.jumcart.com/auth/callback" },
+    });
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    await getOrCreateProfile(email);
+    if (data.session) {
+      const res = NextResponse.json({ ok: true, redirect: "/dashboard" });
+      res.cookies.set(SESSION_COOKIE, userSessionToken(email), {
+        httpOnly: true, sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/", maxAge: 7 * 24 * 60 * 60,
+      });
+      return res;
+    }
+    return NextResponse.json({ ok: true, verify: true, message: "Account created. Check your email and tap the verify link — it takes you straight to your dashboard." });
+  }
+
+  if (action === "signin") {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error || !data.user)
+      return NextResponse.json({ error: "Email or password is wrong. Or verify your email first." }, { status: 401 });
+    await getOrCreateProfile(email);
+    const res = NextResponse.json({ ok: true, redirect: "/dashboard" });
+    res.cookies.set(SESSION_COOKIE, userSessionToken(email), {
+      httpOnly: true, sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/", maxAge: 7 * 24 * 60 * 60,
+    });
+    return res;
+  }
+  return NextResponse.json({ error: "Bad action." }, { status: 400 });
+}
