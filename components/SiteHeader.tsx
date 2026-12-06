@@ -1,4 +1,4 @@
-// The header menu — six cards, not a list of links.
+// The header menu — a simple list, one row per destination.
 // One destination per card: a small line icon (never emoji, never
 // a picture to download), a title, one short line. The same cards
 // show on phone and on desktop: a full-screen navy overlay on a
@@ -145,29 +145,60 @@ const SMALL_LINKS = [
   { href: "/contact", label: "Contact" },
 ];
 
-function MenuCard({
+function MenuRow({
   card,
   onNavigate,
+  dark = false,
 }: {
   card: MenuCardItem;
   onNavigate: () => void;
+  dark?: boolean;
 }) {
   return (
-    <Link
-      href={card.href}
-      onClick={onNavigate}
-      className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-card transition hover:border-gold-500/60 hover:shadow-lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
-    >
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gold-100 text-gold-700">
-        {card.icon}
-      </span>
-      <span className="mt-4 text-lg font-bold leading-snug text-navy-900">
-        {card.title}
-      </span>
-      <span className="mt-1 text-sm leading-relaxed text-slate-600">
-        {card.line}
-      </span>
-    </Link>
+    <li>
+      <Link
+        href={card.href}
+        onClick={onNavigate}
+        className={
+          dark
+            ? "flex items-center gap-4 px-2 py-4 transition hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
+            : "flex items-center gap-4 px-2 py-3.5 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+        }
+      >
+        <span
+          className={
+            dark
+              ? "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-gold-400"
+              : "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gold-100 text-gold-700"
+          }
+        >
+          {card.icon}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span
+            className={
+              dark
+                ? "block text-base font-bold leading-snug text-white"
+                : "block text-base font-bold leading-snug text-navy-900"
+            }
+          >
+            {card.title}
+          </span>
+          <span
+            className={
+              dark
+                ? "block text-sm leading-relaxed text-slate-300"
+                : "block text-sm leading-relaxed text-slate-600"
+            }
+          >
+            {card.line}
+          </span>
+        </span>
+        <span aria-hidden className={dark ? "text-slate-400" : "text-slate-400"}>
+          →
+        </span>
+      </Link>
+    </li>
   );
 }
 
@@ -252,17 +283,17 @@ export default function SiteHeader() {
             {open && (
               <div
                 id="site-menu-panel"
-                className="absolute right-0 top-full z-50 mt-3 w-[min(92vw,560px)] rounded-2xl border border-slate-200 bg-white p-4 shadow-lift"
+                className="absolute right-0 top-full z-50 mt-3 w-[min(92vw,420px)] rounded-2xl border border-slate-200 bg-white p-4 shadow-lift"
               >
-                <div className="grid grid-cols-2 gap-3">
+                <ul className="divide-y divide-slate-100">
                   {MENU_CARDS.map((card) => (
-                    <MenuCard
+                    <MenuRow
                       key={card.href}
                       card={card}
                       onNavigate={() => setOpen(false)}
                     />
                   ))}
-                </div>
+                </ul>
                 <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-slate-200 pt-3 text-sm">
                   {SMALL_LINKS.map((link) => (
                     <Link
@@ -335,15 +366,16 @@ export default function SiteHeader() {
             <p className="text-sm font-bold uppercase tracking-[0.2em] text-gold-400">
               Menu
             </p>
-            <div className="mt-4 grid grid-cols-2 gap-3">
+            <ul className="mt-2 divide-y divide-white/10">
               {MENU_CARDS.map((card) => (
-                <MenuCard
+                <MenuRow
                   key={card.href}
                   card={card}
+                  dark
                   onNavigate={() => setOpen(false)}
                 />
               ))}
-            </div>
+            </ul>
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
               {SMALL_LINKS.map((link) => (
                 <Link

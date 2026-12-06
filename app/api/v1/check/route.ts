@@ -183,13 +183,14 @@ export async function POST(req: NextRequest) {
   if (supabaseIsConfigured()) {
     try {
       const client = getServiceClient();
-      await client?.from("checks").insert({
+      const { error } = await client!.from("checks").insert({
         corridor: corridor.id,
         hs_code: input.hsCode || null,
         result: { summary, findings, apiKeyHash: hash, apiPlan: plan },
       });
-    } catch {
-      // Logging is not part of the answer. Ignore failures.
+      if (error) console.error("v1 checks insert failed:", error.code, error.message);
+    } catch (err) {
+      console.error("v1 checks insert threw:", err);
     }
   } else {
     recordApiUsageInMemory(hash);

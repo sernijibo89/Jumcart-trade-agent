@@ -70,18 +70,27 @@ export async function POST(req: NextRequest) {
     if (guides) fixGuide = guides;
   }
 
-  // 4. Best-effort log. A missing database never breaks the check.
+  // 4. Log the check. A missing database never breaks the answer,
+  // but failures are logged loudly and reported as saved:false.
+  let saved = false;
   if (supabaseIsConfigured()) {
     try {
       const client = getServiceClient();
-      await client?.from("checks").insert({
+      const { error } = await client!.from("checks").insert({
         corridor: corridor.id,
         hs_code: input.hsCode || null,
         result: { summary, findings },
       });
-    } catch {
-      // Logging is not part of the answer. Ignore failures.
+      if (error) {
+        console.error("checks insert failed:", error.code, error.message);
+      } else {
+        saved = true;
+      }
+    } catch (err) {
+      console.error("checks insert threw:", err);
     }
+  } else {
+    console.error("checks insert skipped: Supabase env vars missing");
   }
 
   return NextResponse.json({
@@ -91,5 +100,6 @@ export async function POST(req: NextRequest) {
     aiUsed,
     aiNote,
     corridor: corridor.id,
+    saved,
   });
 }
