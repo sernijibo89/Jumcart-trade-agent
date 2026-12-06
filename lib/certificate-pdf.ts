@@ -213,10 +213,10 @@ export function buildPassedCertificatePdf(data: CertificateData): jsPDF {
   y = sectionHeading(doc, "Check this certificate", y);
   y = paragraph(
     doc,
-    "Anyone can open the full report behind this certificate at the link below.",
+    "Check any pack free at www.jumcart.com — quote the report reference above.",
     y,
   );
-  y = paragraph(doc, data.shareUrl, y, { bold: true, color: NAVY_900 });
+  y = paragraph(doc, "www.jumcart.com", y, { bold: true, color: NAVY_900 });
   y += 8;
 
   y = paragraph(
