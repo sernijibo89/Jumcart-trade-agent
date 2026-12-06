@@ -11,6 +11,8 @@ export interface ProfileRow {
   plan: Plan;
   pending_plan: Plan | null;
   monthly_pass_ends: string | null;
+  api_key_hash?: string | null;
+  api_key_prefix?: string | null;
 }
 
 export function rowToUsage(r: ProfileRow): Usage {

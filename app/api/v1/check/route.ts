@@ -45,6 +45,9 @@ import { shareCheckUrl } from "@/lib/share";
 import type { SavedCheck } from "@/lib/saved-checks";
 import { getServiceClient, supabaseIsConfigured } from "@/lib/supabase";
 import { voucherSecret } from "@/lib/voucher";
+import { createHash } from "node:crypto";
+import { consumeCheck } from "@/lib/profile";
+import { clientIp, rateLimited } from "@/lib/rate-limit";
 
 function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -72,8 +75,28 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // 3. The key must match a plan.
-  const plan = apiPlanForKey(key, secret);
+  if (rateLimited(`api:${clientIp(req)}`, 120, 60 * 60 * 1000)) {
+    return NextResponse.json({ error: "Too many API calls. Try again in an hour." }, { status: 429 });
+  }
+  // 3a. Per-user key: tied to one account, burns that account's checks.
+  let userEmail: string | null = null;
+  let userUsage = null;
+  if (key.startsWith("jt_live_") && supabaseIsConfigured()) {
+    const keyHash = createHash("sha256").update(key).digest("hex");
+    const client = getServiceClient();
+    const { data: profile } = await client!
+      .from("profiles").select("email").eq("api_key_hash", keyHash).maybeSingle();
+    if (!profile) {
+      return NextResponse.json({ error: "That API key is not valid. Create a new one in your dashboard." }, { status: 401 });
+    }
+    userEmail = profile.email as string;
+    userUsage = await consumeCheck(userEmail);
+    if (!userUsage) {
+      return NextResponse.json({ error: "Your checks are done. Buy more checks to keep going." }, { status: 429 });
+    }
+  }
+  // 3b. Legacy shared plan key.
+  const plan = userEmail ? userUsage!.plan : apiPlanForKey(key, secret);
   if (!plan) {
     return NextResponse.json(
       {
@@ -86,9 +109,9 @@ export async function POST(req: NextRequest) {
 
   // 4. Allowance. The count is read before this check runs.
   const hash = apiKeyHash(key);
-  const usage = await countApiUsage(hash);
-  const limit = API_KEY_LIMITS[plan];
-  if (plan === "broker-monthly" && monthlyPassEnded(usage.firstSeen)) {
+  const usage = userEmail ? { count: 0, firstSeen: null } : await countApiUsage(hash);
+  const limit = userEmail ? { checks: null, monthlyDays: null } : API_KEY_LIMITS[plan as never];
+  if (!userEmail && plan === "broker-monthly" && monthlyPassEnded(usage.firstSeen)) {
     return NextResponse.json(
       {
         error:
@@ -187,6 +210,7 @@ export async function POST(req: NextRequest) {
         corridor: corridor.id,
         hs_code: input.hsCode || null,
         result: { summary, findings, apiKeyHash: hash, apiPlan: plan },
+        email: userEmail,
       });
       if (error) console.error("v1 checks insert failed:", error.code, error.message);
     } catch (err) {

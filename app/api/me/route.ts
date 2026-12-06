@@ -30,6 +30,7 @@ export async function GET() {
     role: role ?? "user",
     email,
     usage: profile ? rowToUsage(profile) : null,
+    apiKeyPrefix: profile?.api_key_prefix ?? null,
     checks,
   });
 }
