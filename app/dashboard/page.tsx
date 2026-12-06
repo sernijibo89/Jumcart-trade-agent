@@ -1174,31 +1174,8 @@ export default function DashboardPage() {
                 </section>
               )}
 
-              {/* Launch countdown + your next step */}
+              {/* Your next step */}
               <section className="mt-8 grid gap-4 lg:grid-cols-2">
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
-                  <DashImage
-                    src={DASHBOARD_IMAGES.countdown}
-                    alt="A calendar with a gold star on the launch date"
-                    className="h-40 w-full object-cover"
-                  />
-                  <div className="p-7">
-                    <h2 className="font-display text-xl font-bold text-navy-900">
-                      Launch day
-                    </h2>
-                    <p className="mt-3 font-display text-5xl font-bold text-navy-900">
-                      {daysLeft > 0
-                        ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left`
-                        : daysLeft === 0
-                          ? "Today is launch day"
-                          : "Launch day has passed"}
-                    </p>
-                    <p className="mt-2 leading-relaxed text-slate-600">
-                      Jumcart Trade opens to everyone on Tuesday, 15
-                      December 2026.
-                    </p>
-                  </div>
-                </div>
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
                   <DashImage
                     src={DASHBOARD_IMAGES.adminBanner}

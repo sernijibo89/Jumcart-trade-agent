@@ -115,7 +115,6 @@ function formatDay(date: Date): string {
 
 const NAV = [
   { id: "overview", label: "Overview" },
-  { id: "launch", label: "Launch" },
   { id: "owner-checks", label: "Owner checks" },
   { id: "money", label: "Money" },
   { id: "users", label: "What users see" },
@@ -717,19 +716,6 @@ export default function AdminPage() {
             )}
           </section>
 
-          {/* Before launch — the steps left before Tue 15 Dec 2026 */}
-          <section id="launch" className="mt-8 scroll-mt-24">
-            <h2 className="font-display text-3xl font-bold text-navy-900">
-              Before launch — Tue 15 Dec 2026
-            </h2>
-            <p className="mt-2 text-slate-600">
-              What is left before the site opens to everyone. Tick a step
-              when it is really done.
-            </p>
-            <div className="mt-6">
-              <LaunchChecklist />
-            </div>
-          </section>
 
           {/* KPI cards */}
           <section
