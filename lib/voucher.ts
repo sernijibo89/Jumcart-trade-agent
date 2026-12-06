@@ -19,7 +19,7 @@ const VOUCHER_PLANS: VoucherPlan[] = [
 ];
 
 export function voucherSecret(): string {
-  return process.env.VOUCHER_SECRET ?? "";
+  return process.env.VOUCHER_SECRET || process.env.ADMIN_PASSWORD || "";
 }
 
 export function voucherCode(plan: VoucherPlan, secret: string): string {

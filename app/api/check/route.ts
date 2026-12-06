@@ -4,12 +4,47 @@ import { aiIsConfigured, runAiCheck, runFixGuide, type FixGuide } from "@/lib/ai
 import { runDeterministicChecks, summarise, type ShipmentInput } from "@/lib/checks";
 import { findCorridor } from "@/lib/corridors";
 import { getServiceClient, supabaseIsConfigured } from "@/lib/supabase";
+import { cookies } from "next/headers";
+import { createHash } from "node:crypto";
+import { SESSION_COOKIE, adminPassword, emailForUserToken, roleForToken } from "@/lib/auth";
+import { consumeCheck } from "@/lib/profile";
+import { clientIp, rateLimited } from "@/lib/rate-limit";
 
 function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
 export async function POST(req: NextRequest) {
+  if (rateLimited(`check:${clientIp(req)}`, 60, 60 * 60 * 1000)) {
+    return NextResponse.json({ error: "Too many checks from this connection. Try again in an hour." }, { status: 429 });
+  }
+  const token = cookies().get(SESSION_COOKIE)?.value ?? "";
+  const email = emailForUserToken(token);
+  const isAdmin = roleForToken(token) === "admin";
+  let usage = null;
+  let guestUsed: number | null = null;
+  if (email && !isAdmin) {
+    usage = await consumeCheck(email);
+    if (!usage) {
+      return NextResponse.json(
+        { error: "Your checks are done — pick a plan to keep checking.", exhausted: true },
+        { status: 402 },
+      );
+    }
+  } else if (!isAdmin) {
+    // Guest demo: 5 checks tied to a signed cookie on this device.
+    const raw = cookies().get("jt-guest")?.value ?? "";
+    const [countStr, sig] = raw.split(".");
+    const expect = createHash("sha256").update(`guest:${countStr}:${adminPassword()}`).digest("hex").slice(0, 16);
+    guestUsed = sig === expect ? Math.min(5, parseInt(countStr) || 0) : 0;
+    if (guestUsed >= 5) {
+      return NextResponse.json(
+        { error: "Your 5 free demo checks are done. Sign in with your email or pick a plan to keep checking.", exhausted: true },
+        { status: 402 },
+      );
+    }
+    guestUsed += 1;
+  }
   let body: Record<string, unknown>;
   try {
     body = (await req.json()) as Record<string, unknown>;
@@ -80,6 +115,7 @@ export async function POST(req: NextRequest) {
         corridor: corridor.id,
         hs_code: input.hsCode || null,
         result: { summary, findings },
+        email: email ?? null,
       });
       if (error) {
         console.error("checks insert failed:", error.code, error.message);
@@ -93,7 +129,7 @@ export async function POST(req: NextRequest) {
     console.error("checks insert skipped: Supabase env vars missing");
   }
 
-  return NextResponse.json({
+  const res = NextResponse.json({
     summary,
     findings,
     fixGuide,
@@ -101,5 +137,16 @@ export async function POST(req: NextRequest) {
     aiNote,
     corridor: corridor.id,
     saved,
+    usage,
+    guestFreeLeft: guestUsed === null ? null : Math.max(0, 5 - guestUsed),
   });
+  if (guestUsed !== null) {
+    const sig = createHash("sha256").update(`guest:${guestUsed}:${adminPassword()}`).digest("hex").slice(0, 16);
+    res.cookies.set("jt-guest", `${guestUsed}.${sig}`, {
+      httpOnly: true, sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/", maxAge: 365 * 24 * 60 * 60,
+    });
+  }
+  return res;
 }

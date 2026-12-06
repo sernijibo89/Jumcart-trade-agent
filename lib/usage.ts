@@ -288,3 +288,10 @@ export function takeJustSubscribed(): Plan | null {
   }
   return flag;
 }
+
+/** Mirror server usage into this browser (server is source of truth). */
+export function mirrorUsage(usage: Usage): Usage {
+  const cleanUsage = clean(usage);
+  storeUsage(cleanUsage);
+  return cleanUsage;
+}

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { SESSION_COOKIE, userSessionToken } from "@/lib/auth";
+import { getOrCreateProfile } from "@/lib/profile";
+import { clientIp, rateLimited } from "@/lib/rate-limit";
 
 // User sign-in with Supabase email OTP.
 // POST { action: "send", email }   -> emails a 6-digit code
@@ -16,6 +18,8 @@ function anonClient() {
 }
 
 export async function POST(req: Request) {
+  if (rateLimited(`otp:${clientIp(req)}`, 10, 15 * 60 * 1000))
+    return NextResponse.json({ error: "Too many code requests. Wait 15 minutes." }, { status: 429 });
   let body: Record<string, unknown>;
   try {
     body = (await req.json()) as Record<string, unknown>;
@@ -38,7 +42,7 @@ export async function POST(req: Request) {
   if (action === "send") {
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { shouldCreateUser: true },
+      options: { shouldCreateUser: true, emailRedirectTo: "https://www.jumcart.com/auth/callback" },
     });
     if (error) {
       console.error("otp send failed:", error.message);
@@ -66,6 +70,7 @@ export async function POST(req: Request) {
         { status: 401 },
       );
     }
+    await getOrCreateProfile(email);
     const res = NextResponse.json({ ok: true, redirect: "/dashboard" });
     res.cookies.set(SESSION_COOKIE, userSessionToken(email), {
       httpOnly: true,

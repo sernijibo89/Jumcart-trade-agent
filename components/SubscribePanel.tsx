@@ -146,6 +146,11 @@ export default function SubscribePanel({
 
   function payWithPayscribe(plan: Plan) {
     savePendingPlan(plan);
+    fetch("/api/me", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pendingPlan: plan }),
+    }).catch(() => {});
     window.open(payscribeCheckoutUrl(plan), "_blank", "noopener,noreferrer");
   }
 

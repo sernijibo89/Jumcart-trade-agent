@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE, sessionToken } from "@/lib/auth";
+import { SESSION_COOKIE, emailForUserToken, sessionToken } from "@/lib/auth";
+import { cookies } from "next/headers";
+import { creditPlan } from "@/lib/profile";
+import { clientIp, rateLimited } from "@/lib/rate-limit";
 import { planForVoucher, voucherSecret } from "@/lib/voucher";
 
 // POST { code } → { ok: true, plan } or an error.
@@ -9,6 +12,8 @@ import { planForVoucher, voucherSecret } from "@/lib/voucher";
 // can open My dashboard without the dashboard password: the code is proof
 // they paid.
 export async function POST(req: Request) {
+  if (rateLimited(`voucher:${clientIp(req)}`, 20, 15 * 60 * 1000))
+    return NextResponse.json({ error: "Too many tries. Wait 15 minutes." }, { status: 429 });
   const secret = voucherSecret();
   if (!secret) {
     return NextResponse.json(
@@ -39,7 +44,9 @@ export async function POST(req: Request) {
     );
   }
 
-  const res = NextResponse.json({ ok: true, plan });
+  const email = emailForUserToken(cookies().get(SESSION_COOKIE)?.value ?? "");
+  const usage = email ? await creditPlan(email, plan) : null;
+  const res = NextResponse.json({ ok: true, plan, usage });
   const userPassword = process.env.DASHBOARD_PASSWORD ?? "";
   if (userPassword) {
     res.cookies.set(SESSION_COOKIE, sessionToken("user", userPassword), {

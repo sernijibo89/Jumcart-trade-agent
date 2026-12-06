@@ -9,6 +9,12 @@
 // every key at once.
 
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { SESSION_COOKIE, roleForToken } from "@/lib/auth";
+function isAdmin(): boolean {
+  return roleForToken(cookies().get(SESSION_COOKIE)?.value ?? "") === "admin";
+}
+
 import {
   apiKeyForPlan,
   apiKeyHash,
@@ -22,6 +28,7 @@ import { supabaseIsConfigured } from "@/lib/supabase";
 import { voucherSecret } from "@/lib/voucher";
 
 export async function GET() {
+  if (!isAdmin()) return NextResponse.json({ error: "Admin sign-in required." }, { status: 401 });
   const secret = voucherSecret();
   if (!secret) {
     return NextResponse.json(

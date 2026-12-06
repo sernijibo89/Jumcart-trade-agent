@@ -26,6 +26,7 @@ import {
   checksLeft,
   freeLeft,
   loadUsage,
+  mirrorUsage,
   useOneCheck,
   type Usage,
 } from "@/lib/usage";
@@ -211,6 +212,10 @@ export default function CheckPage() {
   useEffect(() => {
     setUsage(loadUsage());
     setMyBroker(loadMyBroker());
+    fetch("/api/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => { if (d.usage) setUsage(mirrorUsage(d.usage)); })
+      .catch(() => {});
   }, []);
 
   // Opening the checker from a product link (a homepage dropdown) pre-fills
@@ -382,6 +387,7 @@ export default function CheckPage() {
         fixGuide?: FixGuide[];
         aiNote?: string;
         error?: string;
+        usage?: unknown;
       };
       if (!res.ok) {
         setError(
@@ -395,7 +401,7 @@ export default function CheckPage() {
       setFixGuide(data.fixGuide ?? []);
       setAiNote(data.aiNote ?? "");
       // A successful check uses one check: free checks first, then paid.
-      setUsage(useOneCheck());
+      setUsage(data.usage ? mirrorUsage(data.usage as never) : useOneCheck());
       // Save this check on the device, for the "My checks" dashboard.
       // Findings ride along, so a saved check can be viewed and sent to
       // a broker as a full report later. The findings from this run are

@@ -1,4 +1,10 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { SESSION_COOKIE, roleForToken } from "@/lib/auth";
+function isAdmin(): boolean {
+  return roleForToken(cookies().get(SESSION_COOKIE)?.value ?? "") === "admin";
+}
+
 import { voucherCode, voucherSecret, type VoucherPlan } from "@/lib/voucher";
 
 // POST { plan: "single" | "pack" | "broker" | "broker-monthly" } → { ok: true, plan, code }.
@@ -8,6 +14,7 @@ import { voucherCode, voucherSecret, type VoucherPlan } from "@/lib/voucher";
 // while the wall is down. When the wall returns, restore the
 // admin-session check here (the old version is in git history).
 export async function POST(req: Request) {
+  if (!isAdmin()) return NextResponse.json({ error: "Admin sign-in required." }, { status: 401 });
   const secret = voucherSecret();
   if (!secret) {
     return NextResponse.json(

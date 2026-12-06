@@ -19,6 +19,7 @@ import {
   freeLeft,
   isUnlimited,
   loadUsage,
+  mirrorUsage,
   planLabel,
   planSummary,
   restoreFreeChecks,
@@ -197,6 +198,10 @@ export default function DashboardPage() {
   useEffect(() => {
     setChecks(loadSavedChecks());
     setUsage(loadUsage());
+    fetch("/api/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => { if (d.usage) setUsage(mirrorUsage(d.usage)); })
+      .catch(() => {});
     // Shown once, after the user picks a plan — then cleared.
     setJustSubscribed(takeJustSubscribed());
     refreshAnnouncements();
@@ -837,20 +842,6 @@ export default function DashboardPage() {
                           : ` · ${usage.paidChecks} paid check${usage.paidChecks === 1 ? "" : "s"} left in your pack`}
                         .
                       </p>
-                      <div className="mt-4">
-                        <button
-                          type="button"
-                          onClick={handleRestoreFreeChecks}
-                          className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-navy-900 transition hover:border-gold-500"
-                        >
-                          Restore my 5 free checks
-                        </button>
-                        {restored && (
-                          <p className="mt-2 text-sm font-semibold text-emerald-700">
-                            Your 5 free checks are back — run a check.
-                          </p>
-                        )}
-                      </div>
                     </>
                   )}
                   {isBroker && (
