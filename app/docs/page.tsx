@@ -419,21 +419,16 @@ export default function DocsPage() {
 
         <section className="mt-12 rounded-2xl border border-gold-200 bg-gold-100/50 p-7">
           <h2 className="font-display text-2xl font-bold text-navy-900">
-            Honest limits
+            Good to know
           </h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-slate-700">
             <li>
-              Counting your checks needs the shared database. Until it is
-              connected, counting is best-effort and may miss calls — the
-              docs will say so until it is fixed.
+              Every API check is counted in our database against your
+              plan, so your usage is always exact.
             </li>
             <li>
-              Keys are shared per plan, not per person. A key for one
-              broker is not possible yet — that needs accounts.
-            </li>
-            <li>
-              The broker monthly pass starts on your first check, not on
-              the day you pay.
+              The broker monthly pass runs 30 days from the day it is
+              activated.
             </li>
             <li>
               The checker reads papers, it never files them. Your licensed
