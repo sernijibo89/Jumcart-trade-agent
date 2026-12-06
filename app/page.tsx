@@ -119,23 +119,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Live status */}
-      <section className="border-b border-slate-200 bg-slate-50">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-4 text-sm font-medium text-slate-700">
-          <span>
-            <span className="font-bold text-emerald-700">● Rules check: live.</span>
-          </span>
-          <span>
-            <span className="font-bold text-emerald-700">● 5 corridors live.</span>
-          </span>
-          <span>
-            <span className="font-bold text-emerald-700">
-              ● 7 checks on every file.
-            </span>
-          </span>
-        </div>
-      </section>
-
       {/* The pain */}
       <section className="mx-auto max-w-6xl px-4 py-20">
         <div className="gold-rule" />
