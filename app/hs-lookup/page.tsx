@@ -16,8 +16,7 @@ export default function HsLookupPage() {
           Look up an HS code
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-slate-600">
-          Type any HS code and see in plain words what it means — and whether
-          the checker covers it. Free, no signup.
+          This is a 4-digit HS heading lookup. It explains the heading in plain words; it does not confirm the full 6, 8 or 10-digit customs code. Your broker confirms the exact code before filing. Free, no signup.
         </p>
         <div className="mt-10">
           <HsLookupTool />

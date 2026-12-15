@@ -31,7 +31,7 @@ const FEATURES = [
     ),
   },
   {
-    title: "The Passed Certificate",
+    title: "The Trust Report",
     line: "One page that proves a pack has nothing to fix, with a link your buyer can open.",
     href: "/proof",
     label: "See what proof looks like →",

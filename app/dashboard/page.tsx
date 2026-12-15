@@ -975,7 +975,7 @@ export default function DashboardPage() {
               {latest && latest.fixCount === 0 && (
                 <section className="mt-8 rounded-2xl border border-gold-300 bg-gold-100/60 p-7 shadow-card sm:p-8">
                   <h2 className="font-display text-xl font-bold text-navy-900">
-                    Your pack passed — share your certificate
+                    Your pack passed — share your trust report
                   </h2>
                   <p className="mt-2 leading-relaxed text-slate-700">
                     This copies the link to the full report behind your
@@ -988,8 +988,8 @@ export default function DashboardPage() {
                     className="mt-5 rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
                   >
                     {certLinkCopied
-                      ? "Certificate link copied ✓"
-                      : "Copy certificate link"}
+                      ? "Trust report link copied ✓"
+                      : "Copy trust report link"}
                   </button>
                 </section>
               )}

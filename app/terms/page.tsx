@@ -25,19 +25,23 @@ const SECTIONS = [
   },
   {
     title: "5. Paying",
-    body: "Your first 5 demo checks are free. After that, $10 buys 1 check, $39 buys 5 checks, and brokers pay $49 per cleared shipment or $199 for a 30-day pass with unlimited checks (suggested prices). There is no setup fee. Per-shipment pricing has no monthly charge. The monthly pass is a 30-day pass you buy again to renew — it never renews itself. Our promise to brokers: if a pack we pass gets rejected for a paperwork error, your next shipment is free. You pay through secure checkout (Paystack, Flutterwave or Nomba). Prices are agreed in plain words, before you pay anything.",
+    body: "Your first 5 demo checks are free. After that, $10 buys 1 check, $39 buys 5 checks, and brokers pay $49 per cleared shipment or $199 for a 30-day pass with unlimited checks (suggested prices). There is no setup fee. Per-shipment pricing has no monthly charge. The monthly pass is a 30-day pass you buy again to renew — it never renews itself. If a pack we pass is rejected for a paperwork error we should have caught, tell us within 14 days with the rejection note and we will recheck the corrected pack free; this does not cover customs discretion, missing originals, false data or rule changes. Buying is paused until checkout passes end-to-end testing. When buying opens, payment will be through a named secure checkout provider and prices will be agreed in plain words before you pay. A cleared shipment means the broker confirms customs release in writing; the $49 broker fee is then due under the agreed terms. The $199 pass is better value from about five cleared shipments in 30 days.",
   },
   {
-    title: "6. Use the service fairly",
+    title: "6. QI and partner-led payment",
+    body: "Paperwork checking comes first. Quality inspection (QI) verifies goods through an inspection partner. Shipment payment, when offered, is moved only by licensed payment partners. Jumcart Trade has no licence to hold or receive shipment money and will not ask you to send shipment funds to Jumcart. Partner terms, fees and release conditions must be agreed before QI or payment starts.",
+  },
+  {
+    title: "7. Use the service fairly",
     body: "Do not use Jumcart Trade to break the law, to file false papers, or to trick customs. Do not try to break or misuse the site. If you do, we may stop your access.",
   },
   {
-    title: "7. Who runs Jumcart Trade",
+    title: "8. Who runs Jumcart Trade",
     body: "Jumcart Trade is run by P. Gonze Consultancy. Jumcart is part of P. Gonze Consultancy. If you have a question about these terms, write to enquiry@jumcart.com.",
   },
   {
-    title: "8. Changes to these terms",
-    body: "We may change these terms as the service grows. If we change them, we will update this page and change the date below.",
+    title: "9. Changes to these terms",
+    body: "We may change these terms as the service grows. If we change them, we will update this page and change the date above.",
   },
 ];
 
@@ -50,7 +54,7 @@ export default function TermsPage() {
           Terms of Service
         </h1>
         <p className="mt-4 text-lg text-slate-600">
-          Plain words. No small print tricks. Last updated: 29 November 2026.
+          Plain words. No small print tricks. Last updated: 15 December 2026.
         </p>
         <div className="mt-10 space-y-9">
           {SECTIONS.map((section) => (

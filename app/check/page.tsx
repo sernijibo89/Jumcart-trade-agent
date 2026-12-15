@@ -1057,10 +1057,10 @@ export default function CheckPage() {
               {certificateReady ? (
                 <>
                   <h3 className="font-display text-xl font-bold text-navy-900">
-                    Your pack passed — get the certificate
+                    Your pack passed the paperwork checks — get the trust report
                   </h3>
                   <p className="mt-2 leading-relaxed text-slate-600">
-                    A one-page certificate that proves this pack has nothing
+                    A one-page consistency report showing this pack has nothing
                     to fix. Items that need a look are listed on it, for your
                     broker to review. Show it to your buyer or your broker.
                   </p>
@@ -1069,12 +1069,12 @@ export default function CheckPage() {
                     onClick={downloadCertificate}
                     className="mt-4 rounded-full bg-emerald-600 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-emerald-500"
                   >
-                    Download passed certificate ↓
+                    Download trust report ↓
                   </button>
                 </>
               ) : (
                 <p className="leading-relaxed text-slate-600">
-                  Fix what needs a fix first — the certificate comes when
+                  Fix what needs a fix first — the trust report comes when
                   nothing needs a fix. The items that need a look are for
                   your broker to review.
                 </p>
@@ -1121,7 +1121,7 @@ export default function CheckPage() {
                 onClick={copyShareLink}
                 className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
               >
-                {linkCopied ? "Link copied ✓" : "Copy share link"}
+                {linkCopied ? "Link copied ✓" : "Copy private share link"}
               </button>
               <a
                 href={`mailto:enquiry@jumcart.com?subject=${encodeURIComponent(

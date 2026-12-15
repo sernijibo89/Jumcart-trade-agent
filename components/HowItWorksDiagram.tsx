@@ -221,7 +221,7 @@ export default function HowItWorksDiagram() {
             ✓ A clean pack your broker can file
           </span>
           <span className="rounded-full border border-gold-500/40 bg-white/5 px-4 py-1.5 text-sm text-white">
-            ✓ No rejected packs, no rework
+            ✓ Fewer avoidable paperwork errors
           </span>
           <span className="rounded-full border border-gold-500/40 bg-white/5 px-4 py-1.5 text-sm text-white">
             ✓ About $375 saved per 3 stuck days

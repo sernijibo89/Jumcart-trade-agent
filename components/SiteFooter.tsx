@@ -24,7 +24,7 @@ const EXPLORE_CARDS = [
   {
     number: "03",
     title: "HS code lookup",
-    line: "Find what any code means.",
+    line: "4-digit HS heading lookup, in plain words.",
     href: "/hs-lookup",
   },
   {
@@ -57,6 +57,9 @@ const EXPLORE_CARDS = [
     line: "Plug the checks into your own system.",
     href: "/docs",
   },
+  { number: "09", title: "Broker workspace", line: "Clients, shipments and cleared status.", href: "/broker" },
+  { number: "10", title: "QI + partner payment", line: "Inspection and licensed-partner payment.", href: "/qi-payments" },
+  { number: "11", title: "Trust report", line: "What was checked — and what was not.", href: "/trust-report" },
 ];
 
 export default function SiteFooter() {
@@ -171,15 +174,7 @@ export default function SiteFooter() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} Jumcart Trade, part of P. Gonze Consultancy.</p>
-          <p>
-            All 5 corridors live now.{" "}
-            <Link
-              href="/admin"
-              className="transition hover:text-gold-300"
-            >
-              Admin
-            </Link>
-          </p>
+<p>All 5 corridors live now. Customs and your licensed broker make the final filing decision.</p>
         </div>
       </div>
     </footer>

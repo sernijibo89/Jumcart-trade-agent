@@ -98,7 +98,7 @@ export default function Home() {
           </p>
           <h1 className="mt-5 max-w-3xl font-display text-5xl font-bold leading-[1.08] sm:text-6xl">
             Paperwork checked.{" "}
-            <span className="text-gold-400">Goods cleared.</span>
+            <span className="text-gold-400">Papers ready to file.</span>
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-slate-300">
             We check your invoice, packing list, codes and trade rules in
@@ -231,10 +231,10 @@ export default function Home() {
                 your hands. You pay per cleared shipment.
               </p>
               <Link
-                href="/check"
+                href="/broker"
                 className="mt-6 inline-block rounded-full bg-navy-900 px-6 py-3 font-semibold text-white shadow-card transition hover:bg-navy-800"
               >
-                Check a file as a broker →
+                Open broker workspace →
               </Link>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card">
@@ -297,6 +297,14 @@ export default function Home() {
       {/* Where it's loved */}
       <LovedSection />
 
+      <section className="mx-auto max-w-6xl px-4 py-16">
+        <div className="gold-rule" /><h2 className="mt-4 font-display text-4xl font-bold text-navy-900">Paperwork first. Then QI and partner-led payment.</h2>
+        <p className="mt-4 max-w-3xl text-lg text-slate-600">Jumcart checks documents. Quality inspection partners verify goods. Licensed payment partners move money. Jumcart has no licence to hold or receive shipment money.</p>
+        <div className="mt-8 grid gap-5 md:grid-cols-3">
+          {[["Broker workspace","Clients, shipments, cleared status and fees in one place.","/broker"],["QI + partner payment","How inspection and licensed-partner payment will work, step by step.","/qi-payments"],["Trust report","What we checked, what we did not check, and the audit trail.","/trust-report"]].map(([a,b,c])=>(<Link key={c} href={c} className="rounded-2xl border border-slate-200 p-6 shadow-card hover:border-gold-500"><h3 className="text-xl font-bold text-navy-900">{a}</h3><p className="mt-2 text-slate-600">{b}</p><p className="mt-4 font-semibold text-gold-700">Open →</p></Link>))}
+        </div>
+        <a href="https://wa.me/2347018150808?text=Hello%20Jumcart%20Trade%2C%20I%20want%20help%20checking%20export%20paperwork." className="mt-8 inline-block rounded-full bg-navy-900 px-6 py-3 font-semibold text-white">Start on WhatsApp →</a>
+      </section>
       {/* Pricing */}
       <section id="pricing" className="bg-navy-950 text-white">
         <div className="mx-auto max-w-6xl scroll-mt-24 px-4 py-20">
@@ -305,7 +313,7 @@ export default function Home() {
             Pricing
           </p>
           <h2 className="mt-3 max-w-2xl font-display text-4xl font-bold leading-tight sm:text-5xl">
-            Pay only when a shipment clears.
+            Clear pricing, agreed before you pay.
           </h2>
           <div className="mt-10 grid gap-6 md:grid-cols-3">
             <div className="rounded-2xl border border-white/15 bg-white/5 p-7">

@@ -43,6 +43,7 @@ function SharedReport({ check }: { check: SavedCheck }) {
       <p className="text-sm font-bold uppercase tracking-[0.2em] text-gold-600">
         Shared paperwork check
       </p>
+      <p className="mt-4 rounded-xl border border-gold-300 bg-gold-100/60 px-4 py-3 text-sm font-semibold text-navy-900">Private link warning: anyone with this link can read this report. Do not forward it publicly. Ask the sender for a fresh report if you received it by mistake.</p>
       <p className="mt-2 text-sm text-slate-500">
         Report {reportRef(check.date)} · shared with you by the exporter or
         broker

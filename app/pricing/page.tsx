@@ -65,7 +65,7 @@ const TIERS = [
   },
   {
     name: "Broker monthly",
-    who: "For busy brokers clearing 10 or more shipments a month",
+    who: "For brokers clearing about 5 or more shipments in 30 days",
     price: "$199",
     priceNote: "for a 30-day pass. 30-day pass, renew anytime. Suggested price.",
     points: [
@@ -212,6 +212,11 @@ export default function PricingPage() {
           can agree a different price with us.
         </p>
 
+        <section className="mt-16 rounded-2xl border border-gold-200 bg-gold-100/60 p-6">
+          <h2 className="font-display text-3xl font-bold text-navy-900">QI and partner-led payment</h2>
+          <p className="mt-3 leading-relaxed text-slate-700">Paperwork first. Then, when offered: QI partners verify goods, quantity, packaging and seal; licensed payment partners move shipment money. Jumcart has no licence to hold or receive shipment money. Fees, partner name and release conditions are agreed before QI or payment starts. <Link href="/qi-payments" className="font-semibold text-gold-700 underline">See how it works →</Link></p>
+          <p className="mt-3 leading-relaxed text-slate-700">Fix-it help: every failed check explains the fix in plain words. Upload invoice/packing-list photos or PDFs on the check page to auto-fill fields, review the extracted values, then recheck the corrected pack.</p>
+        </section>
         <section className="mt-16">
           <h2 className="font-display text-3xl font-bold text-navy-900">
             Common questions

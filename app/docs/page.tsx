@@ -266,7 +266,7 @@ export default function DocsPage() {
           <p className="mt-1 text-sm text-slate-500">
             Six checks passed, one needs a look (the documents check — the
             broker ticks the papers off). Nothing needs a fix, so this pack
-            earns a certificate. Your ref and share link will differ.
+            earns a trust report. Your ref and share link will differ.
           </p>
           <pre className="mt-3 overflow-x-auto rounded-2xl bg-navy-950 p-5 text-sm leading-relaxed text-slate-100">
             {RESPONSE_EXAMPLE}
@@ -389,8 +389,8 @@ export default function DocsPage() {
                 text: "If something needs a fix, the site makes the corrected papers for you — a fixed invoice and packing list, ready to file.",
               },
               {
-                title: "Show the certificate",
-                text: "When nothing needs a fix, download the passed certificate — with the Jumcart stamp, signature and date — and show it to your buyer or your broker.",
+                title: "Show the trust report",
+                text: "When nothing needs a fix, download the trust report — showing what was checked and what was not checked — and show it to your buyer or broker. Customs still decides clearance.",
               },
             ].map((s, i) => (
               <li
