@@ -19,9 +19,9 @@ export type LaunchChecklistItem = {
 export const LAUNCH_ITEMS: LaunchChecklistItem[] = [
   {
     id: "flutterwave",
-    label: "Flutterwave link set in Vercel",
+    label: "Four Flutterwave links wired",
     kind: "auto",
-    hint: "Checked by the site — done when the link is in place.",
+    hint: "Checked by the site — done when all four fixed links are in place.",
   },
   {
     id: "voucher-secret",

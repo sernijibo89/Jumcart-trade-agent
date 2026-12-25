@@ -26,14 +26,10 @@ export {
 export type { Plan };
 
 // BUYING_ENABLED — one switch for every buy button on the site.
-// Buying is OFF until the payment backend is wired (Supabase +
-// a live checkout link). While this is false, every plan buy
-// button is disabled and the site says plainly "Buying opens when
-// the payment backend is ready." Flip this to true the day
-// payments are wired — no other code change is needed. The free
-// demo check and the voucher box are not buy buttons, so this
-// switch never touches them.
-export const BUYING_ENABLED = false;
+// Turned ON by Jibo on 25 Dec 2026 after all four fixed Flutterwave
+// links passed buyer-details tests. The free demo check and voucher
+// box are not buy buttons, so this switch never touches them.
+export const BUYING_ENABLED = true;
 
 export function paystackPublicKey(): string {
   return process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY ?? "";
@@ -51,15 +47,47 @@ export function nombaConfigured(): boolean {
   return nombaCheckoutUrl().length > 0;
 }
 
-// Flutterwave payment link (USD). Same manual flow as Nomba: the buyer
+// Flutterwave payment links (USD), one fixed link per plan. The buyer
 // pays on Flutterwave's page, then redeems the voucher code we send them.
-// Flutterwave is the USD route because Paystack here is Naira-only.
-export function flutterwaveCheckoutUrl(): string {
-  return process.env.NEXT_PUBLIC_FLUTTERWAVE_CHECKOUT_URL ?? "";
+// These four links were created by Jibo and tested without payment on
+// 25 Dec 2026: fixed USD amount, buyer details accepted, Card/PayPal/
+// Google Pay shown, and no buyer fee added. Environment variables can
+// override a link later without a code change.
+const FLUTTERWAVE_LINKS: Record<Exclude<Plan, "free">, string> = {
+  single: "https://flutterwave.com/pay/jumcart-single-check",
+  pack: "https://flutterwave.com/pay/jumcart-5-checks",
+  broker: "https://flutterwave.com/pay/jumcart-broker-cleared",
+  "broker-monthly": "https://flutterwave.com/pay/jumcart-broker-30-day",
+};
+
+export function flutterwaveCheckoutUrl(plan: Plan): string {
+  if (plan === "single")
+    return (
+      process.env.NEXT_PUBLIC_FLUTTERWAVE_SINGLE_URL ??
+      FLUTTERWAVE_LINKS.single
+    );
+  if (plan === "pack")
+    return process.env.NEXT_PUBLIC_FLUTTERWAVE_PACK_URL ?? FLUTTERWAVE_LINKS.pack;
+  if (plan === "broker")
+    return (
+      process.env.NEXT_PUBLIC_FLUTTERWAVE_BROKER_URL ??
+      FLUTTERWAVE_LINKS.broker
+    );
+  if (plan === "broker-monthly")
+    return (
+      process.env.NEXT_PUBLIC_FLUTTERWAVE_BROKER_MONTHLY_URL ??
+      FLUTTERWAVE_LINKS["broker-monthly"]
+    );
+  return "";
 }
 
 export function flutterwaveConfigured(): boolean {
-  return flutterwaveCheckoutUrl().length > 0;
+  return (
+    flutterwaveCheckoutUrl("single").length > 0 &&
+    flutterwaveCheckoutUrl("pack").length > 0 &&
+    flutterwaveCheckoutUrl("broker").length > 0 &&
+    flutterwaveCheckoutUrl("broker-monthly").length > 0
+  );
 }
 
 /**

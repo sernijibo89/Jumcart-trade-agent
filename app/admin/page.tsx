@@ -809,7 +809,7 @@ export default function AdminPage() {
               Money
             </h2>
             <p className="mt-2 text-slate-600">
-Real money in only — Payscribe payments, vouchers and payments you record. Nothing is guessed.
+Real money in only — Flutterwave payments, vouchers and payments you record. Nothing is guessed.
             </p>
 
             {/* Payment setup status */}
@@ -821,10 +821,10 @@ Real money in only — Payscribe payments, vouchers and payments you record. Not
               }`}
             >
               <p className="text-sm font-bold text-navy-900">
-"Payments are live — Payscribe links are in place."
+"Payments are live — Flutterwave links are wired and buying is open."
               </p>
               <p className="mt-1 text-sm leading-relaxed text-slate-700">
-"Buyers pay in USD on Payscribe: $10 single, $39 pack, $49 broker, $199 monthly. After each payment, send them a voucher code — when they use it, the money shows up here."
+"Buyers pay in USD on Flutterwave: $10 single, $39 pack, $49 broker, $199 monthly. After each payment, send them a voucher code — when they use it, the money shows up here."
               </p>
               {(nombaOn || paystackOn) && (
                 <p className="mt-1 text-sm text-slate-700">
@@ -877,7 +877,7 @@ Real money in only — Payscribe payments, vouchers and payments you record. Not
                 <span className="font-bold text-navy-900">
                   $0 so far — no payments recorded yet.{" "}
                 </span>
-"No one has paid yet. When a buyer pays on Payscribe and uses their voucher code, the payment shows up here."
+"No one has paid yet. When a buyer pays on Flutterwave and uses their voucher code, the payment shows up here."
               </p>
             )}
 

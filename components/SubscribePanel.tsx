@@ -27,8 +27,6 @@ import {
   paystackPublicKey,
   planAmountCents,
   planPriceLabel,
-  payscribeCheckoutUrl,
-  payscribeConfigured,
 } from "@/lib/payments";
 import VoucherRedeem from "@/components/VoucherRedeem";
 import {
@@ -91,8 +89,7 @@ export default function SubscribePanel({
   const paystackOn = paystackConfigured();
   const nombaOn = nombaConfigured();
   const flutterwaveOn = flutterwaveConfigured();
-  const payscribeOn = payscribeConfigured();
-  const anyPayment = paystackOn || nombaOn || flutterwaveOn || payscribeOn;
+  const anyPayment = paystackOn || nombaOn || flutterwaveOn;
 
   function finish(plan: Plan) {
     if (onSubscribed) {
@@ -137,21 +134,15 @@ export default function SubscribePanel({
   }
 
   function payWithFlutterwave(plan: Plan) {
-    // Same manual flow as Nomba: pay on Flutterwave's page (USD), then
-    // redeem the voucher code we send. This is the USD route — Paystack
-    // here is Naira-only.
-    savePendingPlan(plan);
-    window.open(flutterwaveCheckoutUrl(), "_blank", "noopener,noreferrer");
-  }
-
-  function payWithPayscribe(plan: Plan) {
+    // Fixed-price Flutterwave link for this exact plan. The buyer pays
+    // on Flutterwave's page, then redeems the voucher code we send.
     savePendingPlan(plan);
     fetch("/api/me", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ pendingPlan: plan }),
     }).catch(() => {});
-    window.open(payscribeCheckoutUrl(plan), "_blank", "noopener,noreferrer");
+    window.open(flutterwaveCheckoutUrl(plan), "_blank", "noopener,noreferrer");
   }
 
   async function payWithPaystack(plan: Plan) {
@@ -308,16 +299,6 @@ export default function SubscribePanel({
             </>
           )}
 
-          {BUYING_ENABLED && payscribeOn && (
-            <button
-              type="button"
-              onClick={() => payWithPayscribe(plan)}
-              className="w-full rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
-            >
-              Pay with Payscribe — {price}
-            </button>
-          )}
-
           {BUYING_ENABLED && nombaOn && (
             <button
               type="button"
@@ -336,11 +317,7 @@ export default function SubscribePanel({
             <button
               type="button"
               onClick={() => payWithFlutterwave(plan)}
-              className={`w-full rounded-full px-6 py-3 font-semibold transition ${
-                dark
-                  ? "border border-white/40 text-white hover:bg-white/10"
-                  : "border border-slate-300 text-navy-900 hover:border-gold-500"
-              }`}
+              className="w-full rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
             >
               Pay with Flutterwave — {price}
             </button>
@@ -388,7 +365,7 @@ export default function SubscribePanel({
         Pick a plan to keep checking. The first 5 demo checks were free — after
         that, you pay only for what you use.{" "}
         {BUYING_ENABLED
-          ? "Secure checkout: Paystack, Flutterwave or Nomba."
+          ? "Secure checkout with Flutterwave."
           : "Buying opens when the payment backend is ready."}
       </p>
 
