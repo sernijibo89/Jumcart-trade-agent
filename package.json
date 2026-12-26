@@ -10,7 +10,7 @@
     "react-dom": "18.3.1",
     "tesseract.js": "^5.1.1"
   },
-  "description": "Jumcart Trade \u2014 pan-African AI trade agent that checks export paperwork for African SMEs.",
+  "description": "Jumcart Trade — pan-African AI trade agent that checks export paperwork for African SMEs.",
   "devDependencies": {
     "@types/node": "^20.14.0",
     "@types/react": "^18.3.3",
@@ -18,7 +18,8 @@
     "autoprefixer": "^10.4.19",
     "postcss": "^8.4.39",
     "tailwindcss": "^3.4.6",
-    "typescript": "^5.5.3"
+    "typescript": "^5.5.3",
+    "vitest": "^2.1.8"
   },
   "name": "jumcart-trade",
   "private": true,
@@ -26,7 +27,8 @@
     "build": "next build",
     "dev": "next dev",
     "lint": "next lint",
-    "start": "next start"
+    "start": "next start",
+    "test": "vitest run"
   },
   "version": "0.8.40"
 }

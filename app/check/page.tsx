@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { CheckSuggestion, CheckSummary, Finding } from "@/lib/checks";
 import type { FixGuide } from "@/lib/ai-check";
 import { CORRIDORS, corridorLabel, findCorridor, isKnownCorridor } from "@/lib/corridors";
@@ -17,7 +18,15 @@ import {
 } from "@/lib/certificate-pdf";
 import { findProduct, productsForCorridor } from "@/lib/products";
 import { saveCheck, updateSavedCheck, type SavedCheck } from "@/lib/saved-checks";
-import { shareCheckUrl, whatsappReportText, whatsappReportUrl } from "@/lib/share";
+import {
+  clearPendingShare,
+  loadPendingShare,
+  requestShareLink,
+  savePendingShare,
+  whatsappReportText,
+  whatsappReportUrl,
+  type ShareExpiryDays,
+} from "@/lib/share";
 import { loadMyBroker, myBrokerPhoneDigits, type MyBroker } from "@/lib/my-broker";
 import { stuckDaysSince, stuckText } from "@/lib/stuck-clock";
 import {
@@ -200,8 +209,13 @@ export default function CheckPage() {
   const resultsRef = useRef<HTMLElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // The saved copy of this check, for the stuck date and the fixed
-  // papers flag.
+  const router = useRouter();
+  const [signedIn, setSignedIn] = useState(false);
+  const [checkId, setCheckId] = useState<string | null>(null);
+  const [shareExpiryDays, setShareExpiryDays] = useState<ShareExpiryDays>(14);
+  const [sharedUrl, setSharedUrl] = useState<string | null>(null);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareError, setShareError] = useState("");
   const [savedCheck, setSavedCheck] = useState<SavedCheck | null>(null);
   const [stuckDate, setStuckDate] = useState("");
   const [stuckSaved, setStuckSaved] = useState(false);
@@ -212,9 +226,73 @@ export default function CheckPage() {
   useEffect(() => {
     setUsage(loadUsage());
     setMyBroker(loadMyBroker());
+    const pending = loadPendingShare();
+    if (pending) {
+      const c = pending.check;
+      const matchedCorridor = CORRIDORS.find((x) => corridorLabel(x) === c.corridor)?.id ?? "ng-gh";
+      setForm({
+        corridor: matchedCorridor,
+        exporterName: c.exporterName ?? "",
+        importerName: c.importerName ?? "",
+        packingExporterName: c.packingExporterName ?? "",
+        goodsDescription: c.goods ?? "",
+        hsCode: c.hsCode ?? "",
+        declaredValue: c.declaredValue ?? "",
+        currency: c.currency ?? "USD",
+        quantity: c.quantity ?? "",
+        unit: c.unit ?? "kg",
+        unitPrice: c.unitPrice ?? "",
+        originCountry: c.originCountry ?? "Nigeria",
+        destinationCountry: c.destinationCountry ?? "Ghana",
+        invoiceNumber: c.invoiceNumber ?? "",
+        packingListRef: c.packingListRef ?? "",
+      });
+      setSummary({
+        verdict: c.verdict,
+        passCount: c.passCount,
+        flagCount: c.flagCount,
+        fixCount: c.fixCount,
+      });
+      setFindings(
+        (c.findings ?? []).map((f) => ({
+          check: f.check,
+          result: f.result,
+          explanation: f.explanation,
+          confidence: "high",
+          source: "rules",
+        })),
+      );
+      setSavedCheck(c);
+      setCheckId(pending.checkId ?? null);
+      if (pending.expiresInDays) setShareExpiryDays(pending.expiresInDays);
+    }
+
     fetch("/api/me", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d) => { if (d.usage) setUsage(mirrorUsage(d.usage)); })
+      .then(async (d) => {
+        if (d.usage) setUsage(mirrorUsage(d.usage));
+        const isAuthed = Boolean(d.signedIn && d.email);
+        setSignedIn(isAuthed);
+        if (isAuthed && pending) {
+          clearPendingShare();
+          if (pending.intent === "copy-link") {
+            setShareBusy(true);
+            const res = await requestShareLink(pending.check, {
+              checkId: pending.checkId ?? null,
+              expiresInDays: pending.expiresInDays ?? 14,
+            });
+            setShareBusy(false);
+            if (res.ok && res.shareUrl) {
+              setSharedUrl(res.shareUrl);
+              requestAnimationFrame(() => {
+                resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              });
+            } else if (res.error) {
+              setShareError(res.error);
+            }
+          }
+        }
+      })
       .catch(() => {});
   }, []);
 
@@ -388,6 +466,7 @@ export default function CheckPage() {
         aiNote?: string;
         error?: string;
         usage?: unknown;
+        checkId?: string | null;
       };
       if (!res.ok) {
         setError(
@@ -400,6 +479,9 @@ export default function CheckPage() {
       setFindings(data.findings ?? []);
       setFixGuide(data.fixGuide ?? []);
       setAiNote(data.aiNote ?? "");
+      setCheckId(data.checkId ?? null);
+      setSharedUrl(null);
+      setShareError("");
       // A successful check uses one check: free checks first, then paid.
       setUsage(data.usage ? mirrorUsage(data.usage as never) : useOneCheck());
       // Save this check on the device, for the "My checks" dashboard.
@@ -437,6 +519,9 @@ export default function CheckPage() {
     setError("");
     setCopied(false);
     setLinkCopied(false);
+    setCheckId(null);
+    setSharedUrl(null);
+    setShareError("");
     setSavedCheck(null);
     setStuckDate("");
     setStuckSaved(false);
@@ -538,11 +623,60 @@ export default function CheckPage() {
   // review, and they are listed as such on the certificate.
   const certificateReady = summary !== null && summary.fixCount === 0;
 
-  function downloadCertificate() {
+  async function ensureOpaqueShareUrl(
+    intent: "copy-link" | "certificate",
+  ): Promise<string | null> {
+    if (!summary) return null;
+    if (sharedUrl) return sharedUrl;
+    const check: SavedCheck = {
+      ...currentCheck(summary),
+      id: savedCheck?.id ?? checkId ?? "current",
+      date: savedCheck?.date ?? new Date().toISOString(),
+    };
+    if (!signedIn) {
+      savePendingShare({
+        check,
+        checkId,
+        expiresInDays: shareExpiryDays,
+        intent,
+        createdAt: new Date().toISOString(),
+      });
+      router.push("/signin?next=/check");
+      return null;
+    }
+    setShareBusy(true);
+    setShareError("");
+    const res = await requestShareLink(check, {
+      checkId,
+      expiresInDays: shareExpiryDays,
+    });
+    setShareBusy(false);
+    if (res.requiresAuth) {
+      savePendingShare({
+        check,
+        checkId,
+        expiresInDays: shareExpiryDays,
+        intent,
+        createdAt: new Date().toISOString(),
+      });
+      router.push("/signin?next=/check");
+      return null;
+    }
+    if (!res.ok || !res.shareUrl) {
+      setShareError(res.error ?? "Could not create a share link.");
+      return null;
+    }
+    setSharedUrl(res.shareUrl);
+    return res.shareUrl;
+  }
+
+  async function downloadCertificate() {
     if (!summary || !certificateReady) return;
+    const url = await ensureOpaqueShareUrl("certificate");
+    if (!url) return;
     const check = {
       ...currentCheck(summary),
-      id: "current",
+      id: savedCheck?.id ?? checkId ?? "current",
       date: savedCheck?.date ?? new Date().toISOString(),
     };
     const passedChecks = findings
@@ -562,7 +696,7 @@ export default function CheckPage() {
       fixCount: summary.fixCount,
       passedChecks,
       flaggedChecks,
-      shareUrl: shareCheckUrl(check),
+      shareUrl: url,
       date: check.date,
     };
     const doc = buildPassedCertificatePdf(data);
@@ -673,14 +807,10 @@ export default function CheckPage() {
     return fixGuide.find((g) => g.check === check);
   }
 
-  // A link to this exact report — the broker opens it, no PDF needed.
+  // A link to this exact report — created on the server for signed-in users.
   async function copyShareLink() {
-    if (!summary) return;
-    const url = shareCheckUrl({
-      ...currentCheck(summary),
-      id: "current",
-      date: new Date().toISOString(),
-    });
+    const url = await ensureOpaqueShareUrl("copy-link");
+    if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
     } catch {
@@ -1090,11 +1220,14 @@ export default function CheckPage() {
                 {copied ? "Copied ✓" : "Copy result for my broker"}
               </button>
               <a
-                href={whatsappReportUrl({
-                  ...currentCheck(summary),
-                  id: "current",
-                  date: new Date().toISOString(),
-                })}
+                href={whatsappReportUrl(
+                  {
+                    ...currentCheck(summary),
+                    id: savedCheck?.id ?? checkId ?? "current",
+                    date: savedCheck?.date ?? new Date().toISOString(),
+                  },
+                  sharedUrl ?? undefined,
+                )}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="rounded-full bg-emerald-600 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-emerald-500"
@@ -1116,13 +1249,35 @@ export default function CheckPage() {
               >
                 Download PDF report ↓
               </button>
-              <button
-                type="button"
-                onClick={copyShareLink}
-                className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
-              >
-                {linkCopied ? "Link copied ✓" : "Copy private share link"}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Share link expiration"
+                  value={shareExpiryDays}
+                  onChange={(e) => {
+                    setShareExpiryDays(Number(e.target.value) as ShareExpiryDays);
+                    setSharedUrl(null);
+                  }}
+                  className="rounded-full border border-slate-300 bg-white px-4 py-3.5 text-sm font-semibold text-navy-900"
+                >
+                  <option value={7}>Expires in 7 days</option>
+                  <option value={14}>Expires in 14 days</option>
+                  <option value={30}>Expires in 30 days</option>
+                </select>
+                <button
+                  type="button"
+                  disabled={shareBusy}
+                  onClick={copyShareLink}
+                  className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800 disabled:opacity-60"
+                >
+                  {shareBusy
+                    ? "Creating link…"
+                    : linkCopied
+                      ? "Link copied ✓"
+                      : signedIn
+                        ? "Create & copy private link"
+                        : "Sign in to share link →"}
+                </button>
+              </div>
               <a
                 href={`mailto:enquiry@jumcart.com?subject=${encodeURIComponent(
                   `Broker help — ${corridorLabel(findCorridor(form.corridor))}`,
@@ -1168,6 +1323,19 @@ export default function CheckPage() {
             {copied && (
               <p className="mt-3 text-sm font-medium text-emerald-700">
                 Copied — paste it into WhatsApp or email for your broker.
+              </p>
+            )}
+            {sharedUrl && (
+              <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                <span className="font-semibold">Private share link ready (expires in {shareExpiryDays} days): </span>
+                <a href={sharedUrl} target="_blank" rel="noopener noreferrer" className="underline break-all">
+                  {sharedUrl}
+                </a>
+              </div>
+            )}
+            {shareError && (
+              <p role="alert" className="mt-3 text-sm font-medium text-red-700">
+                {shareError}
               </p>
             )}
             {!myBroker?.phone && !myBroker?.email && (

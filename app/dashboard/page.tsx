@@ -63,7 +63,8 @@ import {
   type LiveCheck,
 } from "@/lib/live-data";
 import { stuckCostUsd, stuckDaysSince, stuckText } from "@/lib/stuck-clock";
-import { shareCheckUrl, whatsappReportUrl } from "@/lib/share";
+import { requestShareLink, whatsappReportUrl } from "@/lib/share";
+import SharedLinksCard from "@/components/SharedLinksCard";
 import MyBrokerCard from "@/components/MyBrokerCard";
 import { CORRIDORS, corridorLabel } from "@/lib/corridors";
 import { DASHBOARD_IMAGES } from "@/lib/dashboard-images";
@@ -339,17 +340,29 @@ export default function DashboardPage() {
   }
 
   async function handleCopyShare(check: SavedCheck) {
-    const ok = await copyText(shareCheckUrl(check));
+    const res = await requestShareLink(check);
+    if (res.requiresAuth) {
+      window.location.href = "/signin?next=/dashboard";
+      return;
+    }
+    if (!res.ok || !res.shareUrl) return;
+    const ok = await copyText(res.shareUrl);
     if (ok) {
       setCopiedShareId(check.id);
       window.setTimeout(() => setCopiedShareId(null), 2000);
     }
   }
 
-  // "Share your certificate" — copies the link to the full report
+  // "Share your certificate" — copies a private link to the full report
   // behind the certificate, so a buyer or broker can open it.
   async function handleCopyCertLink(check: SavedCheck) {
-    const ok = await copyText(shareCheckUrl(check));
+    const res = await requestShareLink(check);
+    if (res.requiresAuth) {
+      window.location.href = "/signin?next=/dashboard";
+      return;
+    }
+    if (!res.ok || !res.shareUrl) return;
+    const ok = await copyText(res.shareUrl);
     if (ok) {
       setCertLinkCopied(true);
       window.setTimeout(() => setCertLinkCopied(false), 3000);
@@ -924,22 +937,14 @@ export default function DashboardPage() {
                         </p>
                       )}
                     <div className="mt-6 flex flex-wrap gap-4">
-                      <a
-                        href={shareCheckUrl(latest)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
-                      >
-                        View report →
-                      </a>
                       <button
                         type="button"
                         onClick={() => handleCopyShare(latest)}
-                        className="rounded-full border border-slate-500 px-7 py-3.5 font-semibold text-white transition hover:border-gold-400"
+                        className="rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
                       >
                         {copiedShareId === latest.id
-                          ? "Share link copied ✓"
-                          : "Copy share link"}
+                          ? "Private share link copied ✓"
+                          : "Create & copy share link"}
                       </button>
                       <Link
                         href="/check"
@@ -970,6 +975,8 @@ export default function DashboardPage() {
                   </>
                 )}
               </section>
+
+              <SharedLinksCard refreshKey={copiedShareId ? 1 : 0} />
 
               {/* Share your certificate — only when the latest pack passed */}
               {latest && latest.fixCount === 0 && (
@@ -1431,22 +1438,14 @@ export default function DashboardPage() {
                               ? "Hide report ↑"
                               : "View report →"}
                           </button>
-                          <a
-                            href={shareCheckUrl(check)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-sm font-semibold text-gold-700 underline"
-                          >
-                            Open report →
-                          </a>
                           <button
                             type="button"
                             onClick={() => handleCopyShare(check)}
                             className="text-sm font-semibold text-gold-700 underline"
                           >
                             {copiedShareId === check.id
-                              ? "Share link copied ✓"
-                              : "Copy share link"}
+                              ? "Private share link copied ✓"
+                              : "Create & copy share link"}
                           </button>
                           {check.fixedPapers && (
                             <button
