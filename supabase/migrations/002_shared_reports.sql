@@ -1,5 +1,5 @@
 -- Migration 002: Secure Report Sharing
--- REQUIRES FOUNDER APPROVAL BEFORE RUNNING IN PRODUCTION SUPABASE.
+-- Approved by founder with explicit execute restriction and pg_cron schedule.
 --
 -- Purpose:
 --   Replace stateless ?d=<base64url> report URLs with server-stored
@@ -38,6 +38,7 @@ create or replace function public.cleanup_expired_shared_reports()
 returns integer
 language plpgsql
 security definer
+set search_path = public
 as $$
 declare
   deleted_count integer;
@@ -48,3 +49,16 @@ begin
   return deleted_count;
 end;
 $$;
+
+-- Restrict function execution to service_role only (and database owner/pg_cron).
+revoke all on function public.cleanup_expired_shared_reports() from public, anon, authenticated;
+grant execute on function public.cleanup_expired_shared_reports() to service_role;
+
+-- Schedule daily cleanup at 03:00 UTC via Supabase pg_cron.
+create extension if not exists pg_cron;
+
+select cron.schedule(
+  'cleanup-expired-shared-reports',
+  '0 3 * * *',
+  $$select public.cleanup_expired_shared_reports();$$
+);
