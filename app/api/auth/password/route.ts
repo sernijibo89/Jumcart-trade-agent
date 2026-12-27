@@ -15,6 +15,31 @@ function anon() {
   return createClient(url, key, { auth: { persistSession: false } });
 }
 
+function safeNextPath(raw: unknown): string {
+  if (typeof raw !== "string") return "/dashboard";
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
+    return "/dashboard";
+  }
+  return trimmed;
+}
+
+function callbackUrl(req: Request, nextPath: string): string {
+  const originHeader = req.headers.get("origin");
+  let base = "https://www.jumcart.com";
+  if (originHeader && /^https?:\/\/[^/]+$/i.test(originHeader)) {
+    base = originHeader;
+  } else {
+    try {
+      base = new URL(req.url).origin;
+    } catch {
+      // keep production fallback
+    }
+  }
+  const suffix = nextPath && nextPath !== "/dashboard" ? `?next=${encodeURIComponent(nextPath)}` : "";
+  return `${base}/auth/callback${suffix}`;
+}
+
 export async function POST(req: Request) {
   if (rateLimited(`pw:${clientIp(req)}`, 20, 15 * 60 * 1000))
     return NextResponse.json({ error: "Too many tries. Wait 15 minutes." }, { status: 429 });
@@ -24,6 +49,7 @@ export async function POST(req: Request) {
   const action = body.action;
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body.password === "string" ? body.password : "";
+  const nextPath = safeNextPath(body.next);
   if (!/.+@.+\..+/.test(email))
     return NextResponse.json({ error: "Enter a correct email." }, { status: 400 });
   const supabase = anon();
@@ -41,7 +67,7 @@ export async function POST(req: Request) {
   if (action === "signup") {
     const { data, error } = await supabase.auth.signUp({
       email, password,
-      options: { emailRedirectTo: "https://www.jumcart.com/auth/callback" },
+      options: { emailRedirectTo: callbackUrl(req, nextPath) },
     });
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     const newProfile = await getOrCreateProfile(email);
@@ -58,7 +84,7 @@ export async function POST(req: Request) {
       }
     }
     if (data.session) {
-      const res = NextResponse.json({ ok: true, redirect: "/dashboard" });
+      const res = NextResponse.json({ ok: true, redirect: nextPath });
       res.cookies.set(SESSION_COOKIE, userSessionToken(email), {
         httpOnly: true, sameSite: "lax",
         secure: process.env.NODE_ENV === "production",
@@ -66,7 +92,7 @@ export async function POST(req: Request) {
       });
       return res;
     }
-    return NextResponse.json({ ok: true, verify: true, message: "Account created. Check your email and tap the verify link — it takes you straight to your dashboard." });
+    return NextResponse.json({ ok: true, verify: true, message: "Account created. Check your email and tap the verify link — it takes you straight back." });
   }
 
   if (action === "signin") {
@@ -74,7 +100,7 @@ export async function POST(req: Request) {
     if (error || !data.user)
       return NextResponse.json({ error: "Email or password is wrong. Or verify your email first." }, { status: 401 });
     await getOrCreateProfile(email);
-    const res = NextResponse.json({ ok: true, redirect: "/dashboard" });
+    const res = NextResponse.json({ ok: true, redirect: nextPath });
     res.cookies.set(SESSION_COOKIE, userSessionToken(email), {
       httpOnly: true, sameSite: "lax",
       secure: process.env.NODE_ENV === "production",

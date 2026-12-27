@@ -108,19 +108,25 @@ export async function POST(req: NextRequest) {
   // 4. Log the check. A missing database never breaks the answer,
   // but failures are logged loudly and reported as saved:false.
   let saved = false;
+  let checkId: string | null = null;
   if (supabaseIsConfigured()) {
     try {
       const client = getServiceClient();
-      const { error } = await client!.from("checks").insert({
-        corridor: corridor.id,
-        hs_code: input.hsCode || null,
-        result: { summary, findings },
-        email: email ?? null,
-      });
+      const { data: inserted, error } = await client!
+        .from("checks")
+        .insert({
+          corridor: corridor.id,
+          hs_code: input.hsCode || null,
+          result: { summary, findings },
+          email: email ?? null,
+        })
+        .select("id")
+        .single();
       if (error) {
         console.error("checks insert failed:", error.code, error.message);
       } else {
         saved = true;
+        checkId = (inserted?.id as string | undefined) ?? null;
       }
     } catch (err) {
       console.error("checks insert threw:", err);
@@ -137,6 +143,7 @@ export async function POST(req: NextRequest) {
     aiNote,
     corridor: corridor.id,
     saved,
+    checkId,
     usage,
     guestFreeLeft: guestUsed === null ? null : Math.max(0, 5 - guestUsed),
   });

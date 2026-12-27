@@ -41,7 +41,7 @@ import {
   type ShipmentInput,
 } from "@/lib/checks";
 import { corridorLabel, findCorridor } from "@/lib/corridors";
-import { shareCheckUrl } from "@/lib/share";
+import { createSharedReport } from "@/lib/share-server";
 import type { SavedCheck } from "@/lib/saved-checks";
 import { getServiceClient, supabaseIsConfigured } from "@/lib/supabase";
 import { voucherSecret } from "@/lib/voucher";
@@ -203,16 +203,22 @@ export async function POST(req: NextRequest) {
   // so usage can be counted from real rows. A missing database never
   // breaks the check.
   const now = new Date().toISOString();
+  let checkId: string | null = null;
   if (supabaseIsConfigured()) {
     try {
       const client = getServiceClient();
-      const { error } = await client!.from("checks").insert({
-        corridor: corridor.id,
-        hs_code: input.hsCode || null,
-        result: { summary, findings, apiKeyHash: hash, apiPlan: plan },
-        email: userEmail,
-      });
+      const { data: inserted, error } = await client!
+        .from("checks")
+        .insert({
+          corridor: corridor.id,
+          hs_code: input.hsCode || null,
+          result: { summary, findings, apiKeyHash: hash, apiPlan: plan },
+          email: userEmail,
+        })
+        .select("id")
+        .single();
       if (error) console.error("v1 checks insert failed:", error.code, error.message);
+      else checkId = (inserted?.id as string | undefined) ?? null;
     } catch (err) {
       console.error("v1 checks insert threw:", err);
     }
@@ -220,10 +226,9 @@ export async function POST(req: NextRequest) {
     recordApiUsageInMemory(hash);
   }
 
-  // 8. The share link — the same report the website shares, so a
-  // broker can open the full result on any phone.
+  // 8. Opaque share link — only created when tied to an authenticated account.
   const shared: SavedCheck = {
-    id: `api-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    id: checkId ?? `api-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     date: now,
     corridor: corridorLabel(corridor),
     goods: input.goodsDescription,
@@ -251,13 +256,25 @@ export async function POST(req: NextRequest) {
     destinationCountry: input.destinationCountry,
   };
 
+  let shareUrl: string | null = null;
+  if (userEmail && supabaseIsConfigured()) {
+    const created = await createSharedReport({
+      snapshot: shared,
+      ownerEmail: userEmail,
+      checkId,
+    });
+    if (created) {
+      shareUrl = `https://www.jumcart.com/share/${created.token}`;
+    }
+  }
+
   return NextResponse.json({
     ok: true,
     verdict,
     checks: findings,
     fixGuide,
     ref: reportRef(now),
-    shareUrl: shareCheckUrl(shared),
+    shareUrl,
     plan,
     checksLeft:
       limit.checks === null ? null : Math.max(0, limit.checks - usage.count - 1),

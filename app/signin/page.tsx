@@ -30,9 +30,12 @@ function SigninForm() {
         router.push(data.redirect); router.refresh(); return;
       }
       const action = mode === "create" ? "signup" : mode === "reset" ? "reset" : "signin";
+      if (action === "signup" && next) {
+        try { window.localStorage.setItem("jumcart-auth-next", next); } catch {}
+      }
       const res = await fetch("/api/auth/password", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, email, password, ref: params.get("ref") ?? "" }),
+        body: JSON.stringify({ action, email, password, ref: params.get("ref") ?? "", next }),
       });
       const data = (await res.json()) as { ok?: boolean; redirect?: string; message?: string; error?: string };
       if (!res.ok || !data.ok) { setError(data.error ?? "Something went wrong. Try again."); return; }

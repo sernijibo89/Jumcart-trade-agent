@@ -24,7 +24,6 @@ import {
   saveAnnouncement,
   type Announcement,
 } from "@/lib/announcement";
-import { shareCheckUrl } from "@/lib/share";
 import {
   PLAN_PRICES,
   deleteTransaction,
@@ -486,7 +485,7 @@ export default function AdminPage() {
     const base = `Hello — this is Jumcart Trade. Your pack for ${check.goods || "your shipment"} on ${check.corridor} needs a fix before your broker can file it.`;
     const fix = firstFix
       ? ` ${firstFix.check}: ${firstFix.explanation}`
-      : ` Open the report to see what to fix: ${shareCheckUrl(check)}`;
+      : ` Open your dashboard to review what needs fixing: ${SITE_URL}/dashboard`;
     return `${base}${fix} Fix it and run the check again — it takes two minutes: ${SITE_URL}/check`;
   }
 
@@ -1342,15 +1341,8 @@ Real money in only — Flutterwave payments, vouchers and payments you record. N
                           {check.passCount} · {check.flagCount} ·{" "}
                           {check.fixCount}
                         </td>
-                        <td className="px-4 py-3">
-                          <a
-                            href={shareCheckUrl(check)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-semibold text-gold-700 underline"
-                          >
-                            View →
-                          </a>
+                        <td className="px-4 py-3 text-slate-500">
+                          {check.hsCode || "—"}
                         </td>
                       </tr>
                     ))}
@@ -1417,16 +1409,7 @@ Real money in only — Flutterwave payments, vouchers and payments you record. N
                           </p>
                         </div>
                       )}
-                      <p className="mt-4">
-                        <a
-                          href={shareCheckUrl(check)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-sm font-semibold text-gold-700 underline"
-                        >
-                          View full report →
-                        </a>
-                      </p>
+
                       <div className="mt-4 flex flex-wrap gap-3">
                         <button
                           type="button"
