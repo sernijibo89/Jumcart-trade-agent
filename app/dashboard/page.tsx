@@ -193,6 +193,7 @@ export default function DashboardPage() {
   // Live checks — the shared table when it is there, this device's
   // checks otherwise. Used for Border Truth and the proof counts.
   const [liveChecks, setLiveChecks] = useState<LiveCheck[] | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   function refreshAnnouncements() {
     setAnnouncements(loadAnnouncements());
@@ -204,7 +205,10 @@ export default function DashboardPage() {
     setUsage(loadUsage());
     fetch("/api/me", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d) => { if (d.usage) setUsage(mirrorUsage(d.usage)); })
+      .then((d) => {
+        if (d.usage) setUsage(mirrorUsage(d.usage));
+        setIsAdmin(d.role === "admin");
+      })
       .catch(() => {});
     // Shown once, after the user picks a plan — then cleared.
     setJustSubscribed(takeJustSubscribed());
@@ -660,12 +664,14 @@ export default function DashboardPage() {
                 </button>
               ))}
             </nav>
-            <Link
-              href="/admin"
-              className="mt-6 block rounded-full bg-gold-500 px-5 py-3 text-center text-sm font-bold text-navy-950 transition hover:bg-gold-400"
-            >
-              Open admin dashboard →
-            </Link>
+            {isAdmin && (
+              <Link
+                href="/admin"
+                className="mt-6 block rounded-full bg-gold-500 px-5 py-3 text-center text-sm font-bold text-navy-950 transition hover:bg-gold-400"
+              >
+                Open admin dashboard →
+              </Link>
+            )}
             <p className="mt-4 text-xs leading-relaxed text-slate-400">
               Your checks are saved.
             </p>
