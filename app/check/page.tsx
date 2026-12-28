@@ -41,9 +41,9 @@ import {
 } from "@/lib/usage";
 import SubscribePanel from "@/components/SubscribePanel";
 import UploadDocuments from "@/components/UploadDocuments";
-import PapersChecklist from "@/components/PapersChecklist";
-import FormHelper from "@/components/FormHelper";
+import CheckResultsView from "@/components/CheckResultsView";
 import { loadBrokerProfile } from "@/lib/broker-profile";
+import { missingFields, nameMatch, valueMath } from "@/lib/form-helper";
 
 type FormState = {
   corridor: string;
@@ -205,6 +205,7 @@ export default function CheckPage() {
   const [aiNote, setAiNote] = useState("");
   const [copied, setCopied] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [usage, setUsage] = useState<Usage | null>(null);
   const resultsRef = useRef<HTMLElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
@@ -265,6 +266,7 @@ export default function CheckPage() {
       setSavedCheck(c);
       setCheckId(pending.checkId ?? null);
       if (pending.expiresInDays) setShareExpiryDays(pending.expiresInDays);
+      setStep(4);
     }
 
     fetch("/api/me", { cache: "no-store" })
@@ -418,6 +420,7 @@ export default function CheckPage() {
   function loadExample(example: FormState) {
     setForm(example);
     setGoodsPick(goodsPickFor(example));
+    setStep(3);
   }
 
   // Picking a good from the dropdown fills the goods description in
@@ -496,6 +499,7 @@ export default function CheckPage() {
         setStuckDate("");
         setStuckSaved(false);
         setFixedPapersMade(false);
+        setStep(4);
       }
       // The results sit below the form — on a phone they are off screen,
       // so move the page to them once they are ready.
@@ -528,6 +532,7 @@ export default function CheckPage() {
     setFixedPapersMade(false);
     setForm(EMPTY_FORM);
     setGoodsPick("");
+    setStep(1);
     requestAnimationFrame(() => {
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
@@ -833,521 +838,519 @@ export default function CheckPage() {
     const next = { ...form, ...fields };
     setForm(next);
     setGoodsPick(goodsPickFor(next));
+    setStep(2);
   }
+
+  const STEPS = [
+    { id: 1 as const, label: "1. Upload & Route" },
+    { id: 2 as const, label: "2. Invoice & Goods" },
+    { id: 3 as const, label: "3. Packing & Review" },
+    { id: 4 as const, label: "4. Results & Share" },
+  ];
+
+  const missing = missingFields(form);
+  const maths = valueMath(form);
+  const names = nameMatch(form);
 
   return (
     <div className="min-h-screen bg-white">
-      <main className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
+      <main className="mx-auto max-w-5xl px-4 py-10 sm:py-14">
         <div className="gold-rule" />
-        <h1 className="mt-4 font-display text-4xl font-bold leading-tight text-navy-900 sm:text-5xl">
-          Check your export paperwork
-        </h1>
-        <p className="mt-4 max-w-2xl text-lg text-slate-600">
-          Paste the key lines from your invoice and packing list. We check the
-          HS code, the AfCFTA origin rule, and whether the two documents agree.
-          Demo only — nothing here is filed with customs.
-        </p>
-        <p className="mt-3 text-lg">
-          <Link href="/bulk" className="font-semibold text-gold-700 underline">
-            Checking more than one pack? Run a bulk check for brokers →
-          </Link>
-        </p>
-
-        {usage && (
-          <p className="mt-6 inline-block rounded-full border border-gold-200 bg-gold-100/60 px-5 py-2 text-sm font-bold text-navy-900">
-            {counterText(usage)}
-            {usage.plan !== "broker" && (
-              <>
-                {" · "}
-                <Link href="/pricing" className="text-gold-700 underline">
-                  See pricing
-                </Link>
-              </>
-            )}
-          </p>
-        )}
-
-        <div className="mt-8 flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={() => loadExample(CLEAN_EXAMPLE)}
-            className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-navy-900 transition hover:border-gold-500 hover:bg-gold-100/50"
-          >
-            Fill a clean example
-          </button>
-          <button
-            type="button"
-            onClick={() => loadExample(BROKEN_EXAMPLE)}
-            className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-navy-900 transition hover:border-gold-500 hover:bg-gold-100/50"
-          >
-            Fill a broken example
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setForm(EMPTY_FORM);
-              setGoodsPick("");
-            }}
-            className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
-          >
-            Clear the form
-          </button>
+        <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="font-display text-3xl font-bold leading-tight text-navy-900 sm:text-4xl">
+              Check your export paperwork
+            </h1>
+            <p className="mt-2 max-w-2xl text-base text-slate-600">
+              Follow the 4 steps below to check your HS code, origin rule, and
+              invoice/packing-list alignment. Demo only — nothing is filed with
+              customs.
+            </p>
+          </div>
+          {usage && (
+            <div className="rounded-2xl border border-gold-200 bg-gold-100/60 px-4 py-2.5 text-sm font-bold text-navy-900">
+              {counterText(usage)}
+              {usage.plan !== "broker" && (
+                <>
+                  {" · "}
+                  <Link href="/pricing" className="text-gold-700 underline">
+                    Pricing
+                  </Link>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
-        <div className="mt-10">
-          <UploadDocuments onExtracted={handleExtracted} />
-        </div>
+        {/* 4-Step Progress Bar */}
+        <nav aria-label="Check steps" className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {STEPS.map((s) => {
+            const active = step === s.id;
+            const disabled = s.id === 4 && !summary;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                disabled={disabled}
+                onClick={() => setStep(s.id)}
+                className={`rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ${
+                  active
+                    ? "border-navy-900 bg-navy-900 text-white shadow-card"
+                    : disabled
+                      ? "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400"
+                      : "border-slate-200 bg-white text-navy-900 hover:border-gold-500"
+                }`}
+              >
+                {s.label}
+              </button>
+            );
+          })}
+        </nav>
 
         {outOfChecks && !summary ? (
-          <div className="mt-10">
+          <div className="mt-8">
             <SubscribePanel heading="Your 5 free checks are done." />
           </div>
         ) : (
-          <form
-            ref={formRef}
-            onSubmit={submit}
-            className="mt-10 grid scroll-mt-24 gap-6 lg:grid-cols-2"
-          >
-          <div className="space-y-4 rounded-2xl border border-slate-200 p-6 shadow-card sm:p-7">
-            <h2 className="font-display text-2xl font-bold text-navy-900">Invoice</h2>
-            <Field label="Exporter name (invoice)" value={form.exporterName} onChange={(v) => set("exporterName", v)} placeholder="e.g. Green Harvest Agro Ltd" />
-            <Field label="Importer name" value={form.importerName} onChange={(v) => set("importerName", v)} placeholder="e.g. Accra Foods Ltd" />
-            <Field label="Invoice number" value={form.invoiceNumber} onChange={(v) => set("invoiceNumber", v)} placeholder="e.g. INV-2026-014" />
-            <SelectField
-              label="Goods on this corridor"
-              id="goods-pick"
-              value={goodsPick}
-              onChange={pickGoods}
-              options={[
-                { value: "", label: "Choose goods…" },
-                ...productsForCorridor(form.corridor).map((p) => ({
-                  value: p.name,
-                  label: `${p.name} — HS ${p.hs}`,
-                })),
-                { value: "other", label: "Other goods — type it below" },
-              ]}
-            />
-            <Field label="Goods description" value={form.goodsDescription} onChange={(v) => set("goodsDescription", v)} placeholder="e.g. Dried groundnuts, 50kg bags" />
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="HS code (6 digits)" value={form.hsCode} onChange={(v) => set("hsCode", v)} placeholder="e.g. 120242" />
-              <SelectField
-                label="Currency"
-                id="currency"
-                value={form.currency}
-                onChange={(v) => set("currency", v)}
-                options={CURRENCIES.map((c) => ({ value: c, label: c }))}
-              />
-            </div>
-            <p className="text-sm">
-              <Link href="/hs-lookup" className="font-semibold text-gold-700 underline">
-                Not sure of your code? Look it up →
-              </Link>
-            </p>
-            <div className="grid grid-cols-3 gap-4">
-              <Field label="Quantity" value={form.quantity} onChange={(v) => set("quantity", v)} placeholder="e.g. 25000" />
-              <SelectField
-                label="Unit"
-                id="unit"
-                value={form.unit}
-                onChange={(v) => set("unit", v)}
-                options={UNITS.map((u) => ({ value: u, label: u }))}
-              />
-              <Field label="Unit price" value={form.unitPrice} onChange={(v) => set("unitPrice", v)} placeholder="e.g. 0.50" />
-            </div>
-            {(() => {
-              const q = parseFloat(form.quantity.replace(/,/g, ""));
-              const price = parseFloat(form.unitPrice.replace(/,/g, ""));
-              const total = Number.isFinite(q) && Number.isFinite(price) ? q * price : null;
-              return (
-                <div className="rounded-xl bg-gold-100/60 px-4 py-3">
-                  <p className="text-sm font-bold text-navy-900">
-                    Total value: {total !== null ? `${form.currency} ${total.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : "—"}
-                  </p>
-                  <p className="text-xs text-slate-600">Quantity × unit price, counted as you type.</p>
-                  {total !== null && (
-                    <button type="button" onClick={() => set("declaredValue", String(Math.round(total * 100) / 100))}
-                      className="mt-2 rounded-full bg-navy-900 px-4 py-1.5 text-xs font-semibold text-white">
-                      Use as declared value
-                    </button>
-                  )}
-                </div>
-              );
-            })()}
-            <Field label="Declared value" value={form.declaredValue} onChange={(v) => set("declaredValue", v)} placeholder="e.g. 12500" />
-          </div>
-
-          <div className="space-y-4 rounded-2xl border border-slate-200 p-6 shadow-card sm:p-7">
-            <h2 className="font-display text-2xl font-bold text-navy-900">
-              Packing list + route
-            </h2>
-            <div>
-              <label htmlFor="corridor" className="block text-sm font-semibold text-navy-900">
-                Corridor
-              </label>
-              <select
-                id="corridor"
-                value={form.corridor}
-                onChange={(e) => setCorridor(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
-              >
-                {CORRIDORS.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {corridorLabel(c)}
-                  </option>
-                ))}
-              </select>
-              <p className="mt-2 text-sm text-slate-600">
-                Origin: {findCorridor(form.corridor).origin} · Destination:{" "}
-                {findCorridor(form.corridor).destination} — set by your
-                corridor.
-              </p>
-            </div>
-            <Field label="Exporter name (packing list)" value={form.packingExporterName} onChange={(v) => set("packingExporterName", v)} placeholder="Must match the invoice name" />
-            <Field label="Packing list ref" value={form.packingListRef} onChange={(v) => set("packingListRef", v)} placeholder="e.g. PL-2026-014" />
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-full bg-gold-500 px-6 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400 disabled:opacity-60"
-            >
-              {loading ? "Checking your paperwork…" : "Run all 7 checks →"}
-            </button>
-            {loading && (
-              <p className="text-center text-sm font-medium text-gold-700">
-                Checking your paperwork… this takes a few seconds.
-              </p>
-            )}
-            {error && (
-              <p
-                role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
-              >
-                {error}
-              </p>
-            )}
-            <p className="text-xs leading-relaxed text-slate-500">
-              Demo only. No documents are filed. Your broker makes the final
-              call on every pack. Questions? Write to{" "}
-              <a
-                href="mailto:enquiry@jumcart.com"
-                className="font-semibold text-gold-700 underline"
-              >
-                enquiry@jumcart.com
-              </a>
-              .
-            </p>
-          </div>
-
-          {/* Live helper — what is missing, the value maths, the names,
-              and the papers for this route. Guidance only: it never
-              stops the check from running. */}
-          <FormHelper form={form} />
-          </form>
-        )}
-
-        {summary && (
-          <section ref={resultsRef} className="mt-12 scroll-mt-24">
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-gold-600">
-              Your results are ready
-            </p>
-            <div className="mt-3 rounded-2xl bg-navy-950 px-6 py-6 text-white shadow-lift sm:px-8">
-              <h2 className="font-display text-2xl font-bold sm:text-3xl">
-                {summary.verdict}
-              </h2>
-              <p className="mt-2 text-slate-300">
-                {summary.passCount} pass · {summary.flagCount} need a look ·{" "}
-                {summary.fixCount} need a fix
-              </p>
-              {aiNote && <p className="mt-2 text-sm text-slate-400">{aiNote}</p>}
-            </div>
-            <div className="mt-6 space-y-4">
-              {findings.map((f, i) => (
-                <div
-                  key={`${f.check}-${i}`}
-                  className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card"
-                >
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span
-                      className={`rounded-full border px-3 py-1 text-xs font-bold uppercase ${badge(f.result)}`}
+          <div className="mt-8">
+            {/* STEP 1: Upload, Route & Quick Presets */}
+            {step === 1 && (
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-display text-2xl font-bold text-navy-900">
+                        Choose your trade corridor
+                      </h2>
+                      <p className="mt-1 text-sm text-slate-600">
+                        Sets the origin rule and required border documents.
+                      </p>
+                    </div>
+                    <Link
+                      href="/bulk"
+                      className="text-sm font-semibold text-gold-700 underline"
                     >
-                      {f.result}
-                    </span>
-                    <h3 className="font-bold text-navy-900">{f.check}</h3>
-                    <span className="ml-auto text-xs text-slate-500">
-                      {f.source === "ai" ? "AI check" : "Rules check"} · confidence:{" "}
-                      {f.confidence}
-                    </span>
+                      Broker bulk check →
+                    </Link>
                   </div>
-                  <p className="mt-2 leading-relaxed text-slate-600">{f.explanation}</p>
-                  {f.suggestion && (
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="corridor"
+                        className="block text-sm font-semibold text-navy-900"
+                      >
+                        Corridor
+                      </label>
+                      <select
+                        id="corridor"
+                        value={form.corridor}
+                        onChange={(e) => setCorridor(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
+                      >
+                        {CORRIDORS.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {corridorLabel(c)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex items-end">
+                      <div className="w-full rounded-xl bg-slate-50 px-4 py-2.5 text-sm text-slate-700">
+                        Origin:{" "}
+                        <strong className="text-navy-900">
+                          {findCorridor(form.corridor).origin}
+                        </strong>{" "}
+                        → Destination:{" "}
+                        <strong className="text-navy-900">
+                          {findCorridor(form.corridor).destination}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <UploadDocuments onExtracted={handleExtracted} />
+
+                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6">
+                  <h3 className="font-display text-lg font-bold text-navy-900">
+                    Or try a quick demo preset
+                  </h3>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Load a sample shipment to see how the checker catches mismatches.
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-3">
                     <button
                       type="button"
-                      onClick={() => applySuggestion(f.suggestion!)}
-                      className="mt-3 rounded-full bg-gold-500 px-5 py-2 text-sm font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+                      onClick={() => loadExample(CLEAN_EXAMPLE)}
+                      className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-navy-900 transition hover:border-gold-500"
                     >
-                      Use {f.suggestion.label} →
+                      Fill a clean example
                     </button>
-                  )}
-                  {/* AI fix guide — plain steps for this fix, when the
-                      AI wrote one. Nothing appears when it could not run. */}
-                  {f.result === "fix" && guideFor(f.check) && (
-                    <div className="mt-4 rounded-xl border border-gold-300 bg-gold-100/50 p-4">
-                      <p className="font-bold text-navy-900">How to fix it</p>
-                      <ol className="mt-2 list-decimal space-y-1 pl-5 leading-relaxed text-slate-700">
-                        {guideFor(f.check)!.steps.map((step, j) => (
-                          <li key={j}>{step}</li>
-                        ))}
-                      </ol>
-                    </div>
-                  )}
+                    <button
+                      type="button"
+                      onClick={() => loadExample(BROKEN_EXAMPLE)}
+                      className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-navy-900 transition hover:border-gold-500"
+                    >
+                      Fill a broken example
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForm(EMPTY_FORM);
+                        setGoodsPick("");
+                      }}
+                      className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-100"
+                    >
+                      Clear form
+                    </button>
+                  </div>
                 </div>
-              ))}
-            </div>
-            {fixGuide.length > 0 && (
-              <p className="mt-4 text-sm font-semibold text-navy-900">
-                Your licensed broker files the corrected papers — Jumcart
-                Trade never files for you.
-              </p>
-            )}
-            {/* Stuck clock — when did this pack get stuck? */}
-            <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
-              <h3 className="font-bold text-navy-900">
-                When did this pack get stuck? (optional)
-              </h3>
-              <p className="mt-1 text-sm text-slate-600">
-                A pack stuck 3 days at Apapa burns about $375. Tell us the
-                day it got stuck and we show what it is burning.
-              </p>
-              <div className="mt-4 flex flex-wrap items-end gap-3">
-                <div>
-                  <label
-                    htmlFor="stuck-date"
-                    className="block text-sm font-semibold text-navy-900"
-                  >
-                    Date it got stuck
-                  </label>
-                  <input
-                    id="stuck-date"
-                    type="date"
-                    value={stuckDate}
-                    onChange={(e) => {
-                      setStuckDate(e.target.value);
-                      setStuckSaved(false);
-                    }}
-                    className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={saveStuckDate}
-                  disabled={!stuckDate || !savedCheck}
-                  className="rounded-full bg-navy-900 px-6 py-2.5 text-sm font-semibold text-white shadow-card transition hover:bg-navy-800 disabled:opacity-50"
-                >
-                  {stuckSaved ? "Date saved ✓" : "Save date"}
-                </button>
-              </div>
-              {savedCheck?.stuckSince &&
-                stuckDaysSince(savedCheck.stuckSince) !== null && (
-                  <p className="mt-3 text-sm font-bold text-red-700">
-                    {stuckText(
-                      stuckDaysSince(savedCheck.stuckSince) ?? 0,
-                    )}
-                  </p>
-                )}
-            </div>
 
-            {/* The Fix — corrected invoice + packing list */}
-            <div className="mt-6 rounded-2xl border border-gold-300 bg-gold-100/50 p-6 shadow-card">
-              <h3 className="font-display text-xl font-bold text-navy-900">
-                Get the fixed papers
-              </h3>
-              <p className="mt-2 leading-relaxed text-slate-700">
-                A corrected invoice and packing list, ready for your broker
-                to file. Only your own values go in — the packing-list name
-                from your invoice name, and the declared value from your
-                quantity times unit price. Fields that are empty show
-                &ldquo;Add this&rdquo; — nothing is ever guessed.
-              </p>
-              <button
-                type="button"
-                onClick={downloadFixedPapers}
-                className="mt-4 rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
-              >
-                Get the fixed papers (PDF) ↓
-              </button>
-              {fixedPapersMade && (
-                <p className="mt-3 text-sm font-medium text-emerald-700">
-                  Fixed papers made — find them again in My checks on your
-                  dashboard.
-                </p>
-              )}
-            </div>
-
-            {/* Passed certificate — when nothing needs a fix */}
-            <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
-              {certificateReady ? (
-                <>
-                  <h3 className="font-display text-xl font-bold text-navy-900">
-                    Your pack passed the paperwork checks — get the trust report
-                  </h3>
-                  <p className="mt-2 leading-relaxed text-slate-600">
-                    A one-page consistency report showing this pack has nothing
-                    to fix. Items that need a look are listed on it, for your
-                    broker to review. Show it to your buyer or your broker.
-                  </p>
+                <div className="flex justify-end">
                   <button
                     type="button"
-                    onClick={downloadCertificate}
-                    className="mt-4 rounded-full bg-emerald-600 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-emerald-500"
+                    onClick={() => setStep(2)}
+                    className="rounded-full bg-gold-500 px-7 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
                   >
-                    Download trust report ↓
+                    Next: Invoice &amp; goods →
                   </button>
-                </>
-              ) : (
-                <p className="leading-relaxed text-slate-600">
-                  Fix what needs a fix first — the trust report comes when
-                  nothing needs a fix. The items that need a look are for
-                  your broker to review.
-                </p>
-              )}
-            </div>
+                </div>
+              </div>
+            )}
 
-            <div className="mt-8 flex flex-wrap gap-4">
-              <button
-                type="button"
-                onClick={copyForBroker}
-                className="rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
-              >
-                {copied ? "Copied ✓" : "Copy result for my broker"}
-              </button>
-              <a
-                href={whatsappReportUrl(
-                  {
-                    ...currentCheck(summary),
-                    id: savedCheck?.id ?? checkId ?? "current",
-                    date: savedCheck?.date ?? new Date().toISOString(),
-                  },
-                  sharedUrl ?? undefined,
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full bg-emerald-600 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-emerald-500"
-              >
-                Send to my broker on WhatsApp →
-              </a>
-              <a
-                href={sendToMyBrokerHref()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-full bg-emerald-600 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-emerald-500"
-              >
-                Send my pack to my broker →
-              </a>
-              <button
-                type="button"
-                onClick={downloadPdf}
-                className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
-              >
-                Download PDF report ↓
-              </button>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  aria-label="Share link expiration"
-                  value={shareExpiryDays}
-                  onChange={(e) => {
-                    setShareExpiryDays(Number(e.target.value) as ShareExpiryDays);
+            {/* STEP 2: Invoice & Goods */}
+            {step === 2 && (
+              <div className="space-y-6">
+                <div className="grid gap-6 lg:grid-cols-2">
+                  <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+                    <h2 className="font-display text-xl font-bold text-navy-900">
+                      Parties &amp; invoice
+                    </h2>
+                    <Field
+                      label="Exporter name (invoice)"
+                      value={form.exporterName}
+                      onChange={(v) => set("exporterName", v)}
+                      placeholder="e.g. Green Harvest Agro Ltd"
+                    />
+                    <Field
+                      label="Importer name"
+                      value={form.importerName}
+                      onChange={(v) => set("importerName", v)}
+                      placeholder="e.g. Accra Foods Ltd"
+                    />
+                    <Field
+                      label="Invoice number"
+                      value={form.invoiceNumber}
+                      onChange={(v) => set("invoiceNumber", v)}
+                      placeholder="e.g. INV-2026-014"
+                    />
+                    <SelectField
+                      label="Goods on this corridor"
+                      id="goods-pick"
+                      value={goodsPick}
+                      onChange={pickGoods}
+                      options={[
+                        { value: "", label: "Choose goods…" },
+                        ...productsForCorridor(form.corridor).map((p) => ({
+                          value: p.name,
+                          label: `${p.name} — HS ${p.hs}`,
+                        })),
+                        { value: "other", label: "Other goods — type it below" },
+                      ]}
+                    />
+                    <Field
+                      label="Goods description"
+                      value={form.goodsDescription}
+                      onChange={(v) => set("goodsDescription", v)}
+                      placeholder="e.g. Dried groundnuts, 50kg bags"
+                    />
+                  </div>
+
+                  <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+                    <h2 className="font-display text-xl font-bold text-navy-900">
+                      HS code &amp; valuation
+                    </h2>
+                    <div className="grid grid-cols-2 gap-4">
+                      <Field
+                        label="HS code (6 digits)"
+                        value={form.hsCode}
+                        onChange={(v) => set("hsCode", v)}
+                        placeholder="e.g. 120242"
+                      />
+                      <SelectField
+                        label="Currency"
+                        id="currency"
+                        value={form.currency}
+                        onChange={(v) => set("currency", v)}
+                        options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+                      />
+                    </div>
+                    <p className="text-sm">
+                      <Link
+                        href="/hs-lookup"
+                        className="font-semibold text-gold-700 underline"
+                      >
+                        Not sure of your code? Look it up →
+                      </Link>
+                    </p>
+                    <div className="grid grid-cols-3 gap-3">
+                      <Field
+                        label="Quantity"
+                        value={form.quantity}
+                        onChange={(v) => set("quantity", v)}
+                        placeholder="25000"
+                      />
+                      <SelectField
+                        label="Unit"
+                        id="unit"
+                        value={form.unit}
+                        onChange={(v) => set("unit", v)}
+                        options={UNITS.map((u) => ({ value: u, label: u }))}
+                      />
+                      <Field
+                        label="Unit price"
+                        value={form.unitPrice}
+                        onChange={(v) => set("unitPrice", v)}
+                        placeholder="0.50"
+                      />
+                    </div>
+                    {(() => {
+                      const q = parseFloat(form.quantity.replace(/,/g, ""));
+                      const price = parseFloat(form.unitPrice.replace(/,/g, ""));
+                      const total =
+                        Number.isFinite(q) && Number.isFinite(price)
+                          ? q * price
+                          : null;
+                      return (
+                        <div className="rounded-xl bg-gold-100/60 px-4 py-3">
+                          <p className="text-sm font-bold text-navy-900">
+                            Calculated total:{" "}
+                            {total !== null
+                              ? `${form.currency} ${total.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
+                              : "—"}
+                          </p>
+                          {total !== null && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                set(
+                                  "declaredValue",
+                                  String(Math.round(total * 100) / 100),
+                                )
+                              }
+                              className="mt-2 rounded-full bg-navy-900 px-4 py-1.5 text-xs font-semibold text-white"
+                            >
+                              Use as declared value
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })()}
+                    <Field
+                      label="Declared value"
+                      value={form.declaredValue}
+                      onChange={(v) => set("declaredValue", v)}
+                      placeholder="e.g. 12500"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    className="rounded-full border border-slate-300 px-6 py-3 text-sm font-semibold text-navy-900"
+                  >
+                    ← Back
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStep(3)}
+                    className="rounded-full bg-gold-500 px-7 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+                  >
+                    Next: Packing list &amp; review →
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* STEP 3: Packing List & Pre-Check Readiness Table */}
+            {step === 3 && (
+              <form ref={formRef} onSubmit={submit} className="space-y-6">
+                <div className="grid gap-6 lg:grid-cols-2">
+                  <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-card">
+                    <h2 className="font-display text-xl font-bold text-navy-900">
+                      Packing list details
+                    </h2>
+                    <Field
+                      label="Exporter name (packing list)"
+                      value={form.packingExporterName}
+                      onChange={(v) => set("packingExporterName", v)}
+                      placeholder="Must match the invoice name"
+                    />
+                    <Field
+                      label="Packing list ref"
+                      value={form.packingListRef}
+                      onChange={(v) => set("packingListRef", v)}
+                      placeholder="e.g. PL-2026-014"
+                    />
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="mt-2 w-full rounded-full bg-gold-500 px-6 py-3.5 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400 disabled:opacity-60"
+                    >
+                      {loading
+                        ? "Checking your paperwork…"
+                        : "Run all 7 checks →"}
+                    </button>
+                    {error && (
+                      <p
+                        role="alert"
+                        className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+                      >
+                        {error}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Pre-check readiness table */}
+                  <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-card">
+                    <div className="border-b border-slate-200 bg-slate-50 px-6 py-4">
+                      <h2 className="font-display text-xl font-bold text-navy-900">
+                        Pre-check readiness
+                      </h2>
+                      <p className="text-xs text-slate-600">
+                        Guidance only — you can run the check anytime.
+                      </p>
+                    </div>
+                    <table className="w-full text-left text-sm">
+                      <tbody className="divide-y divide-slate-100">
+                        <tr>
+                          <th className="px-6 py-3.5 font-semibold text-navy-900">
+                            Key fields
+                          </th>
+                          <td className="px-6 py-3.5">
+                            {missing.length === 0 ? (
+                              <span className="font-semibold text-emerald-700">
+                                Ready (all filled)
+                              </span>
+                            ) : (
+                              <span className="font-semibold text-amber-700">
+                                {missing.length} missing (
+                                {missing.map((m) => m.label).join(", ")})
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                        <tr>
+                          <th className="px-6 py-3.5 font-semibold text-navy-900">
+                            Value maths
+                          </th>
+                          <td className="px-6 py-3.5">
+                            {maths === null ? (
+                              <span className="text-slate-500">
+                                Add quantity, unit price &amp; value
+                              </span>
+                            ) : maths.matches ? (
+                              <span className="font-semibold text-emerald-700">
+                                Matches ({maths.expected.toLocaleString("en-US")})
+                              </span>
+                            ) : (
+                              <span className="font-semibold text-amber-700">
+                                Mismatch: {maths.expected.toLocaleString("en-US")}{" "}
+                                vs {maths.declared.toLocaleString("en-US")}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                        <tr>
+                          <th className="px-6 py-3.5 font-semibold text-navy-900">
+                            Exporter names
+                          </th>
+                          <td className="px-6 py-3.5">
+                            {names.state === "incomplete" ? (
+                              <span className="text-slate-500">
+                                Add both invoice &amp; packing-list names
+                              </span>
+                            ) : names.state === "match" ? (
+                              <span className="font-semibold text-emerald-700">
+                                Names match
+                              </span>
+                            ) : (
+                              <span className="font-semibold text-red-700">
+                                Mismatch ({names.invoice} vs {names.packing})
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="flex justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setStep(2)}
+                    className="rounded-full border border-slate-300 px-6 py-3 text-sm font-semibold text-navy-900"
+                  >
+                    ← Back to invoice &amp; goods
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* STEP 4: Results, Report & Share */}
+            {step === 4 && summary && (
+              <div ref={resultsRef as never} className="scroll-mt-24">
+                <CheckResultsView
+                  summary={summary}
+                  findings={findings}
+                  fixGuide={fixGuide}
+                  aiNote={aiNote}
+                  form={form}
+                  savedCheck={savedCheck}
+                  myBroker={myBroker}
+                  signedIn={signedIn}
+                  shareExpiryDays={shareExpiryDays}
+                  onChangeExpiry={(days) => {
+                    setShareExpiryDays(days);
                     setSharedUrl(null);
                   }}
-                  className="rounded-full border border-slate-300 bg-white px-4 py-3.5 text-sm font-semibold text-navy-900"
-                >
-                  <option value={7}>Expires in 7 days</option>
-                  <option value={14}>Expires in 14 days</option>
-                  <option value={30}>Expires in 30 days</option>
-                </select>
-                <button
-                  type="button"
-                  disabled={shareBusy}
-                  onClick={copyShareLink}
-                  className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800 disabled:opacity-60"
-                >
-                  {shareBusy
-                    ? "Creating link…"
-                    : linkCopied
-                      ? "Link copied ✓"
-                      : signedIn
-                        ? "Create & copy private link"
-                        : "Sign in to share link →"}
-                </button>
-              </div>
-              <a
-                href={`mailto:enquiry@jumcart.com?subject=${encodeURIComponent(
-                  `Broker help — ${corridorLabel(findCorridor(form.corridor))}`,
-                )}&body=${encodeURIComponent(
-                  [
-                    "Hello Jumcart,",
-                    "",
-                    "Please connect me with a broker on this route.",
-                    "",
-                    `Corridor: ${corridorLabel(findCorridor(form.corridor))}`,
-                    `Goods: ${form.goodsDescription || "—"}`,
-                    `HS code: ${form.hsCode || "—"}`,
-                    `Result: ${summary?.verdict ?? ""}`,
-                    `${summary?.passCount ?? 0} pass · ${summary?.flagCount ?? 0} need a look · ${summary?.fixCount ?? 0} need a fix`,
-                    "",
-                    "Thank you.",
-                  ].join("\n"),
-                )}`}
-                className="rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
-              >
-                Ask a broker on this corridor →
-              </a>
-              <Link
-                href="/dashboard"
-                className="rounded-full bg-navy-900 px-7 py-3.5 font-semibold text-white shadow-card transition hover:bg-navy-800"
-              >
-                See it in my dashboard →
-              </Link>
-              <button
-                type="button"
-                onClick={checkAnother}
-                className="rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
-              >
-                Check another file
-              </button>
-              <Link
-                href="/contact"
-                className="rounded-full border border-slate-300 px-7 py-3.5 font-semibold text-navy-900 transition hover:border-gold-500"
-              >
-                Talk to us about this file
-              </Link>
-            </div>
-            {copied && (
-              <p className="mt-3 text-sm font-medium text-emerald-700">
-                Copied — paste it into WhatsApp or email for your broker.
-              </p>
-            )}
-            {sharedUrl && (
-              <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-                <span className="font-semibold">Private share link ready (expires in {shareExpiryDays} days): </span>
-                <a href={sharedUrl} target="_blank" rel="noopener noreferrer" className="underline break-all">
-                  {sharedUrl}
-                </a>
+                  sharedUrl={sharedUrl}
+                  shareBusy={shareBusy}
+                  shareError={shareError}
+                  linkCopied={linkCopied}
+                  copied={copied}
+                  stuckDate={stuckDate}
+                  stuckSaved={stuckSaved}
+                  fixedPapersMade={fixedPapersMade}
+                  whatsappHref={whatsappReportUrl(
+                    {
+                      ...currentCheck(summary),
+                      id: savedCheck?.id ?? checkId ?? "current",
+                      date: savedCheck?.date ?? new Date().toISOString(),
+                    },
+                    sharedUrl ?? undefined,
+                  )}
+                  brokerHref={sendToMyBrokerHref()}
+                  onStuckDateChange={(v) => {
+                    setStuckDate(v);
+                    setStuckSaved(false);
+                  }}
+                  onSaveStuckDate={saveStuckDate}
+                  onApplySuggestion={applySuggestion}
+                  onCopyShareLink={copyShareLink}
+                  onCopyForBroker={copyForBroker}
+                  onDownloadPdf={downloadPdf}
+                  onDownloadFixedPapers={downloadFixedPapers}
+                  onDownloadCertificate={downloadCertificate}
+                  onCheckAnother={checkAnother}
+                  onEditInputs={() => setStep(2)}
+                />
               </div>
             )}
-            {shareError && (
-              <p role="alert" className="mt-3 text-sm font-medium text-red-700">
-                {shareError}
-              </p>
-            )}
-            {!myBroker?.phone && !myBroker?.email && (
-              <p className="mt-3 text-sm text-slate-500">
-                Save your broker&apos;s number on your dashboard and
-                &ldquo;Send my pack to my broker&rdquo; goes straight to
-                them.
-              </p>
-            )}
-
-            <PapersChecklist corridorId={form.corridor} />
-          </section>
+          </div>
         )}
       </main>
     </div>

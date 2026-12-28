@@ -38,7 +38,7 @@ function menuIcon(children: ReactNode) {
   );
 }
 
-const MENU_CARDS: MenuCardItem[] = [
+const BASE_MENU_CARDS: MenuCardItem[] = [
   {
     href: "/check",
     title: "Run a check",
@@ -96,20 +96,48 @@ const MENU_CARDS: MenuCardItem[] = [
       </>,
     ),
   },
-  {
-    href: "/signin",
-    title: "Sign in",
-    line: "Your checks, your plan, your money.",
-    icon: menuIcon(
-      <>
-        <rect x="3" y="3" width="7" height="7" rx="1" />
-        <rect x="14" y="3" width="7" height="7" rx="1" />
-        <rect x="14" y="14" width="7" height="7" rx="1" />
-        <rect x="3" y="14" width="7" height="7" rx="1" />
-      </>,
-    ),
-  },
 ];
+
+const SIGNIN_CARD: MenuCardItem = {
+  href: "/signin",
+  title: "Sign in",
+  line: "Your checks, your plan, your money.",
+  icon: menuIcon(
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="14" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+    </>,
+  ),
+};
+
+const DASHBOARD_CARD: MenuCardItem = {
+  href: "/dashboard",
+  title: "My dashboard",
+  line: "Your checks, your plan, your shared links.",
+  icon: SIGNIN_CARD.icon,
+};
+
+const ADMIN_CARD: MenuCardItem = {
+  href: "/admin",
+  title: "Admin dashboard",
+  line: "Overview, users, vouchers and messages.",
+  icon: SIGNIN_CARD.icon,
+};
+
+const SIGNOUT_CARD: MenuCardItem = {
+  href: "/api/auth/signout",
+  title: "Log out",
+  line: "Sign out of your account.",
+  icon: menuIcon(
+    <>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </>,
+  ),
+};
 
 const LOGO_URL =
   "https://dl.dropboxusercontent.com/scl/fi/oodo5j66rj9x23gfyyavu/jumcart-trade-og-image.jpg?rlkey=3bm0te8ur09melwraccv7tm5j";
@@ -149,55 +177,63 @@ function MenuRow({
   card,
   onNavigate,
   dark = false,
+  nativeNav = false,
 }: {
   card: MenuCardItem;
   onNavigate: () => void;
   dark?: boolean;
+  nativeNav?: boolean;
 }) {
-  return (
-    <li>
-      <Link
-        href={card.href}
-        onClick={onNavigate}
+  const cls = dark
+    ? "flex items-center gap-4 px-2 py-4 transition hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
+    : "flex items-center gap-4 px-2 py-3.5 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500";
+  const inner = (
+    <>
+      <span
         className={
           dark
-            ? "flex items-center gap-4 px-2 py-4 transition hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300"
-            : "flex items-center gap-4 px-2 py-3.5 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-500"
+            ? "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-gold-400"
+            : "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gold-100 text-gold-700"
         }
       >
+        {card.icon}
+      </span>
+      <span className="min-w-0 flex-1">
         <span
           className={
             dark
-              ? "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-gold-400"
-              : "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gold-100 text-gold-700"
+              ? "block text-base font-bold leading-snug text-white"
+              : "block text-base font-bold leading-snug text-navy-900"
           }
         >
-          {card.icon}
+          {card.title}
         </span>
-        <span className="min-w-0 flex-1">
-          <span
-            className={
-              dark
-                ? "block text-base font-bold leading-snug text-white"
-                : "block text-base font-bold leading-snug text-navy-900"
-            }
-          >
-            {card.title}
-          </span>
-          <span
-            className={
-              dark
-                ? "block text-sm leading-relaxed text-slate-300"
-                : "block text-sm leading-relaxed text-slate-600"
-            }
-          >
-            {card.line}
-          </span>
+        <span
+          className={
+            dark
+              ? "block text-sm leading-relaxed text-slate-300"
+              : "block text-sm leading-relaxed text-slate-600"
+          }
+        >
+          {card.line}
         </span>
-        <span aria-hidden className={dark ? "text-slate-400" : "text-slate-400"}>
-          →
-        </span>
-      </Link>
+      </span>
+      <span aria-hidden className={dark ? "text-slate-400" : "text-slate-400"}>
+        →
+      </span>
+    </>
+  );
+  return (
+    <li>
+      {nativeNav ? (
+        <a href={card.href} onClick={onNavigate} className={cls}>
+          {inner}
+        </a>
+      ) : (
+        <Link href={card.href} onClick={onNavigate} className={cls}>
+          {inner}
+        </Link>
+      )}
     </li>
   );
 }
@@ -231,8 +267,24 @@ function ThemeToggle() {
 
 export default function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const [session, setSession] = useState<{ signedIn: boolean; role?: string } | null>(null);
   const desktopButtonRef = useRef<HTMLButtonElement | null>(null);
   const mobileButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    fetch("/api/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setSession({ signedIn: Boolean(d.signedIn), role: d.role }))
+      .catch(() => {});
+  }, [open]);
+
+  const menuCards: MenuCardItem[] = session?.signedIn
+    ? [
+        ...BASE_MENU_CARDS,
+        session.role === "admin" ? ADMIN_CARD : DASHBOARD_CARD,
+        SIGNOUT_CARD,
+      ]
+    : [...BASE_MENU_CARDS, SIGNIN_CARD];
 
   function closeMenu(returnFocus: boolean) {
     setOpen(false);
@@ -315,10 +367,11 @@ export default function SiteHeader() {
                 className="absolute right-0 top-full z-50 mt-3 w-[min(92vw,420px)] rounded-2xl border border-slate-200 bg-white p-4 shadow-lift"
               >
                 <ul className="divide-y divide-slate-100">
-                  {MENU_CARDS.map((card) => (
+                  {menuCards.map((card) => (
                     <MenuRow
                       key={card.href}
                       card={card}
+                      nativeNav={card.href === "/api/auth/signout"}
                       onNavigate={() => setOpen(false)}
                     />
                   ))}
@@ -399,11 +452,12 @@ export default function SiteHeader() {
               Menu
             </p>
             <ul className="mt-2 divide-y divide-white/10">
-              {MENU_CARDS.map((card) => (
+              {menuCards.map((card) => (
                 <MenuRow
                   key={card.href}
                   card={card}
                   dark
+                  nativeNav={card.href === "/api/auth/signout"}
                   onNavigate={() => setOpen(false)}
                 />
               ))}
