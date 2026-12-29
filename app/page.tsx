@@ -183,8 +183,7 @@ export default function Home() {
           <div className="mt-10 overflow-hidden rounded-2xl shadow-card">
             <video
               className="aspect-video w-full"
-              src="https://dl.dropboxusercontent.com/scl/fi/oh2g5jyg7bvto4iwkwc95/jumcart-trade-explainer-v5.mp4?rlkey=ko0nvlv1zzrlumyrq4y5xtxvo"
-              poster="https://dl.dropboxusercontent.com/scl/fi/4jeufyfmz46dephapy8ox/jumcart-trade-video-thumbnail.jpg?rlkey=onqvj2ukimrrppf3mca4vtv0h"
+              src="https://dl.dropboxusercontent.com/scl/fi/xg7ry9zsyta0w6rafsdj2/jumcart-launch.mp4?rlkey=6xtbc4jrk7jky56l88uih9xev"
               title="Jumcart Trade — Paperwork, checked."
               controls
               playsInline
