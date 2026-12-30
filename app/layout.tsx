@@ -54,7 +54,7 @@ export default function RootLayout({
               "try{var t=localStorage.getItem('jt-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}",
           }}
         />
-      </head>
+      <script src="https://cdn.databuddy.cc/databuddy.js" data-client-id="1b918d0e-9974-4055-bacb-e18ec235d7be" data-track-outgoing-links="true" data-track-web-vitals="true" data-track-errors="true" crossOrigin="anonymous" async /> </head>
       <body className="flex min-h-screen flex-col">
         <AnnouncementBanner />
         <SiteHeader />
