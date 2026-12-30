@@ -108,6 +108,14 @@ function cleanName(raw: string | undefined): string | undefined {
   ) {
     return undefined;
   }
+  // Never treat another document field label (e.g. "HS Code: 999999") as a company name.
+  if (
+    /^(hs\s*code|h\.?\s*s\.?|invoice|packing\s*list|quantity|qty|unit\s*price|declared\s*value|grand\s*total|total|goods|exporter|importer|consignee|shipper|seller|supplier|buyer|bill\s*to)\s*[:\-]/i.test(
+      name,
+    )
+  ) {
+    return undefined;
+  }
   return name;
 }
 
@@ -294,10 +302,13 @@ function findNameAfterLabel(
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(labelPattern);
     if (!m) continue;
-    // The name is on the same line, or on the next line when the
-    // label line ends with a colon.
-    const sameLine = cleanName(m[2]);
-    if (sameLine) return sameLine;
+    // The name is on the same line, or on the next line only when the
+    // label line has no value after the colon/dash.
+    if (m[2].trim()) {
+      const sameLine = cleanName(m[2]);
+      if (sameLine) return sameLine;
+      continue;
+    }
     const nextLine = cleanName(lines[i + 1]);
     if (nextLine) return nextLine;
   }
