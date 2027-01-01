@@ -117,7 +117,7 @@ export async function POST(req: NextRequest) {
         .insert({
           corridor: corridor.id,
           hs_code: input.hsCode || null,
-          result: { summary, findings },
+          result: { summary, findings, input },
           email: email ?? null,
         })
         .select("id")

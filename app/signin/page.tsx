@@ -5,6 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 type Mode = "signin" | "create" | "reset" | "admin";
 
+// Disabled until Google OAuth is configured in Supabase Auth.
+const GOOGLE_AUTH_ENABLED = false;
+
 function SigninForm() {
   const router = useRouter();
   const params = useSearchParams();
@@ -89,7 +92,7 @@ function SigninForm() {
                 : "Sign in to open your dashboard — your checks, your plan, your money."}
         </p>
 
-        {mode !== "admin" && (
+        {GOOGLE_AUTH_ENABLED && mode !== "admin" && (
           <button type="button" onClick={signInWithGoogle}
             className="mt-5 flex w-full items-center justify-center gap-3 rounded-full border border-slate-300 px-6 py-3 font-semibold text-navy-900 transition hover:border-gold-500">
             <span className="font-display text-lg font-bold">G</span> Continue with Google

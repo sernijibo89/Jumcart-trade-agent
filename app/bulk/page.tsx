@@ -16,7 +16,9 @@ import {
   canCheck,
   checksLeft,
   loadUsage,
+  mirrorUsage,
   useOneCheck,
+  type Usage,
 } from "@/lib/usage";
 
 const MAX_PACKS = 5;
@@ -126,6 +128,15 @@ export default function BulkCheckPage() {
 
   useEffect(() => {
     setChecks(checksLeft(loadUsage()));
+    fetch("/api/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.usage) {
+          const synced = mirrorUsage(d.usage as Usage);
+          setChecks(checksLeft(synced));
+        }
+      })
+      .catch(() => {});
   }, []);
 
   function updatePack(index: number, patch: Partial<PackState>) {
@@ -263,6 +274,7 @@ export default function BulkCheckPage() {
         const data = (await res.json()) as {
           summary?: CheckSummary;
           findings?: Finding[];
+          usage?: Usage | null;
           error?: string;
         };
         if (!res.ok || !data.summary) {
@@ -273,7 +285,7 @@ export default function BulkCheckPage() {
               "This check did not work. Please check your connection and run it again.",
           };
         } else {
-          const usage = useOneCheck();
+          const usage = data.usage ? mirrorUsage(data.usage) : useOneCheck();
           setChecks(checksLeft(usage));
           const saved: SavedCheck = {
             id: `bulk-${Date.now()}-${i}`,
