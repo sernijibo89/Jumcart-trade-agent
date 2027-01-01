@@ -207,18 +207,12 @@ export default function DashboardPage() {
         if (d.usage) setUsage(mirrorUsage(d.usage));
         setIsAdmin(d.role === "admin");
         if (d.signedIn && Array.isArray(d.checks)) {
+          // For signed-in accounts, Supabase is the single source of truth:
+          // avoids duplicating checks (server timestamp vs localStorage timestamp)
+          // and keeps history strictly tied to the signed-in email.
           const serverChecks = (d.checks as unknown[]).filter(isSavedCheck);
-          // Merge server-persisted checks (source of truth across browsers)
-          // with any unsynced local checks on this device.
-          const merged = [...serverChecks];
-          const seenDates = new Set(serverChecks.map((c) => c.date.slice(0, 19)));
-          for (const lc of localChecks) {
-            if (!seenDates.has(lc.date.slice(0, 19))) {
-              merged.push(lc);
-            }
-          }
-          merged.sort((a, b) => b.date.localeCompare(a.date));
-          setChecks(merged);
+          serverChecks.sort((a, b) => b.date.localeCompare(a.date));
+          setChecks(serverChecks);
         }
       })
       .catch(() => {});
