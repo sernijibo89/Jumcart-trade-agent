@@ -140,10 +140,23 @@ export default function AdminPage() {
   const [confirmClearAll, setConfirmClearAll] = useState(false);
 
   const [voucherPlan, setVoucherPlan] = useState<Plan>("pack");
+  const [voucherEmail, setVoucherEmail] = useState("");
   const [voucherCode, setVoucherCode] = useState("");
   const [voucherBusy, setVoucherBusy] = useState(false);
   const [voucherError, setVoucherError] = useState("");
   const [voucherCopied, setVoucherCopied] = useState(false);
+  const [vouchersList, setVouchersList] = useState<
+    Array<{
+      id: string;
+      codePrefix: string;
+      plan: string;
+      checksTotal: number;
+      buyerEmail: string | null;
+      redeemedBy: string | null;
+      redeemedAt: string | null;
+      createdAt: string;
+    }>
+  >([]);
 
   // API keys — one key per plan, from /api/admin/api-keys.
   interface ApiKeyInfo {
@@ -493,6 +506,25 @@ export default function AdminPage() {
     return `https://wa.me/?text=${encodeURIComponent(followUpText(check))}`;
   }
 
+  async function refreshVouchers() {
+    try {
+      const res = await fetch("/api/voucher", { cache: "no-store" });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        vouchers?: typeof vouchersList;
+      };
+      if (res.ok && data.ok && Array.isArray(data.vouchers)) {
+        setVouchersList(data.vouchers);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  useEffect(() => {
+    refreshVouchers();
+  }, []);
+
   async function generateVoucher() {
     setVoucherBusy(true);
     setVoucherError("");
@@ -502,7 +534,10 @@ export default function AdminPage() {
       const res = await fetch("/api/voucher", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ plan: voucherPlan }),
+        body: JSON.stringify({
+          plan: voucherPlan,
+          buyerEmail: voucherEmail.trim() || undefined,
+        }),
       });
       const data = (await res.json()) as {
         ok?: boolean;
@@ -511,6 +546,8 @@ export default function AdminPage() {
       };
       if (res.ok && data.ok && data.code) {
         setVoucherCode(data.code);
+        setVoucherEmail("");
+        refreshVouchers();
       } else if (res.status === 503) {
         setVoucherError(
           "Voucher codes could not load. Sign in as admin and try again.",
@@ -1791,16 +1828,22 @@ Real money in only — Flutterwave payments, vouchers and payments you record. N
             </h2>
             <div className="mt-2 flex items-start gap-5">
               <p className="flex-1 leading-relaxed text-slate-600">
-                Make a code for a plan and send it to the person who paid. They
-                enter the code on their dashboard and their checks are ready.
-                One code per plan — anyone with the code can use it. Single-use
-                codes come later.
+                Generate a single-use code for a paid plan after confirming
+                payment. When you enter the buyer&apos;s email below, the
+                voucher is locked to their account and appears automatically in
+                their <strong>My vouchers</strong> tab.
               </p>
               <AdminImage
                 src={ADMIN_IMAGES.broker}
                 alt="A friendly broker at a desk with a laptop"
                 className="hidden h-28 w-40 shrink-0 rounded-xl object-cover sm:block"
               />
+            </div>
+            <div className="mt-4 rounded-xl border border-gold-300 bg-gold-100/60 px-4 py-3 text-sm text-navy-900">
+              <strong>Admin reminder:</strong> Always copy and paste the{" "}
+              <strong>exact email address from the Flutterwave payment</strong>{" "}
+              into <em>Buyer email</em> below so the voucher is automatically tied
+              to that user&apos;s account.
             </div>
             <div className="mt-5 flex flex-wrap items-end gap-3">
               <div>
@@ -1824,13 +1867,29 @@ Real money in only — Flutterwave payments, vouchers and payments you record. N
                   <option value="broker-monthly">Broker monthly — $199</option>
                 </select>
               </div>
+              <div>
+                <label
+                  htmlFor="voucher-email"
+                  className="block text-sm font-semibold text-navy-900"
+                >
+                  Buyer email (optional — locks voucher to this email)
+                </label>
+                <input
+                  id="voucher-email"
+                  type="email"
+                  value={voucherEmail}
+                  onChange={(e) => setVoucherEmail(e.target.value)}
+                  placeholder="buyer@company.com"
+                  className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-gold-500 focus:outline-none focus:ring-2 focus:ring-gold-200"
+                />
+              </div>
               <button
                 type="button"
                 onClick={generateVoucher}
                 disabled={voucherBusy}
                 className="rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400 disabled:opacity-60"
               >
-                {voucherBusy ? "Making…" : "Generate code"}
+                {voucherBusy ? "Making…" : "Generate single-use code"}
               </button>
             </div>
             {voucherError && (
@@ -1855,6 +1914,48 @@ Real money in only — Flutterwave payments, vouchers and payments you record. N
                 >
                   {voucherCopied ? "Copied ✓" : "Copy code"}
                 </button>
+              </div>
+            )}
+            {vouchersList.length > 0 && (
+              <div className="mt-6 overflow-x-auto rounded-xl border border-slate-200">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 font-semibold uppercase text-slate-600">
+                    <tr>
+                      <th className="px-4 py-2.5">Prefix</th>
+                      <th className="px-4 py-2.5">Plan</th>
+                      <th className="px-4 py-2.5">Checks</th>
+                      <th className="px-4 py-2.5">Buyer lock</th>
+                      <th className="px-4 py-2.5">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {vouchersList.map((v) => (
+                      <tr key={v.id}>
+                        <td className="px-4 py-2.5 font-mono font-bold text-navy-900">
+                          {v.codePrefix}…
+                        </td>
+                        <td className="px-4 py-2.5">{v.plan}</td>
+                        <td className="px-4 py-2.5">
+                          {v.checksTotal === 0 ? "Unlimited" : v.checksTotal}
+                        </td>
+                        <td className="px-4 py-2.5 text-slate-600">
+                          {v.buyerEmail ?? "Any signed-in user"}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          {v.redeemedAt ? (
+                            <span className="font-semibold text-emerald-700">
+                              Redeemed by {v.redeemedBy}
+                            </span>
+                          ) : (
+                            <span className="font-semibold text-amber-700">
+                              Unused
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </section>

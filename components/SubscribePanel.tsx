@@ -314,13 +314,24 @@ export default function SubscribePanel({
           )}
 
           {BUYING_ENABLED && flutterwaveOn && (
-            <button
-              type="button"
-              onClick={() => payWithFlutterwave(plan)}
-              className="w-full rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
-            >
-              Pay with Flutterwave — {price}
-            </button>
+            <div>
+              <button
+                type="button"
+                onClick={() => payWithFlutterwave(plan)}
+                className="w-full rounded-full bg-gold-500 px-6 py-3 font-semibold text-navy-950 shadow-card transition hover:bg-gold-400"
+              >
+                Pay with Flutterwave — {price}
+              </button>
+              <p
+                className={`mt-2 text-xs leading-relaxed ${
+                  dark ? "text-slate-300" : "text-slate-600"
+                }`}
+              >
+                Reminder: On Flutterwave, use the{" "}
+                <strong>exact email you used (or will use) to sign up</strong>{" "}
+                on Jumcart so your voucher links to <strong>My vouchers</strong>.
+              </p>
+            </div>
           )}
 
           {BUYING_ENABLED && !anyPayment && (

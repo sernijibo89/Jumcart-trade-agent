@@ -176,16 +176,29 @@ export default function PricingPage() {
                   is wired (BUYING_ENABLED in lib/payments.ts). The
                   free demo is not a buy button, so it stays a link. */}
               {tier.free || BUYING_ENABLED ? (
-                <Link
-                  href={tier.href}
-                  className={`mt-8 inline-block rounded-full px-6 py-3 text-center font-semibold transition ${
-                    tier.dark
-                      ? "bg-gold-500 text-navy-950 hover:bg-gold-400"
-                      : "bg-navy-900 text-white hover:bg-navy-800"
-                  }`}
-                >
-                  {tier.cta} →
-                </Link>
+                <div className="mt-8">
+                  <Link
+                    href={tier.href}
+                    className={`inline-block w-full rounded-full px-6 py-3 text-center font-semibold transition ${
+                      tier.dark
+                        ? "bg-gold-500 text-navy-950 hover:bg-gold-400"
+                        : "bg-navy-900 text-white hover:bg-navy-800"
+                    }`}
+                  >
+                    {tier.cta} →
+                  </Link>
+                  {!tier.free && (
+                    <p
+                      className={`mt-2 text-xs leading-relaxed ${
+                        tier.dark ? "text-slate-300" : "text-slate-600"
+                      }`}
+                    >
+                      Reminder: On Flutterwave, use the{" "}
+                      <strong>exact email you used (or will use) to sign up</strong>{" "}
+                      on Jumcart so your voucher links to <strong>My vouchers</strong>.
+                    </p>
+                  )}
+                </div>
               ) : (
                 <button
                   type="button"
