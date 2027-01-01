@@ -22,7 +22,6 @@ import {
   mirrorUsage,
   planLabel,
   planSummary,
-  restoreFreeChecks,
   takeJustSubscribed,
   USAGE_KEY,
   type Plan,
@@ -182,8 +181,6 @@ export default function DashboardPage() {
   // Tabs.
   const [tab, setTab] = useState<Tab>("overview");
   const [filter, setFilter] = useState<CheckFilter>("all");
-  // "Restore my 5 free checks" was just tapped.
-  const [restored, setRestored] = useState(false);
   // Notifications — messages the admin sends.
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [readAt, setReadAt] = useState<string | null>(null);
@@ -201,13 +198,28 @@ export default function DashboardPage() {
   }
 
   useEffect(() => {
-    setChecks(loadSavedChecks());
+    const localChecks = loadSavedChecks();
+    setChecks(localChecks);
     setUsage(loadUsage());
     fetch("/api/me", { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
         if (d.usage) setUsage(mirrorUsage(d.usage));
         setIsAdmin(d.role === "admin");
+        if (d.signedIn && Array.isArray(d.checks)) {
+          const serverChecks = (d.checks as unknown[]).filter(isSavedCheck);
+          // Merge server-persisted checks (source of truth across browsers)
+          // with any unsynced local checks on this device.
+          const merged = [...serverChecks];
+          const seenDates = new Set(serverChecks.map((c) => c.date.slice(0, 19)));
+          for (const lc of localChecks) {
+            if (!seenDates.has(lc.date.slice(0, 19))) {
+              merged.push(lc);
+            }
+          }
+          merged.sort((a, b) => b.date.localeCompare(a.date));
+          setChecks(merged);
+        }
       })
       .catch(() => {});
     // Shown once, after the user picks a plan — then cleared.
@@ -278,13 +290,6 @@ export default function DashboardPage() {
     setChecks([]);
     setOpenCheckId(null);
     setConfirmClear(false);
-  }
-
-  // "Restore my 5 free checks" — free checks back to 5, on this
-  // device only. Works even at 0, so a check can run again.
-  function handleRestoreFreeChecks() {
-    setUsage(restoreFreeChecks());
-    setRestored(true);
   }
 
   function handleDownload() {
