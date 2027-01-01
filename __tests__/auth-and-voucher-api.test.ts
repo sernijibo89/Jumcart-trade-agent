@@ -9,10 +9,32 @@ vi.mock("@supabase/supabase-js", () => ({
   }),
 }));
 
+const mockCookieValue = vi.fn<() => string>();
 vi.mock("next/headers", () => ({
   cookies: () => ({
-    get: () => undefined,
+    get: () => ({ value: mockCookieValue() }),
   }),
+}));
+
+const mockEmailForUserToken = vi.fn();
+vi.mock("@/lib/auth", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/auth")>("@/lib/auth");
+  return {
+    ...actual,
+    emailForUserToken: (t: string) => mockEmailForUserToken(t),
+  };
+});
+
+const mockRedeemVoucherForUser = vi.fn();
+vi.mock("@/lib/voucher-server", () => ({
+  inspectVoucherForUser: vi.fn(),
+  redeemVoucherForUser: (code: string, email: string) =>
+    mockRedeemVoucherForUser(code, email),
+}));
+
+vi.mock("@/lib/supabase", () => ({
+  supabaseIsConfigured: () => true,
+  getServiceClient: () => null,
 }));
 
 const mockGetOrCreateProfile = vi.fn();
@@ -27,7 +49,6 @@ vi.mock("@/lib/profile", () => ({
 import { POST as postSignin } from "@/app/api/auth/signin/route";
 import { POST as postPassword } from "@/app/api/auth/password/route";
 import { POST as postRedeem } from "@/app/api/voucher/redeem/route";
-import { voucherCode } from "@/lib/voucher";
 
 describe("Auth & Voucher API routes", () => {
   const origAdmin = process.env.ADMIN_PASSWORD;
@@ -42,6 +63,9 @@ describe("Auth & Voucher API routes", () => {
     process.env.VOUCHER_SECRET = "voucher-secret-123";
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon-key";
+    mockCookieValue.mockReturnValue("");
+    mockEmailForUserToken.mockReturnValue(null);
+    mockRedeemVoucherForUser.mockReset();
     mockSignInWithPassword.mockReset();
     mockGetOrCreateProfile.mockReset();
     mockCreditPlan.mockReset();
@@ -116,25 +140,44 @@ describe("Auth & Voucher API routes", () => {
     expect(((await resSafe.json()) as { redirect: string }).redirect).toBe("/check");
   });
 
-  it("POST /api/voucher/redeem rejects bad codes (400) and accepts valid plan codes (200)", async () => {
-    const bad = await postRedeem(
+  it("POST /api/voucher/redeem requires sign-in (401) and delegates single-use redemption", async () => {
+    const unauth = await postRedeem(
       new Request("http://localhost:3000/api/voucher/redeem", {
         method: "POST",
         headers: { "content-type": "application/json", "x-forwarded-for": "10.2.0.3" },
-        body: JSON.stringify({ code: "JT-000000" }),
+        body: JSON.stringify({ code: "JT-1111-2222" }),
       }),
     );
-    expect(bad.status).toBe(400);
+    expect(unauth.status).toBe(401);
 
-    const validCode = voucherCode("pack", "voucher-secret-123");
+    mockCookieValue.mockReturnValue("valid-user-token");
+    mockEmailForUserToken.mockReturnValue("buyer@example.com");
+    mockRedeemVoucherForUser.mockResolvedValue({
+      ok: true,
+      plan: "pack",
+      checksTotal: 5,
+      usage: {
+        freeUsed: 5,
+        paidChecks: 5,
+        paidBought: 5,
+        plan: "pack",
+        pendingPlan: null,
+        justSubscribed: null,
+        monthlyPassEnds: null,
+      },
+    });
+
     const good = await postRedeem(
       new Request("http://localhost:3000/api/voucher/redeem", {
         method: "POST",
         headers: { "content-type": "application/json", "x-forwarded-for": "10.2.0.4" },
-        body: JSON.stringify({ code: validCode }),
+        body: JSON.stringify({ code: "JT-1111-2222" }),
       }),
     );
     expect(good.status).toBe(200);
-    expect(((await good.json()) as { plan: string }).plan).toBe("pack");
+    const body = (await good.json()) as { plan: string; checksTotal: number };
+    expect(body.plan).toBe("pack");
+    expect(body.checksTotal).toBe(5);
+    expect(good.headers.get("set-cookie")).toBeNull();
   });
 });

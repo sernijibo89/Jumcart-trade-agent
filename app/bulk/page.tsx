@@ -12,6 +12,7 @@ import { CORRIDORS, corridorLabel, findCorridor } from "@/lib/corridors";
 import { buildCheckReportPdf, checkReportPdfFilename } from "@/lib/check-report-pdf";
 import { findProduct, productsForCorridor } from "@/lib/products";
 import { saveCheck, type SavedCheck } from "@/lib/saved-checks";
+import { recordGuestCheckId } from "@/lib/guest-checks";
 import {
   canCheck,
   checksLeft,
@@ -124,15 +125,19 @@ export default function BulkCheckPage() {
   const [results, setResults] = useState<PackResult[]>([]);
   const [running, setRunning] = useState(false);
   const [checks, setChecks] = useState<number | null>(null);
+  const [usageState, setUsageState] = useState<Usage | null>(null);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    setChecks(checksLeft(loadUsage()));
+    const local = loadUsage();
+    setUsageState(local);
+    setChecks(checksLeft(local));
     fetch("/api/me", { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
         if (d.usage) {
           const synced = mirrorUsage(d.usage as Usage);
+          setUsageState(synced);
           setChecks(checksLeft(synced));
         }
       })
@@ -224,6 +229,25 @@ export default function BulkCheckPage() {
       setNotice("No pack can run yet — fill in the missing details above.");
       return;
     }
+
+    const activeToRun = fresh.filter((r) => r.status === "pending").length;
+    const currentUsage = usageState ?? loadUsage();
+    const leftNow = checksLeft(currentUsage);
+    if (currentUsage.plan === "single" && activeToRun > 1) {
+      setNotice(
+        "A single-check plan (1 check) cannot be used for bulk checks of multiple packs. Remove extra packs or redeem a 5-check pack.",
+      );
+      return;
+    }
+    if (leftNow !== Number.POSITIVE_INFINITY && activeToRun > leftNow) {
+      setNotice(
+        leftNow <= 0
+          ? "Your free checks are done. Sign in and purchase or redeem a plan to keep checking."
+          : `You have ${leftNow} check${leftNow === 1 ? "" : "s"} remaining, which cannot run ${activeToRun} packs.`,
+      );
+      return;
+    }
+
     setRunning(true);
     const next = [...fresh];
     for (let i = 0; i < packs.length; i++) {
@@ -274,6 +298,7 @@ export default function BulkCheckPage() {
         const data = (await res.json()) as {
           summary?: CheckSummary;
           findings?: Finding[];
+          checkId?: string | null;
           usage?: Usage | null;
           error?: string;
         };
@@ -285,7 +310,11 @@ export default function BulkCheckPage() {
               "This check did not work. Please check your connection and run it again.",
           };
         } else {
+          if (!data.usage && data.checkId) {
+            recordGuestCheckId(data.checkId);
+          }
           const usage = data.usage ? mirrorUsage(data.usage) : useOneCheck();
+          setUsageState(usage);
           setChecks(checksLeft(usage));
           const saved: SavedCheck = {
             id: `bulk-${Date.now()}-${i}`,

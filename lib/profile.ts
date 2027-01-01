@@ -64,18 +64,37 @@ export async function saveProfile(email: string, patch: Partial<ProfileRow>): Pr
   return data as ProfileRow;
 }
 
-/** Consume one check for a signed-in user. Returns usage, or null if exhausted/missing. */
+/** Consume one check for a signed-in user. Uses atomic Postgres RPC when available. */
 export async function consumeCheck(email: string): Promise<Usage | null> {
-  const profile = await getOrCreateProfile(email);
+  const client = getServiceClient();
+  if (!client) return null;
+  const clean = email.toLowerCase();
+
+  if (typeof client.rpc === "function") {
+    const { data, error } = await client.rpc("consume_check_atomic", {
+      p_email: clean,
+    });
+    if (!error) {
+      const row = Array.isArray(data) ? (data[0] as ProfileRow | undefined) : (data as ProfileRow | null);
+      return row ? rowToUsage(row) : null;
+    }
+    // Fall back only if the RPC function does not exist yet in the DB.
+    if (error.code && !String(error.message ?? "").includes("consume_check_atomic")) {
+      console.error("consume_check_atomic failed:", error.code, error.message);
+      return null;
+    }
+  }
+
+  const profile = await getOrCreateProfile(clean);
   if (!profile) return null;
   const usage = rowToUsage(profile);
   if (usage.plan === "broker" || usage.plan === "broker-monthly") return usage;
   if (usage.freeUsed < FREE_CHECKS) {
-    const saved = await saveProfile(email, { free_used: profile.free_used + 1 });
+    const saved = await saveProfile(clean, { free_used: profile.free_used + 1 });
     return saved ? rowToUsage(saved) : null;
   }
   if (profile.paid_checks > 0) {
-    const saved = await saveProfile(email, { paid_checks: profile.paid_checks - 1 });
+    const saved = await saveProfile(clean, { paid_checks: profile.paid_checks - 1 });
     return saved ? rowToUsage(saved) : null;
   }
   return null;

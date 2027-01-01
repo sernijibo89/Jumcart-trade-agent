@@ -9,6 +9,7 @@ import {
   SAVED_CHECKS_KEY,
   type SavedCheck,
 } from "@/lib/saved-checks";
+import { clearGuestCheckIds, loadGuestCheckIds } from "@/lib/guest-checks";
 import {
   BROKER_PRICE,
   FREE_CHECKS,
@@ -71,12 +72,25 @@ import PapersChecklist from "@/components/PapersChecklist";
 import MorningBrief from "@/components/MorningBrief";
 import ChasePacks from "@/components/ChasePacks";
 
-type Tab = "overview" | "checks" | "notifications" | "data";
+type Tab = "overview" | "checks" | "vouchers" | "notifications" | "data";
 type CheckFilter = "all" | "passed" | "look" | "fix";
+
+interface UserVoucherItem {
+  id: string;
+  code: string | null;
+  codePrefix: string;
+  plan: Plan;
+  checksTotal: number;
+  status: "active" | "redeemed" | "expired";
+  redeemedAt: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+}
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "checks", label: "My checks" },
+  { id: "vouchers", label: "My vouchers" },
   { id: "notifications", label: "Notifications" },
   { id: "data", label: "My data" },
 ];
@@ -191,6 +205,25 @@ export default function DashboardPage() {
   // checks otherwise. Used for Border Truth and the proof counts.
   const [liveChecks, setLiveChecks] = useState<LiveCheck[] | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [vouchers, setVouchers] = useState<UserVoucherItem[]>([]);
+  const [vouchersLoading, setVouchersLoading] = useState(false);
+  const [voucherMsg, setVoucherMsg] = useState<{
+    kind: "ok" | "error";
+    text: string;
+  } | null>(null);
+  const [redeemingVoucherId, setRedeemingVoucherId] = useState<string | null>(null);
+  const [copiedVoucherId, setCopiedVoucherId] = useState<string | null>(null);
+
+  function refreshVouchers() {
+    setVouchersLoading(true);
+    fetch("/api/me/vouchers", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : { vouchers: [] }))
+      .then((d) => {
+        if (Array.isArray(d.vouchers)) setVouchers(d.vouchers);
+      })
+      .catch(() => {})
+      .finally(() => setVouchersLoading(false));
+  }
 
   function refreshAnnouncements() {
     setAnnouncements(loadAnnouncements());
@@ -203,13 +236,36 @@ export default function DashboardPage() {
     setUsage(loadUsage());
     fetch("/api/me", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d) => {
+      .then(async (d) => {
         if (d.usage) setUsage(mirrorUsage(d.usage));
         setIsAdmin(d.role === "admin");
+        if (d.signedIn) {
+          refreshVouchers();
+        }
         if (d.signedIn && Array.isArray(d.checks)) {
-          // For signed-in accounts, Supabase is the single source of truth:
-          // avoids duplicating checks (server timestamp vs localStorage timestamp)
-          // and keeps history strictly tied to the signed-in email.
+          const guestIds = loadGuestCheckIds();
+          if (guestIds.length > 0) {
+            try {
+              const claimRes = await fetch("/api/me/claim-checks", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ checkIds: guestIds }),
+              });
+              if (claimRes.ok) {
+                clearGuestCheckIds();
+                const refreshed = await fetch("/api/me", { cache: "no-store" }).then((x) => x.json());
+                if (refreshed.usage) setUsage(mirrorUsage(refreshed.usage));
+                if (Array.isArray(refreshed.checks)) {
+                  const list = (refreshed.checks as unknown[]).filter(isSavedCheck);
+                  list.sort((a, b) => b.date.localeCompare(a.date));
+                  setChecks(list);
+                  return;
+                }
+              }
+            } catch {
+              // Fall back to existing server checks
+            }
+          }
           const serverChecks = (d.checks as unknown[]).filter(isSavedCheck);
           serverChecks.sort((a, b) => b.date.localeCompare(a.date));
           setChecks(serverChecks);
@@ -227,6 +283,7 @@ export default function DashboardPage() {
     if (
       hash === "overview" ||
       hash === "checks" ||
+      hash === "vouchers" ||
       hash === "notifications" ||
       hash === "data"
     ) {
@@ -626,7 +683,16 @@ export default function DashboardPage() {
     },
   ];
 
+  const activeVoucherCount = vouchers.filter((v) => v.status === "active").length;
+
   function tabBadge(t: Tab) {
+    if (t === "vouchers" && activeVoucherCount > 0) {
+      return (
+        <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-400 px-1.5 text-xs font-bold text-navy-950">
+          {activeVoucherCount}
+        </span>
+      );
+    }
     if (t !== "notifications" || unreadCount === 0) return null;
     return (
       <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-500 px-1.5 text-xs font-bold text-navy-950">
@@ -1318,20 +1384,23 @@ export default function DashboardPage() {
 
               {/* Have a code? */}
               <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-8">
-                <h2 className="font-display text-2xl font-bold text-navy-900">
-                  Have a code?
-                </h2>
-                <p className="mt-2 text-slate-600">
-                  Paid with Nomba, or got a code from us? Enter it here and
-                  your checks are ready.
-                </p>
-                <div className="mt-4 max-w-md">
-                  <VoucherRedeem
-                    onRedeemed={() => {
-                      setUsage(loadUsage());
-                      setJustSubscribed(takeJustSubscribed());
-                    }}
-                  />
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-display text-2xl font-bold text-navy-900">
+                      Have a voucher code?
+                    </h2>
+                    <p className="mt-1 text-slate-600">
+                      Verify, redeem, and view your single-use or pack vouchers in{" "}
+                      <strong>My vouchers</strong>.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTab("vouchers")}
+                    className="rounded-lg bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-navy-800"
+                  >
+                    Open My vouchers{activeVoucherCount > 0 ? ` (${activeVoucherCount} ready)` : ""}
+                  </button>
                 </div>
               </section>
 
@@ -1339,6 +1408,240 @@ export default function DashboardPage() {
 
               <MyBrokerCard />
             </>
+          )}
+
+          {/* ============ MY VOUCHERS TAB ============ */}
+          {tab === "vouchers" && (
+            <section className="mt-10 space-y-8">
+              <div>
+                <h2 className="font-display text-3xl font-bold text-navy-900">
+                  My vouchers
+                </h2>
+                <p className="mt-2 text-slate-600">
+                  Verify and redeem voucher codes, or claim vouchers issued to your account email.
+                </p>
+              </div>
+
+              {usage && (
+                <div className="grid gap-4 sm:grid-cols-4">
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      Current plan
+                    </p>
+                    <p className="mt-1 font-display text-xl font-bold text-navy-900">
+                      {planLabel(usage.plan)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      Paid checks left
+                    </p>
+                    <p className="mt-1 font-display text-xl font-bold text-navy-900">
+                      {isUnlimited(usage) ? "Unlimited" : usage.paidChecks}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      Total paid bought
+                    </p>
+                    <p className="mt-1 font-display text-xl font-bold text-navy-900">
+                      {usage.paidBought}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      Free checks used
+                    </p>
+                    <p className="mt-1 font-display text-xl font-bold text-navy-900">
+                      {usage.freeUsed} / {FREE_CHECKS}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-8">
+                <h3 className="font-display text-xl font-bold text-navy-900">
+                  Verify & redeem a code
+                </h3>
+                <p className="mt-1 text-sm text-slate-600">
+                  Enter any voucher code to inspect its plan and check count before redeeming.
+                </p>
+                <div className="mt-4 max-w-md">
+                  <VoucherRedeem
+                    onRedeemed={() => {
+                      setUsage(loadUsage());
+                      setJustSubscribed(takeJustSubscribed());
+                      refreshVouchers();
+                      fetch("/api/me", { cache: "no-store" })
+                        .then((r) => r.json())
+                        .then((d) => {
+                          if (d.usage) setUsage(mirrorUsage(d.usage));
+                        })
+                        .catch(() => {});
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-card sm:p-8">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-display text-xl font-bold text-navy-900">
+                      Your voucher history
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-600">
+                      Vouchers issued to your email or redeemed on your account.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={refreshVouchers}
+                    className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-navy-900 hover:bg-slate-50"
+                  >
+                    {vouchersLoading ? "Refreshing..." : "Refresh"}
+                  </button>
+                </div>
+
+                {voucherMsg && (
+                  <p
+                    className={`mt-4 rounded-lg px-3 py-2 text-sm font-medium ${
+                      voucherMsg.kind === "ok"
+                        ? "bg-emerald-50 text-emerald-800"
+                        : "bg-red-50 text-red-700"
+                    }`}
+                  >
+                    {voucherMsg.text}
+                  </p>
+                )}
+
+                {vouchers.length === 0 ? (
+                  <p className="mt-6 text-sm text-slate-500">
+                    {vouchersLoading
+                      ? "Loading your vouchers..."
+                      : "No vouchers tied to your account yet. When you purchase a plan and receive a voucher, it will appear here."}
+                  </p>
+                ) : (
+                  <div className="mt-5 overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                        <tr>
+                          <th className="py-2 pr-4">Code</th>
+                          <th className="py-2 pr-4">Plan</th>
+                          <th className="py-2 pr-4">Checks</th>
+                          <th className="py-2 pr-4">Status</th>
+                          <th className="py-2 pr-4">Issued</th>
+                          <th className="py-2">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {vouchers.map((v) => {
+                          const displayCode = v.code ?? `${v.codePrefix}-••••`;
+                          return (
+                            <tr key={v.id}>
+                              <td className="py-3 pr-4 font-mono text-xs font-semibold text-navy-900">
+                                {displayCode}
+                              </td>
+                              <td className="py-3 pr-4 text-slate-700">
+                                {planLabel(v.plan)}
+                              </td>
+                              <td className="py-3 pr-4 text-slate-700">
+                                {v.checksTotal > 0 ? `${v.checksTotal}` : "Unlimited"}
+                              </td>
+                              <td className="py-3 pr-4">
+                                {v.status === "active" && (
+                                  <span className="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                                    Ready to redeem
+                                  </span>
+                                )}
+                                {v.status === "redeemed" && (
+                                  <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                                    Redeemed
+                                    {v.redeemedAt
+                                      ? ` (${new Date(v.redeemedAt).toLocaleDateString("en-GB")})`
+                                      : ""}
+                                  </span>
+                                )}
+                                {v.status === "expired" && (
+                                  <span className="inline-block rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+                                    Expired
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-3 pr-4 text-xs text-slate-500">
+                                {new Date(v.createdAt).toLocaleDateString("en-GB")}
+                              </td>
+                              <td className="py-3">
+                                {v.status === "active" && v.code ? (
+                                  <div className="flex flex-wrap gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (v.code) {
+                                          navigator.clipboard.writeText(v.code).catch(() => {});
+                                          setCopiedVoucherId(v.id);
+                                          setTimeout(() => setCopiedVoucherId(null), 2000);
+                                        }
+                                      }}
+                                      className="rounded border border-slate-300 px-2.5 py-1 text-xs font-semibold text-navy-900 hover:bg-slate-50"
+                                    >
+                                      {copiedVoucherId === v.id ? "Copied" : "Copy"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={redeemingVoucherId === v.id}
+                                      onClick={async () => {
+                                        if (!v.code) return;
+                                        setRedeemingVoucherId(v.id);
+                                        setVoucherMsg(null);
+                                        try {
+                                          const res = await fetch("/api/voucher/redeem", {
+                                            method: "POST",
+                                            headers: { "content-type": "application/json" },
+                                            body: JSON.stringify({ code: v.code }),
+                                          });
+                                          const data = await res.json();
+                                          if (!res.ok) {
+                                            setVoucherMsg({
+                                              kind: "error",
+                                              text: data.error || "Could not redeem voucher.",
+                                            });
+                                            return;
+                                          }
+                                          if (data.usage) {
+                                            setUsage(mirrorUsage(data.usage));
+                                          }
+                                          setVoucherMsg({
+                                            kind: "ok",
+                                            text: `Redeemed ${planLabel(data.plan)}. Your account checks are updated.`,
+                                          });
+                                          refreshVouchers();
+                                        } catch {
+                                          setVoucherMsg({
+                                            kind: "error",
+                                            text: "Network error redeeming voucher.",
+                                          });
+                                        } finally {
+                                          setRedeemingVoucherId(null);
+                                        }
+                                      }}
+                                      className="rounded bg-gold-500 px-2.5 py-1 text-xs font-semibold text-navy-950 hover:bg-gold-400 disabled:opacity-50"
+                                    >
+                                      {redeemingVoucherId === v.id ? "Redeeming..." : "Redeem now"}
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <span className="text-xs text-slate-400">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </section>
           )}
 
           {/* ============ MY CHECKS TAB ============ */}

@@ -18,6 +18,7 @@ import {
 } from "@/lib/certificate-pdf";
 import { findProduct, productsForCorridor } from "@/lib/products";
 import { saveCheck, updateSavedCheck, type SavedCheck } from "@/lib/saved-checks";
+import { recordGuestCheckId } from "@/lib/guest-checks";
 import {
   clearPendingShare,
   loadPendingShare,
@@ -483,6 +484,9 @@ export default function CheckPage() {
       setFixGuide(data.fixGuide ?? []);
       setAiNote(data.aiNote ?? "");
       setCheckId(data.checkId ?? null);
+      if (!data.usage && data.checkId) {
+        recordGuestCheckId(data.checkId);
+      }
       setSharedUrl(null);
       setShareError("");
       // A successful check uses one check: free checks first, then paid.

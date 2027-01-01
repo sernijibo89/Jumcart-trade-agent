@@ -1,21 +1,53 @@
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE, emailForUserToken, sessionToken } from "@/lib/auth";
 import { cookies } from "next/headers";
-import { creditPlan } from "@/lib/profile";
+import { SESSION_COOKIE, emailForUserToken } from "@/lib/auth";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
-import { planForVoucher, voucherSecret } from "@/lib/voucher";
+import { supabaseIsConfigured } from "@/lib/supabase";
+import {
+  inspectVoucherForUser,
+  redeemVoucherForUser,
+} from "@/lib/voucher-server";
 
-// POST { code } → { ok: true, plan } or an error.
-// The code is checked against the two codes the voucher secret makes.
-// No database is needed for this step.
-// A valid code also signs the buyer in as a user (7-day cookie), so they
-// can open My dashboard without the dashboard password: the code is proof
-// they paid.
+// GET /api/voucher/redeem?code=... — preview voucher validity, plan, and check count.
+export async function GET(req: Request) {
+  const email = emailForUserToken(cookies().get(SESSION_COOKIE)?.value ?? "");
+  if (!email) {
+    return NextResponse.json(
+      { error: "Sign in with your email account first to check a voucher." },
+      { status: 401 },
+    );
+  }
+  if (!supabaseIsConfigured()) {
+    return NextResponse.json(
+      { error: "Voucher service is not connected." },
+      { status: 503 },
+    );
+  }
+  const url = new URL(req.url);
+  const code = url.searchParams.get("code") ?? "";
+  const preview = await inspectVoucherForUser(code, email);
+  return NextResponse.json({ ok: preview.valid, ...preview }, { status: preview.valid ? 200 : 400 });
+}
+
+// POST /api/voucher/redeem { code } — single-use redemption tied to the signed-in email.
+// Never overwrites the user's jt-auth email session cookie.
 export async function POST(req: Request) {
-  if (rateLimited(`voucher:${clientIp(req)}`, 20, 15 * 60 * 1000))
-    return NextResponse.json({ error: "Too many tries. Wait 15 minutes." }, { status: 429 });
-  const secret = voucherSecret();
-  if (!secret) {
+  if (rateLimited(`voucher:${clientIp(req)}`, 20, 15 * 60 * 1000)) {
+    return NextResponse.json(
+      { error: "Too many tries. Wait 15 minutes." },
+      { status: 429 },
+    );
+  }
+
+  const email = emailForUserToken(cookies().get(SESSION_COOKIE)?.value ?? "");
+  if (!email) {
+    return NextResponse.json(
+      { error: "Sign in with your email account first to redeem a voucher." },
+      { status: 401 },
+    );
+  }
+
+  if (!supabaseIsConfigured()) {
     return NextResponse.json(
       { error: "Voucher codes are not ready yet." },
       { status: 503 },
@@ -33,29 +65,15 @@ export async function POST(req: Request) {
   }
 
   const code = typeof body.code === "string" ? body.code : "";
-  const plan = planForVoucher(code, secret);
-  if (!plan) {
-    return NextResponse.json(
-      {
-        error:
-          "That code does not match any plan. Check the code and try again.",
-      },
-      { status: 400 },
-    );
+  const result = await redeemVoucherForUser(code, email);
+  if (!result.ok) {
+    return NextResponse.json({ error: result.error }, { status: result.status });
   }
 
-  const email = emailForUserToken(cookies().get(SESSION_COOKIE)?.value ?? "");
-  const usage = email ? await creditPlan(email, plan) : null;
-  const res = NextResponse.json({ ok: true, plan, usage });
-  const userPassword = process.env.DASHBOARD_PASSWORD ?? "";
-  if (userPassword) {
-    res.cookies.set(SESSION_COOKIE, sessionToken("user", userPassword), {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 7 * 24 * 60 * 60,
-    });
-  }
-  return res;
+  return NextResponse.json({
+    ok: true,
+    plan: result.plan,
+    checksTotal: result.checksTotal,
+    usage: result.usage,
+  });
 }
