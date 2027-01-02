@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { FREE_CHECKS } from "@/lib/usage";
 
 interface UserRow {
   email: string; free_used: number; paid_checks: number; plan: string;
@@ -53,7 +54,7 @@ export default function UsersList() {
                 <tr key={u.email} className="border-b border-slate-100">
                   <td className="px-4 py-3 font-semibold text-navy-900">{u.email}</td>
                   <td className="px-4 py-3">{u.plan}{u.pending_plan ? ` (pending ${u.pending_plan})` : ""}</td>
-                  <td className="px-4 py-3">{u.free_used}/5</td>
+                  <td className="px-4 py-3">{u.free_used}/{FREE_CHECKS}</td>
                   <td className="px-4 py-3">{u.paid_checks}</td>
                   <td className="px-4 py-3">{new Date(u.created_at).toLocaleDateString("en-GB")}</td>
                   <td className="px-4 py-3">{u.lastCheck ? new Date(u.lastCheck).toLocaleDateString("en-GB") : "—"}</td>

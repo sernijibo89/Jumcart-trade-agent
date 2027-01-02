@@ -43,7 +43,7 @@ const ITEMS = [
     ),
   },
   {
-    title: "No signup, 5 free checks",
+    title: "No signup, 2 free checks",
     line: "The 7 checks are rules, not guesses.",
     icon: (
       <svg

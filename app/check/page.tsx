@@ -469,10 +469,22 @@ export default function CheckPage() {
         fixGuide?: FixGuide[];
         aiNote?: string;
         error?: string;
+        exhausted?: boolean;
         usage?: unknown;
+        guestFreeLeft?: number | null;
         checkId?: string | null;
       };
       if (!res.ok) {
+        if (res.status === 402 && data.exhausted) {
+          const base = usage ?? loadUsage();
+          setUsage(
+            mirrorUsage({
+              ...base,
+              freeUsed: FREE_CHECKS,
+              paidChecks: 0,
+            }),
+          );
+        }
         setError(
           data.error ??
             "The check did not work. Please check your connection and try again.",
@@ -490,7 +502,19 @@ export default function CheckPage() {
       setSharedUrl(null);
       setShareError("");
       // A successful check uses one check: free checks first, then paid.
-      setUsage(data.usage ? mirrorUsage(data.usage as never) : useOneCheck());
+      if (data.usage) {
+        setUsage(mirrorUsage(data.usage as never));
+      } else if (typeof data.guestFreeLeft === "number") {
+        const base = usage ?? loadUsage();
+        setUsage(
+          mirrorUsage({
+            ...base,
+            freeUsed: Math.max(0, FREE_CHECKS - data.guestFreeLeft),
+          }),
+        );
+      } else {
+        setUsage(useOneCheck());
+      }
       // Save this check on the device, for the "My checks" dashboard.
       // Findings ride along, so a saved check can be viewed and sent to
       // a broker as a full report later. The findings from this run are
