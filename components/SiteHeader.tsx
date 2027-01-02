@@ -66,7 +66,7 @@ const BASE_MENU_CARDS: MenuCardItem[] = [
   {
     href: "/pricing",
     title: "Pricing",
-    line: "Free for 5 checks. $10 for one.",
+    line: "Free for 2 checks. $10 for one.",
     icon: menuIcon(
       <>
         <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />

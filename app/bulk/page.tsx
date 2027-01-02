@@ -15,6 +15,7 @@ import { saveCheck, type SavedCheck } from "@/lib/saved-checks";
 import { recordGuestCheckId } from "@/lib/guest-checks";
 import SubscribePanel from "@/components/SubscribePanel";
 import {
+  FREE_CHECKS,
   canCheck,
   checksLeft,
   loadUsage,
@@ -301,9 +302,21 @@ export default function BulkCheckPage() {
           findings?: Finding[];
           checkId?: string | null;
           usage?: Usage | null;
+          guestFreeLeft?: number | null;
+          exhausted?: boolean;
           error?: string;
         };
         if (!res.ok || !data.summary) {
+          if (res.status === 402 && data.exhausted) {
+            const base = usageState ?? loadUsage();
+            const exhaustedUsage = mirrorUsage({
+              ...base,
+              freeUsed: FREE_CHECKS,
+              paidChecks: 0,
+            });
+            setUsageState(exhaustedUsage);
+            setChecks(0);
+          }
           next[i] = {
             status: "error",
             message:
@@ -314,7 +327,14 @@ export default function BulkCheckPage() {
           if (!data.usage && data.checkId) {
             recordGuestCheckId(data.checkId);
           }
-          const usage = data.usage ? mirrorUsage(data.usage) : useOneCheck();
+          const usage = data.usage
+            ? mirrorUsage(data.usage)
+            : typeof data.guestFreeLeft === "number"
+              ? mirrorUsage({
+                  ...(usageState ?? loadUsage()),
+                  freeUsed: Math.max(0, FREE_CHECKS - data.guestFreeLeft),
+                })
+              : useOneCheck();
           setUsageState(usage);
           setChecks(checksLeft(usage));
           const saved: SavedCheck = {
