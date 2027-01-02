@@ -75,12 +75,12 @@ describe("POST /api/check & POST /api/v1/check", () => {
     process.env.VOUCHER_SECRET = "test-voucher-secret";
   });
 
-  it("POST /api/check enforces 5-check guest cookie limit and returns 402 on 6th attempt", async () => {
-    const sig5 = createHash("sha256")
-      .update("guest:5:test-admin-secret")
+  it("POST /api/check enforces 2-check guest cookie limit and returns 402 on 3rd attempt", async () => {
+    const sig2 = createHash("sha256")
+      .update("guest:2:test-admin-secret")
       .digest("hex")
       .slice(0, 16);
-    mockCookies.set("jt-guest", `5.${sig5}`);
+    mockCookies.set("jt-guest", `2.${sig2}`);
 
     const req = new NextRequest("http://localhost:3000/api/check", {
       method: "POST",

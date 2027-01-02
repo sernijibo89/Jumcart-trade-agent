@@ -63,11 +63,11 @@ const FAQS = [
   },
   {
     q: "How many free checks do I get?",
-    a: "5 free checks, no signup. After that, $10 buys 1 check, $39 buys 5 checks, or brokers pay $49 per cleared shipment. Pick a plan on the check page and you land on your dashboard, ready to check again.",
+    a: "2 free checks, no signup. After that, $10 buys 1 check, $39 buys 5 checks, or brokers pay $49 per cleared shipment. Pick a plan on the check page and you land on your dashboard, ready to check again.",
   },
   {
     q: "Who pays for this?",
-    a: "Licensed customs brokers and freight forwarders pay per cleared shipment. Exporters pay per check after that. Your first 5 demo checks are free.",
+    a: "Licensed customs brokers and freight forwarders pay per cleared shipment. Exporters pay per check after that. Your first 2 demo checks are free.",
   },
   {
     q: "What if the check finds a problem?",
@@ -109,7 +109,7 @@ export default function Home() {
               href="/check"
               className="rounded-full bg-gold-500 px-7 py-3.5 font-semibold text-navy-950 shadow-lift transition hover:bg-gold-400"
             >
-              Check my paperwork — 5 free
+              Check my paperwork — 2 free
             </Link>
           </div>
           <p className="mt-8 text-sm text-slate-400">
@@ -218,7 +218,7 @@ export default function Home() {
             Which door are you?
           </h2>
           <p className="mt-4 max-w-2xl text-lg text-slate-600">
-            Both doors lead to the same free demo — 5 free checks, no signup.
+            Both doors lead to the same free demo — 2 free checks, no signup.
             Pick the one that
             sounds like you.
           </p>
@@ -347,7 +347,7 @@ export default function Home() {
             </div>
           </div>
           <p className="mt-8 text-sm text-slate-400">
-            Your first 5 demo checks on this site are free. After that, $10
+            Your first 2 demo checks on this site are free. After that, $10
             buys 1 check, $39 buys 5 — or brokers pay $49 per cleared
             shipment.
           </p>

@@ -59,7 +59,7 @@ describe("lib/profile usage & quota logic", () => {
   });
 
   it("consumes free checks first, then paid checks, and returns null when exhausted", async () => {
-    let current = makeProfile({ free_used: 4, paid_checks: 1, paid_bought: 1 });
+    let current = makeProfile({ free_used: 1, paid_checks: 1, paid_bought: 1 });
 
     mockGetServiceClient.mockImplementation(() => ({
       from: () => ({
@@ -82,11 +82,11 @@ describe("lib/profile usage & quota logic", () => {
     }));
 
     const afterFree = await consumeCheck("buyer@example.com");
-    expect(afterFree?.freeUsed).toBe(5);
+    expect(afterFree?.freeUsed).toBe(2);
     expect(afterFree?.paidChecks).toBe(1);
 
     const afterPaid = await consumeCheck("buyer@example.com");
-    expect(afterPaid?.freeUsed).toBe(5);
+    expect(afterPaid?.freeUsed).toBe(2);
     expect(afterPaid?.paidChecks).toBe(0);
 
     const exhausted = await consumeCheck("buyer@example.com");
@@ -94,7 +94,7 @@ describe("lib/profile usage & quota logic", () => {
   });
 
   it("credits pack (+5) and single (+1) plans accurately", async () => {
-    let current = makeProfile({ free_used: 5, paid_checks: 0, paid_bought: 0 });
+    let current = makeProfile({ free_used: 2, paid_checks: 0, paid_bought: 0 });
     mockGetServiceClient.mockImplementation(() => ({
       from: () => ({
         select: () => ({

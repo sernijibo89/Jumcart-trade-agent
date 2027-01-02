@@ -6,9 +6,9 @@ const TIERS = [
     name: "Free demo",
     who: "For anyone who wants to see it work",
     price: "Free",
-    priceNote: "5 free checks. No signup, no card.",
+    priceNote: "2 free checks. No signup, no card.",
     points: [
-      "Check five files, start to finish",
+      "Check two files, start to finish",
       "Plain-word report: pass, flag or fix",
       "No signup and no card",
     ],
@@ -87,14 +87,14 @@ const FAQS = [
   },
   {
     q: "Do I pay if the check says fix?",
-    a: "No. Your first 5 demo checks are free to run. A $10 single check or a $39 pack gives you checks, and broker shipments are per cleared shipment — you only pay when a shipment clears. A file that needs a fix costs you nothing.",
+    a: "No. Your first 2 demo checks are free to run. A $10 single check or a $39 pack gives you checks, and broker shipments are per cleared shipment — you only pay when a shipment clears. A file that needs a fix costs you nothing.",
   },
   {
     q: "Is there a monthly fee?",
     a: "Only if you choose the broker monthly plan — $199 for a 30-day pass with unlimited checks. It is a pass you buy again to renew; it never renews itself. Per-shipment pricing has no monthly charge, and there is no setup fee on any tier.",
   },
   {
-    q: "What happens when my 5 free checks are done?",
+    q: "What happens when my 2 free checks are done?",
     a: "The check page will ask you to pick a plan — $10 for 1 check, $39 for 5 checks, $49 per cleared shipment, or the $199 monthly broker pass. You pay through secure checkout. Pick a plan on the check page and you land on your dashboard, ready to check again.",
   },
   {

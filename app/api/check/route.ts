@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { SESSION_COOKIE, adminPassword, emailForUserToken, roleForToken } from "@/lib/auth";
 import { consumeCheck } from "@/lib/profile";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
+import { FREE_CHECKS } from "@/lib/usage";
 
 function asString(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -32,14 +33,14 @@ export async function POST(req: NextRequest) {
       );
     }
   } else if (!isAdmin) {
-    // Guest demo: 5 checks tied to a signed cookie on this device.
+    // Guest demo: FREE_CHECKS (2) tied to a signed cookie on this device.
     const raw = cookies().get("jt-guest")?.value ?? "";
     const [countStr, sig] = raw.split(".");
     const expect = createHash("sha256").update(`guest:${countStr}:${adminPassword()}`).digest("hex").slice(0, 16);
-    guestUsed = sig === expect ? Math.min(5, parseInt(countStr) || 0) : 0;
-    if (guestUsed >= 5) {
+    guestUsed = sig === expect ? Math.min(FREE_CHECKS, parseInt(countStr) || 0) : 0;
+    if (guestUsed >= FREE_CHECKS) {
       return NextResponse.json(
-        { error: "Your 5 free demo checks are done. Sign in with your email or pick a plan to keep checking.", exhausted: true },
+        { error: `Your ${FREE_CHECKS} free demo checks are done. Sign in with your email or pick a plan to keep checking.`, exhausted: true },
         { status: 402 },
       );
     }
@@ -145,7 +146,7 @@ export async function POST(req: NextRequest) {
     saved,
     checkId,
     usage,
-    guestFreeLeft: guestUsed === null ? null : Math.max(0, 5 - guestUsed),
+    guestFreeLeft: guestUsed === null ? null : Math.max(0, FREE_CHECKS - guestUsed),
   });
   if (guestUsed !== null) {
     const sig = createHash("sha256").update(`guest:${guestUsed}:${adminPassword()}`).digest("hex").slice(0, 16);

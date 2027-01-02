@@ -1,6 +1,6 @@
 // Plan and check usage, saved in this browser only.
 // When accounts arrive, this moves to the server.
-// The free demo gives 5 checks. A single check costs $10, a pack of 5
+// The free demo gives 2 checks. A single check costs $10, a pack of 5
 // costs $39. The broker plan ($49 per cleared shipment) and the broker
 // monthly pass ($199 for 30 days) have unlimited checks.
 // A plan picked before payment is saved as pending until it is paid for.
@@ -11,7 +11,7 @@
 export type Plan = "free" | "single" | "pack" | "broker" | "broker-monthly";
 
 export interface Usage {
-  freeUsed: number; // 0–5 demo checks used
+  freeUsed: number; // 0–2 demo checks used
   paidChecks: number; // checks left from single checks and packs
   paidBought: number; // checks bought in single checks and packs, all time
   plan: Plan;
@@ -26,7 +26,7 @@ export interface Usage {
   monthlyPassEnds: number | null;
 }
 
-export const FREE_CHECKS = 5;
+export const FREE_CHECKS = 2;
 export const SINGLE_CHECKS = 1;
 export const SINGLE_PRICE = 10;
 export const PACK_CHECKS = 5;

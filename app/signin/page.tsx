@@ -84,7 +84,7 @@ function SigninForm() {
         </h1>
         <p className="mt-3 text-lg text-slate-600">
           {mode === "create"
-            ? "Create your account and land straight in your dashboard — 5 free checks waiting."
+            ? "Create your account and land straight in your dashboard — 2 free checks waiting."
             : mode === "reset"
               ? "Enter your email. We send a link to set a new password."
               : mode === "admin"

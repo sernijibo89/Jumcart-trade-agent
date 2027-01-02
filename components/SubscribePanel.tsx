@@ -373,8 +373,9 @@ export default function SubscribePanel({
         </h2>
       )}
       <p className="mt-3 leading-relaxed text-slate-700">
-        Pick a plan to keep checking. The first 5 demo checks were free — after
-        that, you pay only for what you use.{" "}
+        Pick a plan to keep checking, or sign in / create an account to save
+        your checks and redeem a voucher. The first 2 demo checks were free —
+        after that, you pay only for what you use.{" "}
         {BUYING_ENABLED
           ? "Secure checkout with Flutterwave."
           : "Buying opens when the payment backend is ready."}
@@ -404,6 +405,9 @@ export default function SubscribePanel({
       )}
 
       <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold">
+        <Link href="/signin" className="text-navy-900 underline">
+          Sign in or create a free account →
+        </Link>
         <Link href="/dashboard" className="text-gold-700 underline">
           Back to my dashboard →
         </Link>
