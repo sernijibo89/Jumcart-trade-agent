@@ -78,8 +78,8 @@ export default function PreviewHomePage() {
         <div className="relative mx-auto max-w-6xl px-4">
           {/* Centered Outseta-style Hero Copy */}
           <Reveal className="mx-auto max-w-3xl text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#0A1120] shadow-sm backdrop-blur-sm">
-              <span className="h-2 w-2 rounded-full bg-[#E5A93C]" />
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-[9.5px] font-bold uppercase tracking-[0.09em] text-[#0A1120] shadow-sm backdrop-blur-sm sm:gap-2 sm:px-4 sm:text-[11px] sm:tracking-[0.16em]">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#E5A93C]" />
               African Export Compliance · 5 Live Corridors
             </span>
 
