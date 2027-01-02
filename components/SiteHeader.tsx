@@ -12,6 +12,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 type MenuCardItem = {
@@ -266,6 +267,7 @@ function ThemeToggle() {
 }
 
 export default function SiteHeader() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [session, setSession] = useState<{ signedIn: boolean; role?: string } | null>(null);
   const desktopButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -326,6 +328,8 @@ export default function SiteHeader() {
       document.body.style.overflow = prev;
     };
   }, [open ]);
+
+  if (pathname === "/preview-home") return null;
 
   return (
     <>
