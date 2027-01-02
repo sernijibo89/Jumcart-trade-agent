@@ -83,7 +83,7 @@ export default function PreviewHomePage() {
               African Export Compliance · 5 Live Corridors
             </span>
 
-            <h1 className="mt-6 text-4xl font-extrabold leading-[1.04] tracking-[-0.03em] text-[#0A1120] sm:text-6xl lg:text-[64px]">
+            <h1 className="font-migra mt-6 text-4xl font-extrabold leading-[1.04] tracking-[-0.02em] text-[#0A1120] sm:text-6xl lg:text-[68px]">
               Paperwork checked.{" "}
               <span className="animate-gradient-text bg-gradient-to-r from-[#0A1120] via-[#C98B1E] to-[#0A1120] bg-clip-text text-transparent">
                 Papers ready to file.
@@ -127,7 +127,7 @@ export default function PreviewHomePage() {
         <div className="mx-auto max-w-6xl px-4">
           <Reveal>
             <div className="gold-rule" />
-            <h2 className="mt-3 max-w-2xl font-display text-3xl font-bold leading-tight text-[#0A1120] sm:text-4xl">
+            <h2 className="font-migra mt-3 max-w-2xl text-3xl font-extrabold leading-tight text-[#0A1120] sm:text-4xl">
               The goods are ready. The paperwork is not.
             </h2>
           </Reveal>
@@ -193,7 +193,7 @@ export default function PreviewHomePage() {
             <p className="mt-3 text-xs font-bold uppercase tracking-[0.2em] text-[#C98B1E]">
               How it works
             </p>
-            <h2 className="mt-2 font-display text-3xl font-bold text-[#0A1120] sm:text-4xl">
+            <h2 className="font-migra mt-2 text-3xl font-extrabold text-[#0A1120] sm:text-4xl">
               From raw invoice to broker-ready in 5 steps
             </h2>
           </Reveal>
@@ -269,7 +269,7 @@ export default function PreviewHomePage() {
             <p className="mt-3 text-xs font-bold uppercase tracking-[0.2em] text-[#C98B1E]">
               Corridors
             </p>
-            <h2 className="mt-2 font-display text-3xl font-bold text-[#0A1120] sm:text-4xl">
+            <h2 className="font-migra mt-2 text-3xl font-extrabold text-[#0A1120] sm:text-4xl">
               Five corridors. All live now.
             </h2>
             <p className="mt-2 max-w-2xl text-slate-600">
@@ -288,7 +288,7 @@ export default function PreviewHomePage() {
         <div className="mx-auto max-w-6xl px-4">
           <Reveal>
             <div className="gold-rule" />
-            <h2 className="mt-3 font-display text-3xl font-bold text-[#0A1120] sm:text-4xl">
+            <h2 className="font-migra mt-3 text-3xl font-extrabold text-[#0A1120] sm:text-4xl">
               Built for accuracy and broker trust
             </h2>
             <p className="mt-2 max-w-2xl text-slate-600">
@@ -428,7 +428,7 @@ export default function PreviewHomePage() {
         <div className="mx-auto max-w-6xl px-4">
           <Reveal>
             <div className="gold-rule" />
-            <h2 className="mt-3 font-display text-3xl font-bold sm:text-4xl">
+            <h2 className="font-migra mt-3 text-3xl font-extrabold sm:text-4xl">
               Clear pricing, built for exporters and brokers
             </h2>
             <p className="mt-2 max-w-2xl text-slate-300">
@@ -548,7 +548,7 @@ export default function PreviewHomePage() {
         <div className="mx-auto max-w-4xl px-4">
           <Reveal>
             <div className="gold-rule" />
-            <h2 className="mt-3 font-display text-3xl font-bold text-[#0A1120] sm:text-4xl">
+            <h2 className="font-migra mt-3 text-3xl font-extrabold text-[#0A1120] sm:text-4xl">
               Common questions
             </h2>
           </Reveal>
