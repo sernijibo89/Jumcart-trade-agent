@@ -13,6 +13,7 @@ import { buildCheckReportPdf, checkReportPdfFilename } from "@/lib/check-report-
 import { findProduct, productsForCorridor } from "@/lib/products";
 import { saveCheck, type SavedCheck } from "@/lib/saved-checks";
 import { recordGuestCheckId } from "@/lib/guest-checks";
+import SubscribePanel from "@/components/SubscribePanel";
 import {
   canCheck,
   checksLeft,
@@ -565,6 +566,12 @@ export default function BulkCheckPage() {
           >
             {notice}
           </p>
+        )}
+
+        {checks !== null && checks <= 0 && (
+          <div className="mt-8">
+            <SubscribePanel heading="Your free checks are done." />
+          </div>
         )}
 
         {results.length > 0 && (

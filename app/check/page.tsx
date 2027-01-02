@@ -913,7 +913,7 @@ export default function CheckPage() {
 
         {outOfChecks && !summary ? (
           <div className="mt-8">
-            <SubscribePanel heading="Your 5 free checks are done." />
+            <SubscribePanel heading="Your 2 free checks are done." />
           </div>
         ) : (
           <div className="mt-8">

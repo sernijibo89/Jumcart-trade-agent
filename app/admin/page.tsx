@@ -6,6 +6,7 @@ import { CORRIDORS, corridorLabel } from "@/lib/corridors";
 import { documentsForCorridor } from "@/lib/corridor-documents";
 import { loadSavedChecks, type SavedCheck } from "@/lib/saved-checks";
 import {
+  FREE_CHECKS,
   checksLeft,
   checksUsed,
   freeLeft,
@@ -393,7 +394,7 @@ export default function AdminPage() {
     },
     {
       label: "Free checks used",
-      value: usage ? `${usage.freeUsed} of 5` : "—",
+      value: usage ? `${usage.freeUsed} of ${FREE_CHECKS}` : "—",
       sub: usage ? `${freeLeft(usage)} free left` : "—",
       alert: false,
     },
@@ -1249,7 +1250,7 @@ Real money in only — Flutterwave payments, vouchers and payments you record. N
                   Free checks left
                 </p>
                 <p className="mt-1 text-lg font-bold">
-                  {usage ? `${freeLeft(usage)} of 5` : "—"}
+                  {usage ? `${freeLeft(usage)} of ${FREE_CHECKS}` : "—"}
                 </p>
                 <p className="mt-1 text-sm text-slate-300">
                   {usage ? `${usage.freeUsed} used` : "—"}

@@ -663,7 +663,7 @@ export default function DashboardPage() {
     },
     {
       label: "Free checks left",
-      value: isBroker ? "Unlimited" : usage ? `${freeLeft(usage)} of 5` : "—",
+      value: isBroker ? "Unlimited" : usage ? `${freeLeft(usage)} of ${FREE_CHECKS}` : "—",
       sub: isBroker
         ? "Your plan has no limit"
         : usage
