@@ -329,7 +329,6 @@ export default function SiteHeader() {
 
   return (
     <>
-      <div className="bg-[#0B1F3A] px-4 py-2 text-center text-xs font-semibold text-white sm:text-sm"><span aria-hidden>🎄 ✨ </span>Merry Christmas and Happy New Year from Jumcart Trade — thank you for trusting us with your export papers.<span aria-hidden> ✨ 🎆</span></div>
       <header className="sticky top-0 z-50 border-b-2 border-gold-500 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <Link
