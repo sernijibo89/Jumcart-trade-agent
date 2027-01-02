@@ -27,6 +27,17 @@ body {
   background: linear-gradient(90deg, #c9a227, #e8cd7a);
 }
 
+@keyframes gradientFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.animate-gradient-text {
+  background-size: 220% auto;
+  animation: gradientFlow 6s ease infinite;
+}
+
 /* Dark mode — toggled from the header, saved on the device.
    Overrides the light utility colours used across the site. */
 html.dark body {

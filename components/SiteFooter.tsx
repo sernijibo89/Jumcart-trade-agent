@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const LEGAL_LINKS = [
   { href: "/terms", label: "Terms of Service" },
@@ -63,12 +64,15 @@ const EXPLORE_CARDS = [
 ];
 
 export default function SiteFooter() {
+  const pathname = usePathname();
   const year = new Date().getFullYear();
   const rowRef = useRef<HTMLDivElement | null>(null);
 
   function scrollRow(direction: 1 | -1) {
     rowRef.current?.scrollBy({ left: direction * 296, behavior: "smooth" });
   }
+
+  if (pathname === "/preview-home") return null;
 
   return (
     <footer className="bg-navy-950 text-slate-300">
